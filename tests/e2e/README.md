@@ -480,5 +480,7 @@ reads that file, and `Session` calls it once its address is known — which
 server is being asked is half the answer, since the filter matrix holds
 sessions to two at once on different ports. A run that cannot see the file
 (the Windows VM reaches the server over the network) passes
-`JMS_E2E_ADMIN_PASSWORD`; the rest resolve from the constants. Serve with
+`JMS_E2E_ADMIN_PASSWORD`, and `JMS_E2E_ADMIN_PASSWORD_<port>` for each server
+whose password differs (the ALT server's always does); the rest resolve from
+the constants. Serve with
 `--listen 192.168.122.1` to let that VM reach it at all.
