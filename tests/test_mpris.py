@@ -13,6 +13,8 @@ if __name__ == "__main__":
 import os
 import sys
 import tempfile
+import threading
+import time
 import unittest
 from unittest import mock
 
@@ -165,6 +167,25 @@ class PublishTest(unittest.TestCase):
         svc.publish(snap(pos=200.0), v)
         self.assertEqual(svc.bus.signals, [("Seeked", "(x)", (200000000,))])
 
+    def test_the_art_arriving_mid_playback_is_not_a_seek(self):
+        """The art thread re-publishes the snapshot it holds, which is as old
+        as the last publish: read as fresh, that was a backwards jump of the
+        elapsed time -- a spurious Seeked, and Position going back."""
+        clock = Clock()
+        svc, _ = service(clock)
+        item = {"Id": "a1", "ImageTags": {"Primary": "t"}}
+        svc.fetch_art = lambda client, item_id, tag: "/c/a1.jpg"
+        with mock.patch.object(mpris.threading, "Thread") as T:
+            svc.publish(snap(pos=10.0), Video(item))
+            target, args = (T.call_args.kwargs["target"],
+                            T.call_args.kwargs["args"])
+        for step in range(3):
+            clock.now += 5
+            target(*args)                       # the art thread lands
+            self.assertEqual(svc.bus.signals, [], "step %d" % step)
+            self.assertEqual(svc.get(mpris.PLAYER_IFACE, "Position"),
+                             (10 + 5 * (step + 1)) * 1000000)
+
     def test_the_next_track_starting_is_not_a_seek(self):
         clock = Clock()
         svc, _ = service(clock)
@@ -174,6 +195,48 @@ class PublishTest(unittest.TestCase):
         self.assertEqual(svc.bus.signals, [])
         self.assertTrue(svc.bus.changed[-1]["Metadata"]
                         ["mpris:trackid"].endswith("/a2"))
+
+    def test_art_landing_after_a_newer_publish_does_not_revert_it(self):
+        """The art thread read the snapshot, then a real publish (a pause)
+        landed before its re-publish: replaying the older snapshot put
+        PlaybackStatus back to Playing and Position back in time."""
+        clock = Clock()
+        svc, _ = service(clock)
+        item = {"Id": "a1", "ImageTags": {"Primary": "t"}}
+        svc.fetch_art = lambda client, item_id, tag: "/c/a1.jpg"
+        with mock.patch.object(mpris.threading, "Thread") as T:
+            svc.publish(snap(pos=10.0), Video(item))
+            target, args = (T.call_args.kwargs["target"],
+                            T.call_args.kwargs["args"])
+        real_source, armed, pausers = mpris.art_source, [True], []
+
+        def pause_lands_mid_fetch(it):
+            # The pause comes from another thread while _fetch is deciding;
+            # given the time to land wherever the lock lets it.
+            if armed and armed.pop():
+                clock.now += 5
+                t = threading.Thread(target=svc.publish, args=(
+                    snap(pos=15.0, paused=True), Video(item)))
+                t.start()
+                t.join(0.3)
+                pausers.append(t)
+            return real_source(it)
+
+        with mock.patch.object(mpris, "art_source", pause_lands_mid_fetch):
+            target(*args)
+        for t in pausers:
+            t.join(2)
+            self.assertFalse(t.is_alive())
+        for step in range(3):
+            self.assertEqual(svc.get(mpris.PLAYER_IFACE, "PlaybackStatus"),
+                             "Paused", "step %d" % step)
+            self.assertEqual(svc.get(mpris.PLAYER_IFACE, "Position"),
+                             15 * 1000000, "step %d" % step)
+            clock.now += 5
+        self.assertEqual(svc.bus.changed[-1].get("PlaybackStatus",
+                                                 "Paused"), "Paused")
+        self.assertEqual(svc.get(mpris.PLAYER_IFACE, "Metadata")
+                         ["mpris:artUrl"], "file:///c/a1.jpg")
 
     def test_publish_never_raises(self):
         svc, _ = service()
@@ -372,6 +435,165 @@ class StartTest(unittest.TestCase):
     def test_off_linux_it_stays_off(self):
         with mock.patch.object(mpris.sys, "platform", "win32"):
             self.assertFalse(mpris.start(FakePM()))
+
+
+class _FakeGio:
+    """Just enough Gio/GLib for _GioBus, with a session bus that answers
+    only when ``answer`` is set -- the >5 s D-Bus setup, made controllable."""
+
+    def __init__(self):
+        import threading
+        self.answer = threading.Event()
+        self.owned, self.unowned, self.emitted = [], [], []
+        self.ran = threading.Event()
+        self.quit = threading.Event()
+        self.at_run, self.go = threading.Event(), threading.Event()
+        self.go.set()               # cleared by a test that holds run() back
+        self.quits = []
+        fake = self
+
+        class BusType:
+            SESSION = 0
+
+        class BusNameOwnerFlags:
+            NONE = 0
+
+        class Conn:
+            def register_object(self, *a):
+                return 1
+
+            def unregister_object(self, reg):
+                pass
+
+            def emit_signal(self, *a):
+                fake.emitted.append(a[3])
+
+        class Node:
+            interfaces = ["root"]
+
+        class DBusNodeInfo:
+            @staticmethod
+            def new_for_xml(xml):
+                return Node()
+
+        class Loop:
+            # GLib's semantics, which the race needs: a quit() before run()
+            # is dropped, and run() dispatches what is attached to its
+            # context.
+            def __init__(self, ctx):
+                self.ctx, self.running = ctx, False
+
+            def run(self):
+                fake.at_run.set()
+                fake.go.wait(5)
+                self.running = True
+                fake.ran.set()
+                for callback in list(self.ctx.sources):
+                    callback()
+                fake.quit.wait(5)
+
+            def quit(self):
+                fake.quits.append(self.running)
+                if self.running:
+                    fake.quit.set()
+
+        class Ctx:
+            def __init__(self):
+                self.sources = []
+
+            def push_thread_default(self):
+                pass
+
+        class Source:
+            def set_callback(self, callback, *data):
+                self.callback = lambda: callback(*data)
+
+            def attach(self, ctx):
+                ctx.sources.append(self.callback)
+
+        self.Gio = type("Gio", (), {
+            "BusType": BusType, "BusNameOwnerFlags": BusNameOwnerFlags,
+            "DBusNodeInfo": DBusNodeInfo,
+            "bus_get_sync": staticmethod(
+                lambda *a: (fake.answer.wait(5), Conn())[1]),
+            "bus_own_name_on_connection": staticmethod(
+                lambda *a: (fake.owned.append(a[1]), 7)[1]),
+            "bus_unown_name": staticmethod(fake.unowned.append),
+        })
+        self.GLib = type("GLib", (), {
+            "MainContext": type("MC", (), {"new": staticmethod(Ctx)}),
+            "MainLoop": type("ML", (), {"new": staticmethod(
+                lambda ctx, running: Loop(ctx))}),
+            "idle_source_new": staticmethod(Source),
+            "Variant": staticmethod(lambda sig, value: (sig, value)),
+        })
+
+
+class LateBusTest(unittest.TestCase):
+    """A session bus slower than the setup wait used to leave MPRIS half on:
+    start() reported failure, but its thread still came up and took the bus
+    name, so a player showed that nothing ever published to and nothing
+    stopped. Now a late bus is adopted, and one stopped first stays down."""
+
+    def setUp(self):
+        self.fake = _FakeGio()
+        p = mock.patch.object(mpris._GioBus, "SETUP_WAIT", 0.05)
+        p.start()
+        self.addCleanup(p.stop)
+
+    def _bus(self):
+        svc, _ = service()
+        bus = mpris._GioBus(svc)
+        bus.start(self.fake.Gio, self.fake.GLib)
+        self.addCleanup(self.fake.quit.set)
+        return bus
+
+    def test_a_late_bus_is_adopted_and_then_publishes(self):
+        bus = self._bus()                        # returned, did not raise
+        bus.emit("Seeked", "(x)", (1,))          # before the bus: dropped
+        self.fake.answer.set()
+        self.assertTrue(self.fake.ran.wait(2), "the late bus never ran")
+        bus.emit("Seeked", "(x)", (2,))
+        self.assertEqual(self.fake.emitted, ["Seeked"])
+        self.assertEqual(self.fake.owned, [mpris.BUS_NAME])
+
+    def test_stopped_before_it_arrives_it_never_comes_up(self):
+        bus = self._bus()
+        bus.stop()
+        self.fake.answer.set()
+        bus.thread.join(2)
+        self.assertFalse(bus.thread.is_alive())
+        self.assertFalse(self.fake.ran.is_set(), "a stopped bus ran its loop")
+        self.assertEqual(len(self.fake.owned), len(self.fake.unowned),
+                         "a stopped bus kept the bus name")
+
+
+class StopBeforeRunTest(unittest.TestCase):
+    """stop() landing after run() checked `_stopped` but before the loop
+    ran: GLib drops a quit() on a loop that is not running, so the loop ran
+    for good and stop() waited out its join on every such exit."""
+
+    def test_a_stop_just_before_the_loop_runs_still_ends_it(self):
+        fake = _FakeGio()
+        fake.answer.set()
+        fake.go.clear()
+        svc, _ = service()
+        bus = mpris._GioBus(svc)
+        bus.start(fake.Gio, fake.GLib)
+        self.addCleanup(fake.quit.set)
+        self.addCleanup(fake.go.set)
+        self.assertTrue(fake.at_run.wait(2))     # past the check, not running
+        stopper = threading.Thread(target=bus.stop, daemon=True)
+        stopper.start()
+        deadline = time.monotonic() + 2
+        while not fake.quits and time.monotonic() < deadline:
+            time.sleep(0.01)
+        self.assertEqual(fake.quits, [False], "stop() never quit the loop")
+        fake.go.set()                            # now the loop runs
+        bus.thread.join(2)
+        self.assertFalse(bus.thread.is_alive(),
+                         "the loop kept running after stop()")
+        stopper.join(2)
 
 
 class BusNameTest(unittest.TestCase):
