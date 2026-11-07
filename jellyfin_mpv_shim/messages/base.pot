@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: jellyfin-mpv-shim\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-07 14:57-0500\n"
+"POT-Creation-Date: 2026-11-07 14:58-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -5379,6 +5379,19 @@ msgstr ""
 #. imperative verb phrase.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/comic.py
 msgid "Zoom in"
+msgstr ""
+
+#. Heading of a row on an episode's detail page listing the other episodes of
+#. its season. {0} is the season's name, e.g. "Season 1".
+#: jellyfin_mpv_shim/mpvtk_browser/pages/detail.py
+#, python-brace-format
+msgid "More from {0}"
+msgstr ""
+
+#. Stands in for {0} in "More from {0}" when the season has no name:
+#. the season the episode on screen belongs to.
+#: jellyfin_mpv_shim/mpvtk_browser/pages/detail.py
+msgid "This Season"
 msgstr ""
 
 #. Heading of the row of items similar to the one being viewed. Jellyfin

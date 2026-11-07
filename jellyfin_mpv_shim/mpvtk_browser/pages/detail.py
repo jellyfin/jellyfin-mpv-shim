@@ -42,7 +42,15 @@ class DetailPage(Page):
                 similar = source.get_similar(srv, iid)
             except Exception:
                 pass
-            return {"item": item, "similar": similar,
+            season: list = []
+            if (item or {}).get("Type") == "Episode" \
+                    and item.get("SeasonId") and item.get("SeriesId"):
+                try:
+                    season = source.get_episodes(srv, item["SeriesId"],
+                                                 item["SeasonId"]) or []
+                except Exception:
+                    log.debug("More from Season fetch failed", exc_info=True)
+            return {"item": item, "similar": similar, "season": season,
                     "may_refresh": actions.can_refresh_metadata(srv),
                     "trailers": detail_components.local_trailers(
                         source, srv, item),
@@ -111,6 +119,17 @@ class DetailPage(Page):
                                                  web_url=self.web_url(item))
         if links is not None:
             blocks.append(links)
+        season = data.get("season") or []
+        if len(season) > 1:
+            # #856, after jellyfin-web's renderMoreFromSeason: hidden under
+            # two episodes, landscape stills, and ahead of cast and scenes.
+            # inherit=False for the reason the season page gives: a list
+            # of episodes shows each episode's own still.
+            blocks.append(tiles.tile_row(
+                _("More from {0}").format(item.get("SeasonName")
+                                           or _("This Season")),
+                season, "detail-season", geom=art.geom_wide,
+                image_type="Thumb", inherit=False))
         scenes = self._scenes_row(item, server)
         if scenes is not None:
             blocks.append(scenes)
