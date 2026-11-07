@@ -334,7 +334,7 @@ def _bases():
             if c]
 
 
-def cache_dir(prefix="mpvtk-", min_free=MIN_FREE_BYTES):
+def cache_dir(prefix="mpvtk-", min_free=MIN_FREE_BYTES, bases=None):
     """Create a scratch dir for BGRA files, preferring RAM-backed
     locations with room to spare. Returns the path.
 
@@ -355,7 +355,8 @@ def cache_dir(prefix="mpvtk-", min_free=MIN_FREE_BYTES):
     # would never look. tempfile's own base is in the list for the same
     # reason -- it is where Windows and macOS put everything, so leaving it
     # out meant those platforms swept nothing at all, ever.
-    for cand in _bases() + [tempfile.gettempdir()]:
+    for cand in (bases if bases is not None
+                 else _bases() + [tempfile.gettempdir()]):
         if not (os.path.isdir(cand) and os.access(cand, os.W_OK)):
             continue
         home = _namespaced(cand)
@@ -382,6 +383,26 @@ def cache_dir(prefix="mpvtk-", min_free=MIN_FREE_BYTES):
 
     atexit.register(shutil.rmtree, path, ignore_errors=True)
     return path
+
+
+def home_cache_dir(prefix="mpvtk-"):
+    """A scratch dir under ~/.cache, for when the RAM-backed one refused a
+    write; None where there is no such base (Windows, macOS) or it cannot
+    be made. A tmpfs ``usrquota`` is invisible to ``shutil.disk_usage``, so
+    `cache_dir` can pick a tmpfs that then answers EDQUOT."""
+    cands = _bases()
+    if not cands:
+        return None
+    home = cands[-1]        # the XDG cache base, always last
+    if not os.path.isdir(home):
+        try:
+            os.makedirs(home, exist_ok=True)
+        except OSError:
+            return None
+    try:
+        return cache_dir(prefix, min_free=0, bases=[home])
+    except OSError:
+        return None
 
 
 def cleanup_this_process():
