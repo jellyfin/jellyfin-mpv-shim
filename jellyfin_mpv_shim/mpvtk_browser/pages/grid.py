@@ -463,6 +463,13 @@ class GridPage(Page):
             # there, which is where studio metadata actually is.
             out.append(controls.action_btn("apartment", _("Networks"),
                                            "grid-studios", self._open_studios))
+        if (route.get("collection_type") == "tvshows"
+                and hasattr(self.ctx.source, "get_upcoming")):
+            # #789. Asked of the source, as Collections is: the offline
+            # catalog has no unaired episodes to list.
+            out.append(controls.action_btn("schedule", _("Upcoming"),
+                                           "grid-upcoming",
+                                           self._open_upcoming))
         if route.get("collection_type") in GENRE_LIBRARIES:
             out.append(controls.action_btn("label", _("Genres"),
                                            "grid-genres", self._open_genres))
@@ -965,6 +972,14 @@ class GridPage(Page):
                      "include_item_types": GENRE_ITEM_TYPES.get(
                          route.get("collection_type") or ""),
                      "shape": "landscape"}})
+
+    def _open_upcoming(self):
+        route = self.route
+        self.ctx.nav.navigate({
+            "kind": "upcoming",
+            "server": route.get("server") or self.ctx.server,
+            "parent_id": route.get("parent_id"),
+            "title": _("Upcoming")})
 
     def _open_genres(self):
         route = self.route

@@ -556,6 +556,18 @@ class RouteWalkTest(unittest.TestCase):
                                   "parent_id": movies["Id"],
                                   "title": "Genres"})
 
+    def test_upcoming(self):
+        """#789's screen, on the real TV library: /Shows/Upcoming scoped to
+        it. Empty is a valid answer (no unaired episodes), and still has to
+        draw."""
+        shows = self.by_name.get("Shows")
+        if shows is None:
+            self.skipTest("no Shows library on this server")
+        self._walk("upcoming", {"kind": "upcoming",
+                                "server": _e2e.SOURCE_UUID,
+                                "parent_id": shows["Id"],
+                                "title": "Upcoming"})
+
     def test_playlists_and_queue(self):
         playlists = self.source.get_playlists(_e2e.SOURCE_UUID)
         if playlists:
@@ -619,6 +631,7 @@ class RouteWalkTest(unittest.TestCase):
             "artist", "music_genre", "person", "search", "favorites",
             "genres", "playlist", "playlist_edit", "livetv",
             "channel", "program", "books", "book", "audiobook", "reader",
+            "upcoming",
         }
         # Reached by a Studio or Genre tile rather than by a library, and
         # covered by `list` below; kept out of the walk because building one

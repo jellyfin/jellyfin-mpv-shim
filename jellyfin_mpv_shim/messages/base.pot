@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: jellyfin-mpv-shim\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-07 14:58-0500\n"
+"POT-Creation-Date: 2026-11-07 15:01-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -5542,6 +5542,14 @@ msgstr ""
 msgid "Networks"
 msgstr ""
 
+#. A TV library button (and the screen it opens) listing episodes that have
+#. not aired yet, grouped by air date. Also the fallback heading for such
+#. episodes with no date.
+#: jellyfin_mpv_shim/mpvtk_browser/pages/grid.py
+#: jellyfin_mpv_shim/mpvtk_browser/pages/upcoming.py
+msgid "Upcoming"
+msgstr ""
+
 #. Button above a library grid, and the title of the page it opens, listing
 #. groups of related items. Also a row heading on the Favorites page.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/grid.py
@@ -6195,6 +6203,12 @@ msgstr ""
 #. there.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/series.py
 msgid "Seasons"
+msgstr ""
+
+#. Shown on a TV library's Upcoming screen when the server lists no episodes
+#. that have yet to air.
+#: jellyfin_mpv_shim/mpvtk_browser/pages/upcoming.py
+msgid "No upcoming episodes."
 msgstr ""
 
 #. Status message when fetching the next batch of a long list failed.
