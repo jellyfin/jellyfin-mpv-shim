@@ -667,6 +667,12 @@ builds a second mpv that nobody owns (#828).
   tray and menu paths. A play reaches `_reopen_mpv` already holding `_lock`
   (`_play_media` is `@synchronous`), so its join happens under it, as it
   always has.
+- **The app's exit waits for a build in flight**, on `_lock`, then takes
+  and quits the mpv it built (`_take_mpv_for_exit`). A re-open after the
+  take finds `_mpv_exiting` and builds nothing. What the wait cannot cover
+  is the browser's `on_mpv_recreated`, which runs after the build releases
+  `_lock`: an attach in progress as the exit quits mpv can start its render
+  loop on the handle being terminated.
 
 `_lock` is an RLock, so the builder's own thread is the one caller that would
 get past it; `_reopen_mpv` refuses that call rather than build recursively.

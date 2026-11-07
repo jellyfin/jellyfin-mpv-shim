@@ -100,6 +100,10 @@ def _import_real_player():
         # process it does have a reader -- us -- and it says "alive" about a
         # process that is gone, which is why only the jsonipc leg broke.
         manager._mpv_alive = False
+        # ...and terminate() latches "the app is exiting", which refuses
+        # every re-open after it. The app never outlives that; a test
+        # process does.
+        manager._mpv_exiting = False
         manager._reopen_mpv()
     return player_module
 

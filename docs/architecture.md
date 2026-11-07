@@ -734,9 +734,19 @@ miss a transition however the server came back. See `docs/offline-sync.md` §3.
 the log names the step that hung even when the dump is unavailable:
 
 ```
-exit_watchdog.arm()  →  bound_ipc_replies()  →  player, timeline, action thread,
-sync manager, clients, user interface, instance lock  →  exit_watchdog.finish()
+exit_watchdog.arm()  →  bound_ipc_replies()  →  player, mpris, timeline,
+action thread, sync manager, clients, user interface, instance lock
+→  exit_watchdog.finish()
 ```
+
+**`player` quits mpv (#866) and takes it** (`PlayerManager._take_mpv_for_exit`):
+`_player` becomes an `_ExitedMpv`, which raises `_mpv_errors` on every use, and only
+the teardown holds the real handle. Every later step, and any thread still running,
+finds mpv dead rather than commanding a terminated libmpv, which is a SIGSEGV. The
+browser's render loop holds the real handle itself, so a loop that outlives its join
+gets mpv quit but not destroyed. The take waits on `_lock` for a re-open still
+building, and quits the mpv it built (`docs/mpv-backends.md` §8, which also has the
+one window this leaves).
 
 `bound_ipc_replies()` covers every quit path: mpv is about to go away either way and
 no reply is worth minutes now (`docs/mpv-backends.md` §1). Every step is wrapped individually — **one component failing

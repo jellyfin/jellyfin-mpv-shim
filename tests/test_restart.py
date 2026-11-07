@@ -709,9 +709,34 @@ class ShutdownOrderTest(unittest.TestCase):
         self.assertLess(source.index("set_final_action"),
                         source.index("exit_watchdog.finish()"))
 
+    def test_the_player_step_is_first_and_the_instance_lock_last(self):
+        """The player step quits mpv and takes it, so every later step
+        finds it dead instead of commanding a terminated libmpv
+        (docs/architecture.md, shutdown order). The lock goes last: a new
+        copy that gets it must find nothing of this one still running."""
+        import ast
+        import inspect
+        import textwrap
+
+        from jellyfin_mpv_shim import mpv_shim
+
+        tree = ast.parse(textwrap.dedent(inspect.getsource(mpv_shim.main)))
+        loops = [n.iter for n in ast.walk(tree)
+                 if isinstance(n, ast.For) and isinstance(n.iter, ast.Tuple)
+                 and n.iter.elts
+                 and all(isinstance(e, ast.Tuple) and e.elts
+                         and isinstance(e.elts[0], ast.Constant)
+                         for e in n.iter.elts)]
+        self.assertEqual(len(loops), 1, "expected one shutdown-steps loop")
+        names = [e.elts[0].value for e in loops[0].elts]
+        self.assertEqual("player", names[0], names)
+        self.assertEqual("playerManager.terminate",
+                         ast.unparse(loops[0].elts[0].elts[1]))
+        self.assertEqual("instance lock", names[-1], names)
+
     def test_the_final_action_stops_the_tray_before_relaunching(self):
-        """The tray is a separate process, stopped in the sixth of seven
-        shutdown steps. On the forced path the wedge can be anywhere before
+        """The tray is a separate process, stopped at the user-interface
+        shutdown step. On the forced path the wedge can be anywhere before
         that, so without this a restart puts a live replacement beside a
         tray icon whose app is gone -- and under `start_minimized` that dead
         icon is the only thing the user would try to click."""

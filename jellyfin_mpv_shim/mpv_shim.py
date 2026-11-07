@@ -376,8 +376,8 @@ def main():
             pays nothing for it.
             """
             # The tray first: it is a separate process, and the shutdown
-            # loop only reaches it in step six of seven. On the forced path
-            # the wedge can be anywhere before that, so without this a
+            # loop only reaches it at the user-interface step. On the forced
+            # path the wedge can be anywhere before that, so without this a
             # restart would put a live replacement beside a tray icon whose
             # app is gone -- and on `start_minimized` that dead icon is the
             # only thing the user would try to click.

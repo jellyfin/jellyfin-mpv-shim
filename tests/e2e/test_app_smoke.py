@@ -20,7 +20,10 @@ it is applied the way a user would choose it: through `conf.json`
 """
 
 import os
+import shutil
+import signal
 import sys
+import tempfile
 import time
 import unittest
 
@@ -109,6 +112,42 @@ class KeyboardSmokeTest(unittest.TestCase):
         with no window. Fixed in player._on_ipc_closed."""
         self._login_search_and_play()
         self.assertEqual(0, self.app.quit(), "the app did not exit cleanly")
+
+
+#: A user's lua script that records mpv's "shutdown" event (#866).
+_SHUTDOWN_MARKER_LUA = """
+mp.register_event("shutdown", function()
+    local fh = io.open(os.getenv("JMS_E2E_SHUTDOWN_MARKER"), "w")
+    if fh then fh:write("shutdown\\n"); fh:close() end
+end)
+"""
+
+
+@unittest.skipIf(_app.IS_WINDOWS, "no SIGTERM to send on Windows")
+class QuitTellsMpvTest(unittest.TestCase):
+    """#866: quitting the app (tray Quit, Ctrl-C, SIGTERM -- one orderly
+    path) has to quit mpv, so a user's script sees "shutdown". On libmpv the
+    app used to end in os._exit with mpv never told."""
+
+    def test_a_user_script_sees_shutdown_when_the_app_quits(self):
+        backend = os.environ.get("JMS_TEST_BACKEND") or "libmpv"
+        marker = os.path.join(tempfile.mkdtemp(prefix="jms-866-"),
+                              "shutdown.txt")
+        self.addCleanup(shutil.rmtree, os.path.dirname(marker), True)
+        app = _app.App(backend=backend,
+                       env={"JMS_E2E_SHUTDOWN_MARKER": marker},
+                       files={"scripts/shutdown_marker.lua":
+                              _SHUTDOWN_MARKER_LUA})
+        self.addCleanup(app.close)
+        os.makedirs(os.path.join(app.config_dir, "scripts"), exist_ok=True)
+        app.start()
+        app.wait_for(lambda f: True, timeout=60, what="a first frame")
+        app._detach()
+        app.proc.send_signal(signal.SIGTERM)
+        self.assertEqual(0, app.proc.wait(30), "the app did not exit cleanly")
+        self.assertTrue(os.path.exists(marker),
+                        "mpv never delivered \"shutdown\" to a user script")
+
 
 if __name__ == "__main__":
     unittest.main()
