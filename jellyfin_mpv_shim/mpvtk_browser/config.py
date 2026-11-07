@@ -448,6 +448,7 @@ LABELED_ENUMS = {
     "hwdec": [
         (_("Off (software decoding)"), "no"),
         (_("Only above 1080p"), "over-1080p"),
+        (_("Only for SDR video"), "sdr-only"),
         (_("On"), "auto"),
         (_("Copy (advanced)"), "auto-copy"),
     ],

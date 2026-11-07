@@ -596,6 +596,52 @@ class SourceHeightTest(unittest.TestCase):
             self.assertIsNone(self._height(source), repr(source))
 
 
+class SdrOnlyHwdecTest(SettingsCase):
+    """#855: hardware decoding for SDR, software for HDR -- the HDR paths are
+    where some GPUs/drivers break. Decided from the MediaSource before the
+    decoder starts, like over-1080p; an unknown range stays software."""
+
+    def test_sdr_gets_hardware_and_hdr_does_not(self):
+        self.set(hwdec="sdr-only")
+        self.assertEqual(mpv_options.hwdec_for(2160, hdr=False), "auto")
+        self.assertEqual(mpv_options.hwdec_for(2160, hdr=True), "no")
+        self.assertEqual(mpv_options.hwdec_for(2160, hdr=None), "no")
+        self.assertEqual(
+            mpv_options.hwdec_for(1080, needs_copy=True, hdr=False),
+            "auto-copy")
+
+    def test_the_other_modes_ignore_the_range(self):
+        for mode, want in (("no", "no"), ("auto", "auto"),
+                           ("over-1080p", "auto")):
+            self.set(hwdec=mode)
+            for hdr in (True, False, None):
+                self.assertEqual(mpv_options.hwdec_for(2160, hdr=hdr), want,
+                                 "%s hdr=%r" % (mode, hdr))
+
+
+class SourceIsHdrTest(unittest.TestCase):
+    def _hdr(self, source):
+        from jellyfin_mpv_shim.player import _source_is_hdr
+        return _source_is_hdr(mock.Mock(media_source=source))
+
+    def test_the_range_of_the_video_stream(self):
+        for stream, want in (({"VideoRange": "SDR"}, False),
+                             ({"VideoRange": "HDR"}, True),
+                             ({"VideoRangeType": "HDR10"}, True),
+                             ({"VideoRangeType": "DOVI"}, True),
+                             ({"VideoRangeType": "SDR"}, False),
+                             ({"VideoRange": "Unknown"}, None),
+                             ({}, None)):
+            stream = dict(stream, Type="Video")
+            self.assertEqual(
+                self._hdr({"MediaStreams": [{"Type": "Audio"}, stream]}),
+                want, stream)
+
+    def test_no_video_stream_is_unknown(self):
+        for source in ({}, None, {"MediaStreams": [{"Type": "Audio"}]}):
+            self.assertIsNone(self._hdr(source), repr(source))
+
+
 class HwdecConfigPinTest(SettingsCase):
     """The user's own mpv.conf outranks everything here.
 

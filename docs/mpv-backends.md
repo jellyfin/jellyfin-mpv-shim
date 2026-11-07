@@ -766,7 +766,9 @@ hardware that needed it.
 `over-1080p` is the option that exists because **we can do what mpv cannot**: the
 source resolution is in the DTO before playback starts, so decoding can be software
 where software is fine and hardware only where it is not. Most hardware of the last
-decade decodes 1080p without help, and often looks better doing it.
+decade decodes 1080p without help, and often looks better doing it. `sdr-only` (#855)
+is the same idea on the other axis: the source's `VideoRange` is in the DTO too, and
+HDR decode is where the broken GPU/driver paths cluster.
 
 ### `deinterlace_auto` — off, which is also mpv's default
 

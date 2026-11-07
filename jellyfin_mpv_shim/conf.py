@@ -157,7 +157,8 @@ class Settings(SettingsBase):
     remote_direct_paths: bool = False
     path_substitutions: list = []
     #: Hardware video decoding. "no" (mpv's own default and ours),
-    #: "over-1080p" (software below, hardware above), "auto" (mpv's
+    #: "over-1080p" (software below, hardware above), "sdr-only" (hardware
+    #: unless the source is HDR, #855), "auto" (mpv's
     #: whitelisted direct modes), or "auto-copy" (the same, copied back to
     #: system RAM).
     #:

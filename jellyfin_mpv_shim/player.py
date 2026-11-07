@@ -283,6 +283,27 @@ def _source_height(video):
     return None
 
 
+def _source_is_hdr(video):
+    """Whether what is about to play is HDR, from the MediaSource: True,
+    False, or None when the server does not say (no video stream, or an
+    ``Unknown`` range), which "sdr-only" treats as software. A transcode the
+    server tone-maps to SDR still reads HDR here: the source is all there is
+    before playback starts, and software is the side that cannot break."""
+    try:
+        streams = (getattr(video, "media_source", None) or {}).get(
+            "MediaStreams") or []
+        for stream in streams:
+            if stream.get("Type") != "Video":
+                continue
+            rng = stream.get("VideoRangeType") or stream.get("VideoRange")
+            if not rng or rng == "Unknown":
+                return None
+            return rng != "SDR"
+    except Exception:
+        log.debug("could not read the source range", exc_info=True)
+    return None
+
+
 def runtime_force_window_works(version):
     """Whether this mpv acts on a force-window change made while idle.
 
@@ -3212,7 +3233,8 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
             else:
                 forced = self._forced_hwdec()
                 want = None if forced else hwdec_for(
-                    _source_height(video), self._needs_copy_hwdec())
+                    _source_height(video), self._needs_copy_hwdec(),
+                    hdr=_source_is_hdr(video))
                 if want is not None:
                     self._player.hwdec = want
         except Exception:

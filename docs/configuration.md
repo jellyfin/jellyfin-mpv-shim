@@ -278,8 +278,12 @@ Under **Show advanced settings**:
 ### Playback
 
 - `auto_play` - Play the next item in the queue automatically. Default: `true`
-- `hwdec` - Hardware video decoding: `no`, `over-1080p`, `auto` or `auto-copy`. Default: `no`
+- `hwdec` - Hardware video decoding: `no`, `over-1080p`, `sdr-only`, `auto` or `auto-copy`.
+  Default: `no`
   - `over-1080p` uses hardware only above 1080p — the cautious way to turn it on.
+  - `sdr-only` uses hardware except for HDR video, for GPUs whose HDR decoding is broken. The
+    server's description of the file decides, so a video it converts to SDR still decodes in
+    software.
   - `auto-copy` is slower than `auto` but avoids driver interop problems, and is the one that
     works with video filters such as SVP.
   - If turning it on breaks video, start once with `--disable-hwdec` and change it back.

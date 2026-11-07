@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: jellyfin-mpv-shim\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-07 14:39-0500\n"
+"POT-Creation-Date: 2026-11-07 14:57-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1994,6 +1994,13 @@ msgstr ""
 #. Playback); stored as "over-1080p".
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Only above 1080p"
+msgstr ""
+
+#. A choice in the "hwdec" (Hardware Decoding) dropdown (Settings > Playback):
+#. hardware decoding is used except for HDR video. "SDR" = standard dynamic
+#. range; keep the abbreviation.
+#: jellyfin_mpv_shim/mpvtk_browser/config.py
+msgid "Only for SDR video"
 msgstr ""
 
 #. Choice in the "Hardware Decoding" dropdown (Settings > Playback >
