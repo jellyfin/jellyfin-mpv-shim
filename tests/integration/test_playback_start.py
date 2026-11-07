@@ -742,5 +742,52 @@ class FullscreenIntentTest(unittest.TestCase):
                          "by the next start")
 
 
+class AudioLayoutChangeTest(unittest.TestCase):
+    """#865: the downmix is per layout, so a track switch that keeps the
+    codec but changes the layout (a 5.1 AC3 track to a 7.1 one) re-decides
+    it; observing the codec alone left the 5.1 pan on the 7.1 track."""
+
+    def test_a_same_codec_layout_switch_re_decides_the_downmix(self):
+        from jellyfin_mpv_shim.player_audio import downmix_filter
+        pm = h.build_player(player_module, test=self)
+        pm._mpv_alive = False
+        pm._ensure_mpv()
+        layout = {"now": "5.1"}
+        real = pm._mpv_property
+
+        def prop(name):
+            if name == "current-tracks/audio":
+                return {"id": 1}
+            if name == "current-tracks/audio/demux-channels":
+                return layout["now"]
+            return real(name)
+
+        pm._mpv_property = prop
+
+        def drain():
+            while not pm.evt_queue.empty():
+                func, args = pm.evt_queue.get_nowait()
+                func(*args)
+
+        with mock.patch.object(player_module.settings, "audio_mode",
+                               "stereo"), \
+                mock.patch.object(player_module.settings, "audio_downmix",
+                                  "rfc7845"):
+            drain()
+            pm._player.fire_property("current-tracks/audio/codec", "ac3")
+            drain()
+            self.assertTrue(any(
+                downmix_filter("rfc7845", "5.1") in " ".join(map(str, c))
+                for c in pm._player.commands), "the 5.1 pan never applied")
+            layout["now"] = "7.1"
+            pm._player.fire_property("current-tracks/audio/demux-channels",
+                                     "7.1")
+            drain()
+        want = downmix_filter("rfc7845", "7.1")
+        self.assertTrue(
+            any(want in " ".join(map(str, c)) for c in pm._player.commands),
+            "the 7.1 pan was never applied")
+
+
 if __name__ == "__main__":
     unittest.main()

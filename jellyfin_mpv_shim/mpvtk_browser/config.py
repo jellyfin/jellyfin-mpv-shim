@@ -50,6 +50,7 @@ AUDIO_PASSTHROUGH_KEYS = [
 # elsewhere rather than shown as a control that quietly does nothing.
 AUDIO_MODE_ONLY = {
     "audio_optical_encode_ac3": {"optical"},
+    "audio_downmix": {"stereo"},
 }
 
 # Exactly one of these is shown, because they are the same question asked of
@@ -278,7 +279,7 @@ TAB_SECTIONS = {
         # Passthrough keys are listed in full here; sections() drops the
         # ones the selected mode cannot carry.
         (_("Audio"), ["audio_device", "audio_exclusive",
-                      "audio_mode", "audio_night_mode"]
+                      "audio_mode", "audio_downmix", "audio_night_mode"]
                      + [k for _c, k in AUDIO_PASSTHROUGH_KEYS]
                      + ["audio_optical_encode_ac3"]),
         (_("Subtitles & Languages"), ["subtitle_size", "subtitle_color",
@@ -636,6 +637,15 @@ LABELED_ENUMS = {
         (_("Direct3D 11 (Windows only)"), "d3d11"),
         (_("OpenGL (compatibility)"), "opengl"),
     ],
+    # The Jellyfin server's own algorithms, named as its dashboard names
+    # them, so a user can match what their server does (#865).
+    "audio_downmix": [
+        (_("MPV (default)"), "mpv"),
+        (_("Dave750"), "dave750"),
+        (_("Nightmode Dialogue"), "nightmode_dialogue"),
+        (_("RFC 7845"), "rfc7845"),
+        (_("AC-4"), "ac4"),
+    ],
     "audio_mode": [
         (_("Default (auto)"), "auto"),
         (_("Force Stereo"), "stereo"),
@@ -739,6 +749,7 @@ LABEL_OVERRIDES = {
     "audio_device": _("Audio Output Device"),
     "audio_exclusive": _("Take the Device Exclusively"),
     "audio_night_mode": _("Night Mode (Auto Volume Adj)"),
+    "audio_downmix": _("Stereo Downmix"),
     "shader_pack_enable": _("Enable Video Playback Profiles"),
     "shader_pack_subtype": _("Profile Group"),
     "shader_pack_remember": _("Remember Last Used Profile"),
@@ -1147,6 +1158,9 @@ NOTES = {
                           "A+ buttons in the reader change this too."),
     "comic_fit": _("How a comic page is fitted to the window when you open "
                    "it. The reader's own buttons change this too."),
+    "audio_downmix": _("How surround is mixed to two channels. The others "
+                       "are the ones a Jellyfin server offers, so you can "
+                       "match yours. Nightmode Dialogue favours speech."),
     "audio_night_mode": _("Evens out loud effects and quiet dialogue. This "
                           "turns passthrough off while it is enabled, because "
                           "the volume has to be adjusted before your receiver "

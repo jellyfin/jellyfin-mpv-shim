@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: jellyfin-mpv-shim\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-07 15:01-0500\n"
+"POT-Creation-Date: 2026-11-07 15:04-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2419,6 +2419,36 @@ msgstr ""
 msgid "OpenGL (compatibility)"
 msgstr ""
 
+#. A choice in the "audio_downmix" (Stereo Downmix) dropdown, Settings > Playback >
+#. Audio: let the MPV player mix surround to stereo itself. "MPV" is a name.
+#: jellyfin_mpv_shim/mpvtk_browser/config.py
+msgid "MPV (default)"
+msgstr ""
+
+#. A choice in the "audio_downmix" (Stereo Downmix) dropdown: a named downmix
+#. algorithm the Jellyfin server also offers. A proper name; normally untranslated.
+#: jellyfin_mpv_shim/mpvtk_browser/config.py
+msgid "Dave750"
+msgstr ""
+
+#. A choice in the "audio_downmix" (Stereo Downmix) dropdown: the Jellyfin
+#. server's downmix that keeps speech loud. Translate as Jellyfin does.
+#: jellyfin_mpv_shim/mpvtk_browser/config.py
+msgid "Nightmode Dialogue"
+msgstr ""
+
+#. A choice in the "audio_downmix" (Stereo Downmix) dropdown: the downmix
+#. defined by the standard RFC 7845. Normally untranslated.
+#: jellyfin_mpv_shim/mpvtk_browser/config.py
+msgid "RFC 7845"
+msgstr ""
+
+#. A choice in the "audio_downmix" (Stereo Downmix) dropdown: the Dolby AC-4
+#. downmix coefficients. Normally untranslated.
+#: jellyfin_mpv_shim/mpvtk_browser/config.py
+msgid "AC-4"
+msgstr ""
+
 #. Choice in the "Audio Output Mode" dropdown (Settings > Playback >
 #. Audio); stored as "auto".
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
@@ -2888,6 +2918,12 @@ msgstr ""
 #. Playback > Audio).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Take the Device Exclusively"
+msgstr ""
+
+#. Label of a dropdown in Settings > Playback > Audio, shown only with "Force
+#. Stereo": how surround sound is mixed down to two channels.
+#: jellyfin_mpv_shim/mpvtk_browser/config.py
+msgid "Stereo Downmix"
 msgstr ""
 
 #. Label of the checkbox for the "shader_pack_enable" setting (Settings >
@@ -3522,6 +3558,14 @@ msgstr ""
 msgid ""
 "How a comic page is fitted to the window when you open it. The reader's own "
 "buttons change this too."
+msgstr ""
+
+#. Help text under "Stereo Downmix" (Settings > Playback > Audio). "The others"
+#. = the dropdown's other choices besides "MPV (default)".
+#: jellyfin_mpv_shim/mpvtk_browser/config.py
+msgid ""
+"How surround is mixed to two channels. The others are the ones a Jellyfin "
+"server offers, so you can match yours. Nightmode Dialogue favours speech."
 msgstr ""
 
 #. Explanation shown under the "Night Mode (Auto Volume Adj)" setting

@@ -641,6 +641,10 @@ class Settings(SettingsBase):
     # up at similar volumes. Independent of audio_mode, but it forces PCM --
     # a filter cannot sit downstream of a compressed passthrough stream.
     audio_night_mode: bool = False
+    # How Stereo mode mixes surround down (#865): "mpv" (its own mix) or one
+    # of the Jellyfin server's algorithms -- "dave750", "nightmode_dialogue",
+    # "rfc7845", "ac4" -- so a client-side mix can match the server's.
+    audio_downmix: str = "mpv"
     language_preference: str = "custom"
     preferred_language: str = "eng"
     force_set_played: bool = False

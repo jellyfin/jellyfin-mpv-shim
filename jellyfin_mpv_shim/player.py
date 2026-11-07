@@ -1730,7 +1730,10 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         self._observe("mute", self._on_volume_change)
         self._observe("volume", self._on_volume_change)
         p.event_callback("file-loaded")(self._on_file_loaded)
-        self._observe("current-tracks/audio/codec", self._on_audio_codec_change)
+        self._observe("current-tracks/audio/codec", self._on_audio_track_change)
+        # The downmix is per layout: a same-codec track can change it.
+        self._observe("current-tracks/audio/demux-channels",
+                      self._on_audio_track_change)
         p.event_callback("end-file")(self._on_end_file)
         # Bound to this handle, like quit_callback: a replaced handle's late
         # shutdown must not mark or terminate its successor.
@@ -2098,7 +2101,7 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         # avoid.
         self.put_task(self.apply_audio_filters)
 
-    def _on_audio_codec_change(self, _name, _value):
+    def _on_audio_track_change(self, _name, _value):
         # Track switches change the answer as much as file changes do:
         # moving from an AC3 track (passed through) to a 5.1 AAC one needs
         # the encoder attached, or the surround is silently lost. Observed

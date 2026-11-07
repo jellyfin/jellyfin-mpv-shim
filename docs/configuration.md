@@ -327,6 +327,9 @@ sending audio to a receiver.
   accepts. All default to `true`; Settings shows only those the selected mode can carry.
 - `audio_optical_encode_ac3` - In `optical` mode, encode other formats to AC3. Default: `true`
   - Off, they are sent as stereo PCM. Some receivers add latency with the encoder.
+- `audio_downmix` - How Force Stereo mixes surround down: `mpv` (mpv's own), or one of the
+  Jellyfin server's algorithms — `dave750`, `nightmode_dialogue`, `rfc7845`, `ac4` — with the
+  server's exact coefficients. A layout the algorithm has no mix for gets mpv's. Default: `mpv`
 - `audio_night_mode` - Even out loud effects and quiet dialogue. Default: `false`
   - Also in the player's settings menu. Disables passthrough while on.
 
