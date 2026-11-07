@@ -290,6 +290,7 @@ REALS = (
     ("jellyfin_mpv_shim/sync/manager.py", "SyncManager"),
     ("jellyfin_mpv_shim/sync/auto.py", "AutoDownloader"),
     ("jellyfin_mpv_shim/clients.py", "ClientManager"),
+    ("jellyfin_mpv_shim/mpvtk_browser/gateway/downloads.py", "DownloadsMixin"),
 )
 
 #: Method names too common to identify anything. A test class sharing only
@@ -305,7 +306,21 @@ _GENERIC = {"start", "stop", "close", "run", "reset", "update", "get",
 #: `tools/audit_owned_state.py`: it describes what IS, so an entry that no
 #: longer differs is a pre-authorisation and `tests/test_no_fake_gaps.py`
 #: fails on it.
-ACCEPTED_SIGNATURES = {}
+ACCEPTED_SIGNATURES = {
+    # Name-overlap misses: these stand in for something other than the class
+    # the heuristic matched.
+    ("tests/test_server_recovery.py", "Auth", "login"):
+        "apiclient's client.auth (login(address, username, password)), "
+        "not ClientManager.login",
+    ("tests/test_server_recovery.py", "Auth", "login_with_quick_connect"):
+        "apiclient's client.auth, not ClientManager",
+    ("tests/e2e/_flows.py", "Catalog", "userdata"):
+        "the e2e harness's read-only catalog reader, returning every actor's "
+        "row; not SyncDB.userdata",
+    ("tests/test_playlist_offline.py", "FakeSync", "is_complete"):
+        "the file's second FakeSync stands in for SyncManager.is_complete("
+        "item_id, server_uuid); the first matches SyncDB exactly",
+}
 
 
 def _signature(fn):
@@ -334,11 +349,11 @@ def _signature(fn):
 def more_permissive(fake, real):
     """Ways a call that the real method would reject is accepted by the double.
 
-    **Only that direction.** A double that is *stricter* raises `TypeError`,
-    which is loud and immediate; and a renamed positional (`pid` for
-    `playlist_id`) is invisible to a positional caller, so comparing those
-    names reports correct doubles. What is left is the quiet direction: an
-    argument production must pass that the double will supply for it.
+    **Only that direction**; `less_permissive` takes the stricter one. A
+    renamed positional (`pid` for `playlist_id`) is invisible to a positional
+    caller, so comparing those names reports correct doubles. What is left
+    is the quiet direction: an argument production must pass that the double
+    will supply for it.
     """
     out = []
     sf, sr = _signature(fake), _signature(real)
@@ -351,15 +366,35 @@ def more_permissive(fake, real):
         elif name not in sf["keyword"] and sf["kwargs"]:
             out.append("absorbs the required %r into **kwargs" % name)
     # A keyword-only argument by a name the real method does not have at all.
-    # Not permissiveness in the arity sense -- production passing it would get
-    # a TypeError, which is loud -- but it is the *signature* half of item H's
-    # six `server_uuid=None` doubles: a keyword-only name is the interface, so
-    # one that no longer exists on the real method means this double was
-    # written against a superseded one, and what it does with the argument
-    # nobody passes is answer some older rule.
+    # Not permissiveness in the arity sense -- production passing it gets a
+    # TypeError (`less_permissive` says when that is quiet) -- but it is the
+    # *signature* half of item H's six `server_uuid=None` doubles: a
+    # keyword-only name is the interface, so one that no longer exists on the
+    # real method means this double was written against a superseded one, and
+    # what it does with the argument nobody passes is answer some older rule.
     for name in sorted(sf["keyword"] - sr["keyword"] - sr["positional_names"]):
         out.append("takes a keyword-only %r, which the real method has no "
                    "parameter of that name for" % name)
+    return out
+
+
+def less_permissive(fake, real):
+    """Ways a call the real method accepts is refused by the double.
+
+    The double raises TypeError, which is quiet whenever the caller sits in
+    a broad ``except`` -- where pool work and badge refreshes live -- so the
+    path the test is named after never runs while the test passes.
+    """
+    out = []
+    sf, sr = _signature(fake), _signature(real)
+    if sr["positional"] > sf["positional"] and not sf["star"]:
+        out.append("accepts %d positional argument(s) where the real one "
+                   "accepts %d" % (sf["positional"], sr["positional"]))
+    if not sf["kwargs"]:
+        for name in sorted(sr["keyword"] - sf["keyword"]
+                           - sf["positional_names"]):
+            out.append("refuses the keyword %r, which the real method takes"
+                       % name)
     return out
 
 
@@ -462,7 +497,8 @@ def signature_findings():
         for name in shared:
             if (rel, node.name, name) in ACCEPTED_SIGNATURES:
                 continue
-            for note in more_permissive(fake[name], reals[real][name]):
+            for note in (more_permissive(fake[name], reals[real][name])
+                         + less_permissive(fake[name], reals[real][name])):
                 notes.append("%s() %s" % (name, note))
         if notes:
             out.append((rel, node.name, real, notes))

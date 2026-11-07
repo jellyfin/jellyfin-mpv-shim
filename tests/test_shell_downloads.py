@@ -163,10 +163,11 @@ class TestDownloadsGrouping(unittest.TestCase):
         from jellyfin_mpv_shim.mpvtk_browser.gateway import PlayerGateway
 
         class FakeDB:
-            def list(self_inner):
+            def list(self_inner, status=None, series_id=None, strict=False,
+                     *, server_id=None):
                 return list(rows)
 
-            def list_playlists(self_inner):
+            def list_playlists(self_inner, server_id=None):
                 return list(playlists)
 
             def playlist_item_rows(self_inner, pid, *, server_id):
@@ -411,10 +412,11 @@ class TestOrphanedDownloadOwnership(unittest.TestCase):
         from jellyfin_mpv_shim.mpvtk_browser.gateway import PlayerGateway
 
         class FakeDB:
-            def list(self_inner):
+            def list(self_inner, status=None, series_id=None, strict=False,
+                     *, server_id=None):
                 return list(rows)
 
-            def list_playlists(self_inner):
+            def list_playlists(self_inner, server_id=None):
                 return list(playlists)
 
             def playlist_item_rows(self_inner, pid, *, server_id):

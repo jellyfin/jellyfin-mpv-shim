@@ -973,7 +973,7 @@ class FakeController:
             # gets a PENDING row.
             self.book_downloads[item_id] = ("pending", None)
 
-    def downloaded_ids(self):
+    def downloaded_ids(self, server_uuid=None):
         """(items, series, seasons, playlists), as the real gateway answers.
 
         Real rather than left to __getattr__, which returns None: the
