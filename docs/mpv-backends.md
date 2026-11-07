@@ -989,7 +989,7 @@ gpu-next, or too old) — reading it is how we find that out.
 is the whole of #739 — paste inserted nothing, for a reason that had nothing to
 do with which backends were enabled.
 
-Three facts from mpv's own source at our pin (`182fa6ca49`):
+Three facts from mpv's own source at the 2026-09 pin (`182fa6ca49`):
 
 - **Only `x11` and `wayland` implement `update_data`** — the two Linux backends.
   `win32` and `mac` do not need it.
