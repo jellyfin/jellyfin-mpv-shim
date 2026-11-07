@@ -102,7 +102,8 @@ BACKGROUND_DEPENDENT = ("start_minimized",)
 #: chosen and go when it is left -- which is right: the form describes the
 #: configuration, and the restart banner covers the gap.
 HUD_ONLY = ("hud_grab_keys", "hud_wake_key", "hud_scrim", "hud_autohide",
-            "hud_hide_secs", "hud_auto_scale", "mouse_click_pauses")
+            "hud_hide_secs", "hud_wake_deadzone", "hud_auto_scale",
+            "mouse_click_pauses")
 
 #: Settings that tune trickplay and so do nothing with `thumbnail_enable`
 #: off. Hidden rather than disabled, per docs/settings-curation.md §2.
@@ -267,7 +268,7 @@ TAB_SECTIONS = {
         (_("Player Controls"), ["osc_style", "thumbnail_enable",
                                 "hud_grab_keys", "hud_wake_key",
                                 "hud_scrim", "hud_autohide", "hud_hide_secs",
-                                "hud_auto_scale",
+                                "hud_wake_deadzone", "hud_auto_scale",
                                 "mouse_chapter_nav", "mouse_click_pauses",
                                 "trickplay_fast_mode"]),
         (_("Playback"), ["auto_play", "hwdec", "network_buffer",
@@ -730,6 +731,7 @@ LABEL_OVERRIDES = {
     "hud_scrim": _("Shading Behind the Player Controls"),
     "hud_autohide": _("When the Player Controls Hide"),
     "hud_hide_secs": _("Hide the Player Controls After (seconds)"),
+    "hud_wake_deadzone": _("Mouse Movement to Show the Player Controls (pixels)"),
     "hud_auto_scale": _("Shrink the Player Controls on a Narrow Window"),
     "mouse_chapter_nav": _("Mouse Back/Forward Buttons Skip Chapters"),
     "audio_mode": _("Audio Output Mode"),
@@ -1099,6 +1101,8 @@ NOTES = {
                       "the pointer is on them, paused or not."),
     "hud_hide_secs": _("0 hides them as soon as the pointer is not on "
                        "them, and forces \"Hide unless hovered\"."),
+    "hud_wake_deadzone": _("Raise it if a nudged or vibrating mouse keeps "
+                           "bringing the controls up."),
     "hud_auto_scale": _("Narrowing the window shrinks the controls until "
                         "the smallest button reaches the accessibility "
                         "minimum, instead of dropping buttons sooner. "

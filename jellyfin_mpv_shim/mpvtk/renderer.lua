@@ -198,6 +198,8 @@ local state = {
              -- auto-hide policy and the no-scrim text halo, pushed
              -- with the engage (mpvtk-hud) so setting changes stick
              hide_s = 4, hide_mode = 'hover', shadow = false,
+             -- logical px of travel that wakes the idle HUD (hud_wake_deadzone)
+             deadzone = 2,
              -- does a left click on the hidden HUD pause? off gives mpv's
              -- own modality back (drag with left, pause with right)
              click_pauses = true,
@@ -5563,7 +5565,7 @@ mp.observe_property('mouse-pos', 'native', function(_, pos)
         local known = state.phud.mx >= 0
         local moved = known and
             (math.abs(pos.x - state.phud.mx) +
-             math.abs(pos.y - state.phud.my)) > 2
+             math.abs(pos.y - state.phud.my)) > ui_px(state.phud.deadzone)
         if not known then
             -- Only while unknown, so the anchor stays the point the pointer
             -- was at when the HUD went idle and `moved` is distance
@@ -6608,6 +6610,8 @@ mp.register_script_message('mpvtk-hud', function(on, opts_json)
         state.phud.hide_s = hide ~= nil and hide or PHUD_HIDE.def
         state.phud.hide_mode = (opts and opts.mode) or 'hover'
         state.phud.shadow = (opts and opts.shadow) or false
+        local dz = opts and tonumber(opts.deadzone)
+        state.phud.deadzone = (dz and dz >= 0) and dz or 2
         -- Absent means the historical behaviour, not false: an older
         -- Python side sends no `click` and must keep click-to-pause.
         local click = opts and opts.click

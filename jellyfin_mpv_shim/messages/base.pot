@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: jellyfin-mpv-shim\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-01 07:52+0000\n"
+"POT-Creation-Date: 2026-11-07 14:39-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2846,6 +2846,13 @@ msgstr ""
 msgid "Hide the Player Controls After (seconds)"
 msgstr ""
 
+#. Label of the number field for the "hud_wake_deadzone" setting (Settings >
+#. Playback > Player Controls): how many pixels the mouse must move before the
+#. hidden playback controls appear.
+#: jellyfin_mpv_shim/mpvtk_browser/config.py
+msgid "Mouse Movement to Show the Player Controls (pixels)"
+msgstr ""
+
 #. Label of the checkbox for the "hud_auto_scale" setting (Settings >
 #. Playback > Player Controls).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
@@ -3410,6 +3417,12 @@ msgstr ""
 msgid ""
 "0 hides them as soon as the pointer is not on them, and forces \"Hide unless "
 "hovered\"."
+msgstr ""
+
+#. Help text under the "hud_wake_deadzone" setting (Settings > Playback >
+#. Player Controls). "Raise it" = set a larger number of pixels.
+#: jellyfin_mpv_shim/mpvtk_browser/config.py
+msgid "Raise it if a nudged or vibrating mouse keeps bringing the controls up."
 msgstr ""
 
 #. Explanation shown under the "Shrink the Player Controls on a Narrow

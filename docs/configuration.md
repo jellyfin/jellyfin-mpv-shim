@@ -262,6 +262,8 @@ Under **Show advanced settings**:
 - `hud_autohide` - When the controls hide: `hover` (unless the pointer is on them), `always`
   (even while paused) or `paused` (never while paused). Default: `hover`
 - `hud_hide_secs` - Seconds without input before the controls hide. Default: `4.0`
+- `hud_wake_deadzone` - How far the mouse has to move, in pixels, to bring the hidden controls
+  up. Raise it if a nudged or vibrating mouse keeps showing them. Default: `2`
 - `hud_auto_scale` - On a narrow window, shrink the controls (down to 24×24 px targets) before
   dropping any. Default: `true`
 - `mouse_chapter_nav` - The mouse's back/forward buttons skip chapters during playback.

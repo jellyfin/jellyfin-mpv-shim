@@ -2282,6 +2282,25 @@ fake.reset_events()
 fake.send("mpvtk-debug", fake.token({ cmd = "state" }))
 ok((last_event("debug_state") or {}).phud_shown == true,
    "a single 100px move did not summon the playback HUD")
+
+-- #867: hud_wake_deadzone. Speaker vibration drifts the pointer a few
+-- pixels; a wider deadzone must swallow that, still measured as distance
+-- travelled (so #767's 1px crawl above keeps working at any width).
+fake.send("mpvtk-hud", "no")
+fake.send("mpvtk-hud", "yes", fake.token({ hide = 4, mode = "hover", deadzone = 20 }))
+fake.observe("mouse-pos", { x = 300, y = 300, hover = true })   -- anchors
+for step = 1, 15 do
+    fake.observe("mouse-pos", { x = 300 + step, y = 300, hover = true })
+end
+fake.reset_events()
+fake.send("mpvtk-debug", fake.token({ cmd = "state" }))
+ok((last_event("debug_state") or {}).phud_shown ~= true,
+   "15px of drift summoned the HUD through a 20px deadzone")
+fake.observe("mouse-pos", { x = 325, y = 300, hover = true })
+fake.reset_events()
+fake.send("mpvtk-debug", fake.token({ cmd = "state" }))
+ok((last_event("debug_state") or {}).phud_shown == true,
+   "25px of travel did not summon the HUD through a 20px deadzone")
 fake.send("mpvtk-hud", "no")
 fake.send("mpvtk-active", "yes")
 

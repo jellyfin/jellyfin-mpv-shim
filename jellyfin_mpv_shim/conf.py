@@ -687,6 +687,10 @@ class Settings(SettingsBase):
     # Seconds of no input before they hide. 0 means "as soon as the
     # pointer is not on them", and forces the hover mode.
     hud_hide_secs: float = 4.0
+    # How far (logical px) the pointer must travel to wake the hidden
+    # controls (#867: speaker vibration). Distance travelled, not per event
+    # (#767). mpv's own OSC uses 0.
+    hud_wake_deadzone: int = 2
     # Let the controls shrink further on a narrow window before any of
     # them are dropped. Off is the older behaviour: they stop at 72% and
     # buttons start disappearing instead. On, they shrink until the

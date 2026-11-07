@@ -633,7 +633,8 @@ class TestHudScrimAndAutohide(unittest.TestCase):
     def setUp(self):
         from jellyfin_mpv_shim.conf import settings
         self.settings = settings
-        for key in ("hud_scrim", "hud_autohide", "hud_hide_secs"):
+        for key in ("hud_scrim", "hud_autohide", "hud_hide_secs",
+                    "hud_wake_deadzone"):
             self.addCleanup(setattr, settings, key, getattr(settings, key))
 
     def _browser(self):
@@ -762,9 +763,11 @@ class TestHudScrimAndAutohide(unittest.TestCase):
 
         self.settings.hud_autohide = "always"
         self.settings.hud_hide_secs = 1.5
+        self.settings.hud_wake_deadzone = 12
         opts = HudMixin().hud_key_opts()
         self.assertEqual(opts["mode"], "always")
         self.assertEqual(opts["hide"], 1.5)
+        self.assertEqual(opts["deadzone"], 12)
 
 
 class TestPlaybackHudMenusAndFavorite(unittest.TestCase):
