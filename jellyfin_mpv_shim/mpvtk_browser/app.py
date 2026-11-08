@@ -2795,13 +2795,20 @@ class MpvtkBrowser(DialogsMixin, LiveTvDialogsMixin, AuthMixin, SettingsMixin,
             self.hud.state = state   # feeds the playback HUD bar
             if self._browsing:
                 self._yield()         # video: yield the window + the OSC
-                if self._held_item() is None:
+                held = self._held_item()
+                if held is None:
                     # The stop landed between the check above and the
-                    # yield, and its enter_browse ran first. Not "a
-                    # different item": an advance mid-yield is still
-                    # playback.
+                    # yield, and its enter_browse ran first.
                     self.hud.state = None
                     self.enter_browse()
+                    return
+                if held is not _UNKNOWN and held != state.get("id"):
+                    # An advance mid-yield. If it was to a song, the song's
+                    # playstate has already put the library back and this
+                    # late yield just took it away (black background behind
+                    # music); a video must keep the window. Only the player
+                    # knows which, so it re-reports what it holds now.
+                    self._tell_controller("refresh_playstate")
                     return
             else:
                 self.invalidate()     # HUD/bar repaint (clock, pause icon)

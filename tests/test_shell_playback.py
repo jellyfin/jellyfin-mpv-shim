@@ -2474,3 +2474,31 @@ class AStaleVideoPlaystateTest(unittest.TestCase):
         b = self._browser(["v1"])
         b.on_playstate(dict(self.VIDEO))
         self.assertFalse(b._browsing)
+
+    SONG = {"stopped": False, "is_audio": True, "id": "a1",
+            "position": 0.0, "duration": 200.0}
+
+    def _advancing_to(self, now):
+        """The film's snapshot passed the check; by the yield the player had
+        moved on to ``now``. The player's refresh re-pushes what it holds."""
+        b = self._browser(["v1", now["id"]])
+        b.controller.refresh_playstate = lambda: b.on_playstate(dict(now))
+        return b
+
+    def test_an_advance_to_a_song_during_the_yield_puts_the_library_back(self):
+        """A film skipped half a second in, onto a song: the song's
+        playstate puts the library back, and the film's late one must not
+        then yield the window to video under it (black background, HUD mode,
+        behind music). The yield asks again and lets the player's current
+        state have the last word."""
+        b = self._advancing_to(self.SONG)
+        b.on_playstate(dict(self.VIDEO))
+        self.assertTrue(b._browsing, "the film's late yield took the library "
+                                     "away from the song")
+        self.assertEqual(1, b.controller.entered)
+
+    def test_an_advance_to_another_video_still_keeps_the_window(self):
+        b = self._advancing_to(dict(self.VIDEO, id="v2"))
+        b.on_playstate(dict(self.VIDEO))
+        self.assertFalse(b._browsing, "re-entered browse over the next video")
+        self.assertEqual(0, b.controller.entered)
