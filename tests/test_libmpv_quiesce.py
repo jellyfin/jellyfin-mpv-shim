@@ -212,14 +212,15 @@ class QuitAtExitTest(unittest.TestCase):
         take must not leave the real handle in `_player` for the steps
         after it (docs/architecture.md: one component failing to stop
         must not strand the rest)."""
-        for failing in ("_save_window_geometry", "stop"):
+        for failing in ("_save_window_geometry", "stop", "stop_playstates"):
             with self.subTest(failing=failing):
                 handle = _Handle()
                 pm = self.pm(handle)
                 pm.syncplay = mock.Mock(in_group=lambda: False)
                 pm._reporter = mock.Mock()
                 pm.trickplay = None
-                for step in ("_save_window_geometry", "stop"):
+                for step in ("_save_window_geometry", "stop",
+                             "stop_playstates"):
                     setattr(pm, step, mock.Mock())
                 getattr(pm, failing).side_effect = BrokenPipeError
                 with mock.patch.object(player_module, "is_using_ext_mpv",

@@ -608,9 +608,10 @@ builds a second mpv that nobody owns (#828).
   the libmpv C API, and the shim registers no mpv hooks, the one way
   libmpv's core waits on Python -- and there is no line to put that warning
   on. A `wait_property` or a `command_async` future added to the build would
-  break it. Measured 2026-10-18 on a tray re-open: the event thread's
-  `push_playstate` reaches `set_browse_window` mid-build and waits on
-  `_lock` until the publish, then continues on the built mpv. jsonipc does
+  break it. Measured 2026-10-18 on a tray re-open: the browser's handling
+  of a playstate the event thread pushed reaches `set_browse_window`
+  mid-build and waits on `_lock` until the publish, then continues on the
+  built mpv. jsonipc does
   this unprompted; on libmpv the first callback lands after the publish,
   so it was forced with a 1 s sleep after `_bind_mpv_handlers`. **One exception, after it:** on the play path the caller already
   holds `_lock`, so `on_mpv_recreated` runs under it, and the browser's

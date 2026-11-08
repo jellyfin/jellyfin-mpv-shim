@@ -3515,22 +3515,28 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         else:
             self.send_timeline()
 
-        # Loading ends here, and push_playstate stops holding back: the
-        # set_paused below (SyncPlay's play_done pauses through the same call)
-        # is the first playstate this start reports. play()'s finally
-        # clears it again for every other way out.
-        self._start_in_progress = False
         if self.syncplay.is_enabled():
             self.set_speed(1)
+            # Loaded, and held for the group: "paused" is the truth now.
+            # Before play_done(), whose Ready is a blocking round trip that
+            # Cancel must not reach and playstates must not wait behind.
+            self._start_in_progress = False
+            self.push_playstate()
             self.syncplay.play_done()
         else:
             # `hold_still`, not False: a photo opened on its own was paused
             # above and this call undid it, so the picture the user asked to
             # look at started a slideshow instead. The unpause predates the
             # photo branch by five years, which is why it reads as unrelated.
-            # Still routed through set_paused rather than left to the earlier
-            # assignment, because this is also what pushes the playstate.
             self.set_paused(hold_still, False)
+            # Loading ends once the file is released, not before: a
+            # playstate is read when it is delivered, and one read before
+            # the release says "paused" (#785). The push is this start's
+            # first report -- the release's own may have been read, and held
+            # back, while the flag was still set.
+            self._start_in_progress = False
+            self.push_playstate()
+        # play()'s finally clears the flag again for every other way out.
 
         # Trickplay (scrubbing thumbnails) is video-only — skip the fetch for
         # audio so switching songs isn't slowed by a pointless request.
@@ -5560,6 +5566,7 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
             # so without this the last stop would be lost to interpreter exit
             # and the server would keep showing the session as playing.
             self._reporter.stop()
+            self.stop_playstates()
         finally:
             # Whatever raised above, the steps after this one must find mpv
             # taken, never the real handle.

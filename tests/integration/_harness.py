@@ -1240,6 +1240,14 @@ def _assert_no_refused_writes(test, mark):
         "_harness.ALLOWED_REFUSED_WRITES with its reason." % ", ".join(names))
 
 
+def drain_playstates(pm, timeout=5):
+    """Wait until every playstate pushed so far has been read and delivered:
+    push_playstate only signals, and the relay's thread does the rest."""
+    relay = getattr(pm, "_playstate_relay", None)
+    if relay is not None and not relay.flush(timeout):
+        raise AssertionError("the playstate relay never delivered")
+
+
 def build_player(player_module, video=None, test=None):
     """Construct a ``PlayerManager`` bypassing ``__init__`` and wire the minimal
     state the state-machine methods touch, backed by a fresh :class:`FakeMPV`.
@@ -1437,6 +1445,8 @@ def build_player(player_module, video=None, test=None):
     # remembered.
     if test is not None:
         watch_refused_writes(test, pm)
+        # The first push starts a relay thread holding the player.
+        test.addCleanup(pm.stop_playstates)
     return pm
 
 

@@ -71,12 +71,26 @@ def build(test, **player_kw):
     return pm
 
 
+def answer_duration(test, pm, value=100.0):
+    """mpv reporting a duration, once the start that comes next is waiting
+    for one. Sooner, the wait takes it for the previous file's."""
+    def answer():
+        deadline = time.monotonic() + 10
+        while not pm._player._property_observers.get("duration"):
+            if over.wait(0.005) or time.monotonic() > deadline:
+                return
+        pm._player.fire_property("duration", value)
+    over = threading.Event()
+    test.addCleanup(over.set)
+    threading.Thread(target=answer, daemon=True).start()
+
+
 def start_media(test, video=None, prepare=None, **settings_kw):
     """Run `_play_media` start to finish and return the player.
 
-    `test` is only for `addCleanup` on the timer that answers the load
-    gate's wait for a duration — without it a failing assertion leaves a
-    thread behind. `prepare` runs against the player before the start, for
+    `test` is only for `addCleanup` on the thread that answers the load
+    gate's wait for a duration — without it a failing assertion leaves it
+    behind. `prepare` runs against the player before the start, for
     the collaborators a built one does not have (the trickplay worker).
     Module-level rather than a method because both the ordering claims and
     the trickplay arm are about what one start did.
@@ -84,11 +98,7 @@ def start_media(test, video=None, prepare=None, **settings_kw):
     pm = build(test=test)
     if prepare is not None:
         prepare(pm)
-    timer = threading.Timer(
-        0.05, lambda: pm._player.fire_property("duration", 100.0))
-    timer.daemon = True
-    timer.start()
-    test.addCleanup(timer.cancel)
+    answer_duration(test, pm)
     with mock.patch.object(player_module.settings, "playback_timeout", 2):
         with contextlib.ExitStack() as stack:
             for key, value in settings_kw.items():
@@ -127,12 +137,11 @@ class LoadOutcomeTest(unittest.TestCase):
         timer.start()
         self.addCleanup(timer.cancel)
 
-    def _answer_duration(self, delay=0.05, value=100.0):
+    def _answer_duration(self):
         """mpv reporting a duration, which is what "the file opened" means
         here -- the same property and the same route through the observer
         that a real load takes."""
-        self._during_load(
-            lambda: self.pm._player.fire_property("duration", value), delay)
+        answer_duration(self, self.pm)
 
     def test_a_load_the_player_answers_starts_the_video(self):
         video = make_video()
@@ -343,23 +352,52 @@ class StartOrderTest(unittest.TestCase):
             pm._start_in_progress = True          # what play() sets
             # A new file's own duration: the fake keeps the last one, and
             # firing an unchanged value is not the change the load waits on.
-            timer = threading.Timer(
-                0.05, lambda d=100.0 + n: pm._player.fire_property(
-                    "duration", d))
-            timer.daemon = True
-            timer.start()
-            self.addCleanup(timer.cancel)
+            answer_duration(self, pm, 100.0 + n)
             with mock.patch.object(player_module.settings,
                                    "playback_timeout", 2):
                 pm._play_media(make_video(item_id="v%d" % n),
                                "http://example.invalid/%d.mkv" % n,
                                is_initial_play=True)
+            h.drain_playstates(pm)
             playing = [s for s in states if not s.get("stopped")]
             self.assertTrue(playing, "start %d reported nothing" % n)
             self.assertEqual([s["paused"] for s in playing],
                              [False] * len(playing),
                              "start %d reported itself paused: %r"
                              % (n, playing))
+
+    def test_a_syncplay_start_has_finished_loading_before_the_group_ready(self):
+        """On SyncPlay the start ends in `play_done()`, whose Ready is a
+        blocking HTTP round trip. The file is loaded and held for the group
+        by then: Cancel must not reach it, and a playstate pushed meanwhile
+        is delivered rather than held as mid-start. Three starts, because a
+        flag one start leaves set is the next one's bug."""
+        pm = build(test=self)
+        states = []
+        pm.on_playstate = states.append
+        pm.syncplay.join_group("g")
+        during = []
+
+        def play_done(*a, **_kw):
+            pm.syncplay._note("play_done", a)
+            del states[:]
+            cancelled = pm.cancel_load()
+            pm.push_playstate()
+            h.drain_playstates(pm)
+            during.append((cancelled, bool(states)))
+
+        pm.syncplay.play_done = play_done
+        for n in range(3):
+            pm._start_in_progress = True          # what play() sets
+            answer_duration(self, pm, 100.0 + n)
+            with mock.patch.object(player_module.settings,
+                                   "playback_timeout", 2):
+                pm._play_media(make_video(item_id="v%d" % n),
+                               "http://example.invalid/%d.mkv" % n,
+                               is_initial_play=True)
+            self.assertEqual((False, True), during[-1],
+                             "start %d: (Cancel took it, playstate "
+                             "delivered) during the Ready" % n)
 
     def test_the_title_is_set_only_once_the_file_has_loaded(self):
         """`force_media_title` is written after the duration arrives. Set it
@@ -494,11 +532,7 @@ class LoadObserverLeakTest(unittest.TestCase):
         pm = build(test=self)
         counts = []
         for index in range(4):
-            timer = threading.Timer(
-                0.05, lambda: pm._player.fire_property("duration", 100.0))
-            timer.daemon = True
-            timer.start()
-            self.addCleanup(timer.cancel)
+            answer_duration(self, pm)
             with mock.patch.object(player_module.settings,
                                    "playback_timeout", 1):
                 pm._play_media(make_video(item_id="v%d" % index),
@@ -664,6 +698,7 @@ class PlaystateSnapshotTest(unittest.TestCase):
             {"title": "Chapter Two", "time": 930.5},
         ]
         self.pm.push_playstate()
+        h.drain_playstates(self.pm)
         self.assertEqual(self.states[-1]["chapters"],
                          [{"title": "Chapter One", "time": 0.0},
                           {"title": "Chapter Two", "time": 930.5}])
@@ -674,6 +709,7 @@ class PlaystateSnapshotTest(unittest.TestCase):
         not just the label."""
         self.player.chapter_list = [{"time": 0.0}, {"time": 60.0}]
         self.pm.push_playstate()
+        h.drain_playstates(self.pm)
         self.assertEqual([c["time"] for c in self.states[-1]["chapters"]],
                          [0.0, 60.0])
         self.assertEqual([c["title"] for c in self.states[-1]["chapters"]],
@@ -683,6 +719,7 @@ class PlaystateSnapshotTest(unittest.TestCase):
         self.player.demuxer_cache_state = {
             "seekable-ranges": [{"start": 0.0, "end": 120.25}]}
         self.pm.push_playstate()
+        h.drain_playstates(self.pm)
         self.assertEqual(self.states[-1]["ranges"], [[0.0, 120.25]])
 
     def test_the_snapshot_follows_the_file_over_several_items(self):
@@ -696,6 +733,7 @@ class PlaystateSnapshotTest(unittest.TestCase):
             self.pm._video = make_video(item_id="v%d" % index)
             self.player.chapter_list = chapters
             self.pm.push_playstate()
+            h.drain_playstates(self.pm)
             seen.append([c["title"] for c in self.states[-1]["chapters"]])
         self.assertEqual(seen, [["A"], [], ["C"]])
 

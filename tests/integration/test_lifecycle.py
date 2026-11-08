@@ -247,7 +247,7 @@ class ExitTakesMpvTest(unittest.TestCase):
     def test_the_relay_blocked_across_the_teardown_cannot_reach_mpv(self):
         """C13: the browser's playstate relay is inside a handler that has
         already checked mpv is alive when the exit quits it."""
-        from jellyfin_mpv_shim.mpvtk_browser.serial_relay import SerialRelay
+        from jellyfin_mpv_shim.serial_relay import SerialRelay
 
         pm = h.build_player(player, test=self)
         handle = pm._player
@@ -271,6 +271,53 @@ class ExitTakesMpvTest(unittest.TestCase):
         release.set()
         relay.stop()
 
+        self._assert_untouched(pm)
+
+    def test_a_playstate_read_across_the_teardown_finds_mpv_dead(self):
+        """C13, the relay's other half: a playstate is read on the relay's
+        thread when it is delivered, so a read held across the exit must
+        land on the stand-in. Read from the real handle it would be live."""
+        import types
+
+        pm = h.build_player(player, test=self)
+        pm._start_in_progress = False
+        pm._player.playback_abort = False      # a live read is not "stopped"
+        pm._video = types.SimpleNamespace(item={"Name": "x"}, item_id="v1",
+                                          parent=None,
+                                          get_duration=lambda: 10.0)
+        entered, release, got = (threading.Event(), threading.Event(), [])
+
+        class Holding(type(pm)):
+            # The read's first look past `_video`: held there, the mpv
+            # reads that follow happen after the exit has taken mpv.
+            @property
+            def _start_in_progress(self):
+                if not entered.is_set():
+                    entered.set()
+                    release.wait(5)
+                return False
+
+            @_start_in_progress.setter
+            def _start_in_progress(self, value):
+                pass
+
+        pm.__class__ = Holding
+        pm.on_playstate = got.append
+        self.addCleanup(release.set)
+        pm.push_playstate()
+        self.assertTrue(entered.wait(5), "the playstate was never read")
+        relay = pm._playstate_relay
+        def release_once_taken():
+            deadline = time.monotonic() + 10
+            while (not isinstance(pm._player, player._ExitedMpv)
+                   and time.monotonic() < deadline):
+                time.sleep(0.005)
+            release.set()
+
+        threading.Thread(target=release_once_taken, daemon=True).start()
+        self._exited(pm)
+        relay._thread.join(5)
+        self.assertEqual([{"stopped": True}], got)
         self._assert_untouched(pm)
 
     def test_a_queued_audio_filter_task_after_the_exit_reaches_nothing(self):

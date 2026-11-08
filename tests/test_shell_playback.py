@@ -2426,6 +2426,15 @@ class TestPlaybackInfoPanel(unittest.TestCase):
         self.assertNotIn("…", flat)
 
 
+def _wait(predicate, timeout=3.0):
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        if predicate():
+            return True
+        time.sleep(0.01)
+    return predicate()
+
+
 class AStaleVideoPlaystateTest(unittest.TestCase):
     """A snapshot of a video that has since stopped does not take the window.
 
