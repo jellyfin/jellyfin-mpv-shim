@@ -166,6 +166,17 @@ produce a finding a third time:
   They are logged as input.conf lines to copy; the `kb_*` settings are kept
   and keep working. Retrying on the next launch and keeping them in the
   config were the alternatives. [iw]: "Log them, accept".
+- **Overviews have no length cap, and that is not a missing guard.** There was
+  one (8,000 characters, then drawn raw), and it stood in for a parser whose
+  cost was a quadratic scan repeated until stable. Each round that timed one
+  pattern and narrowed it made another input slower. `components/overview_md.py`
+  now reads each line once with a stack of unclosed marks, so its cost is the
+  text's length, and 200,000 characters of any shape in
+  `tests/test_overview_md.py` parse in well under a second. A new inline mark
+  belongs in that pass; a pattern that looks ahead for its closer brings both
+  the cost and the need for a cap back. [iw]: "the continued application of
+  guards and narrowing the parser is likely the wrong approach, and the whole
+  design should be questioned", then "Do what Fable recommends".
 
 ## 4. Still open
 

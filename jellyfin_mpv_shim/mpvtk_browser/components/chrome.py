@@ -260,7 +260,12 @@ def prose_w(size, avail):
     return min(avail, measure(Text("n" * PROSE_CH, size=size))[0])
 
 
-_BREAK = re.compile(r"<\s*br\s*/?\s*>|<\s*/\s*p\s*>", re.I)
+#: `<br>` is a line break and `</p>` a paragraph. The break is markdown's
+#: hard one, two trailing spaces, so overview_md never joins it as a wrap.
+#: Overviews can be any length, so no pattern here may rescan: no two `\s*`
+#: that can split one run, and a value that stops at the next opener.
+_BREAK = re.compile(r"<\s*br\s*(?:/\s*)?>", re.I)
+_PARA_END = re.compile(r"<\s*/\s*p\s*>", re.I)
 #: Named tags only, as `_BBCODE` below: "The <Redacted> files" is text. An
 #: attribute must be `name=value`, so "a<b and c>d" is not a `<b>` tag.
 _TAG = re.compile(r"</?(?:a|b|i|u|s|p|br|em|strong|span|div|font|sup|sub|"
@@ -269,16 +274,27 @@ _TAG = re.compile(r"</?(?:a|b|i|u|s|p|br|em|strong|span|div|font|sup|sub|"
                   r"\s*/?>", re.I)
 #: Named tags only: "[citation needed]" and "Season [1]" are text.
 _BBCODE = re.compile(r"\[/?(?:b|i|u|s|em|strong|quote|spoiler|"
-                     r"(?:url|color|size)(?:=[^\]]*)?)\]", re.I)
+                     r"(?:url|color|size)(?:=[^\[\]]*)?)\]", re.I)
+#: More digits than int() will read (sys.int_info): html.unescape raises.
+_HUGE_CODE = re.compile(r"&(?=#[0-9]{4301})")
 
 
 def overview(item):
     """An item's Overview as plain text. Providers leave HTML and BBCode
     in it, and the browser draws text, not markup. Every read of the field
     goes through here (tests/test_overview_markup.py)."""
-    text = _BREAK.sub("\n", item.get("Overview") or "")
+    text = _BREAK.sub("  \n", item.get("Overview") or "")
+    text = _PARA_END.sub("\n\n", text)
     text = _BBCODE.sub("", _TAG.sub("", text))
-    return html.unescape(text).strip()
+    return html.unescape(_HUGE_CODE.sub("&amp;", text)).strip()
+
+
+def overview_paragraph(text, size, max_w):
+    """:func:`overview`'s text drawn as an overview: its markdown parsed
+    and laid out as blocks (components/overview_md.py)."""
+    from . import overview_md
+
+    return overview_md.block(text, size, max_w)[0]
 
 
 def paragraph(text, size, max_w, color=None):

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: jellyfin-mpv-shim\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-07 15:04-0500\n"
+"POT-Creation-Date: 2026-11-08 00:28-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -5443,6 +5443,20 @@ msgstr ""
 #: jellyfin_mpv_shim/mpvtk_browser/pages/detail.py
 #: jellyfin_mpv_shim/mpvtk_browser/pages/series.py
 msgid "More Like This"
+msgstr ""
+
+#. Small text button under an item's description on its detail page,
+#. shown once the full description is open; collapses it back to a few
+#. lines.
+#: jellyfin_mpv_shim/mpvtk_browser/pages/detail.py
+msgid "Show less"
+msgstr ""
+
+#. Small text button under an item's description on its detail page,
+#. shown when a long description has been cut to a few lines; opens the
+#. rest of it.
+#: jellyfin_mpv_shim/mpvtk_browser/pages/detail.py
+msgid "Show more"
 msgstr ""
 
 #. Action on an episode's menu that opens the page of the series it belongs

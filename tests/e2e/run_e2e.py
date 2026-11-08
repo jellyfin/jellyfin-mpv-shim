@@ -277,6 +277,9 @@ PER_BACKEND = [
     "tests.e2e.test_window_live",
     "tests.e2e.test_profiles_live",
     "tests.e2e.test_browse_routes",
+    # Markdown overviews after an NFO, the server and its JSON (#863): the
+    # parser over them, Show more on the detail page, the cast screen's text.
+    "tests.e2e.test_overview_markdown_live",
 ]
 
 MODULES = CONTRACT + PER_BACKEND
@@ -301,6 +304,8 @@ ONE_BACKEND = [
     "tests.e2e.test_settings_live",
     # Sort persistence across a relaunch.
     "tests.e2e.test_browse_routes",
+    # A screen's text; no playback.
+    "tests.e2e.test_overview_markdown_live",
 ]
 LIGHT_BACKEND = "libmpv"
 

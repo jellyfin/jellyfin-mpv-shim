@@ -109,7 +109,7 @@ class DetailPage(Page):
         blocks.extend(self._track_pickers(item))
         text = chrome.overview(item)
         if text:
-            blocks.append(chrome.paragraph(text, 18, tiles.body_w(w)))
+            blocks.extend(self._overview(text, tiles.body_w(w)))
         # Under the synopsis and above the rows, which is where
         # jellyfin-web puts them: they are the tail of the metadata, not an
         # action on the item. No headless gate -- a detail page is already
@@ -163,6 +163,33 @@ class DetailPage(Page):
         if menu is not None:
             children.append(menu)
         return Column(children, flex=1, align="stretch")
+
+    #: jellyfin-web's detail clamp on a wide window (librarybrowser.scss).
+    OVERVIEW_LINES = 6
+
+    def _overview(self, text, body_w):
+        """The overview, collapsed past OVERVIEW_LINES behind Show more
+        (#863). Open only for this visit: `close` drops it."""
+        from ...mpvtk.widgets import Button
+        from ..components import overview_md
+
+        is_open = bool(self.route.get("_ov_open"))
+        node, cut = overview_md.block(
+            text, 18, body_w,
+            max_lines=None if is_open else self.OVERVIEW_LINES)
+        if not (cut or is_open):
+            return [node]
+
+        def toggle():
+            self.route["_ov_open"] = not self.route.get("_ov_open")
+            self.ctx.invalidate()
+
+        label = _("Show less") if is_open else _("Show more")
+        return [node, Button(label, on_click=toggle, flat=True,
+                             fg=theme.ACCENT, size="small", id="ov-more")]
+
+    def close(self):
+        self.route.pop("_ov_open", None)
 
     # -- actions -----------------------------------------------------------
 
