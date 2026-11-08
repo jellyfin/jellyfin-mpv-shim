@@ -34,6 +34,9 @@ from jellyfin_mpv_shim.mpvtk import rawimage  # noqa: E402
 from jellyfin_mpv_shim.mpvtk_browser import strips  # noqa: E402
 
 
+@unittest.skipIf(sys.platform.startswith(("win", "darwin")),
+                 "XDG only: rawimage.home_cache_dir() is None on Windows and "
+                 "macOS by design, so there is no ~/.cache to divert to")
 class QuotaDivertsStripsTest(unittest.TestCase):
     def setUp(self):
         root = tempfile.mkdtemp(prefix="jms-quota-")

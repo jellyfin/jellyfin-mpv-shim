@@ -159,6 +159,13 @@ produce a finding a third time:
   It only helps items reached *through* a detail page — not Play All, not a
   queue advance, not a cast — so the play path needs the lookup as a fallback
   anyway and nothing is saved.
+- **A failed one-time input.conf migration loses custom seek distances.**
+  `seek_*` left the schema in v4 and `config_version` advances whatever
+  `input_conf.migrate` did, so a write that fails (a read-only config
+  directory, a refused rename, an unencodable binding) leaves them nowhere.
+  They are logged as input.conf lines to copy; the `kb_*` settings are kept
+  and keep working. Retrying on the next launch and keeping them in the
+  config were the alternatives. [iw]: "Log them, accept".
 
 ## 4. Still open
 

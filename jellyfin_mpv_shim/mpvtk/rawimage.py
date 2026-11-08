@@ -458,10 +458,17 @@ def write_bgra(pil_image, path):
     """Write a Pillow image as premultiplied BGRA raw. Returns (w, h)."""
     data, w, h = bgra_bytes(pil_image)
     tmp = path + ".tmp"
-    with open(tmp, "wb") as f:
-        f.write(data)
-    _mark_temporary(tmp)
-    os.replace(tmp, path)
+    try:
+        with open(tmp, "wb") as f:
+            f.write(data)
+        _mark_temporary(tmp)
+        os.replace(tmp, path)
+    except BaseException:
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+        raise
     return w, h
 
 

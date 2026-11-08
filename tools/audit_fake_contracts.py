@@ -463,7 +463,8 @@ def doubles():
     reals = _real_methods()
     found = []
     for path in test_files():
-        rel = os.path.relpath(path, ROOT)
+        # `/` everywhere: the ACCEPTED_* keys are written that way.
+        rel = os.path.relpath(path, ROOT).replace(os.sep, "/")
         for node in ast.walk(parse(path)):
             if not isinstance(node, ast.ClassDef):
                 continue

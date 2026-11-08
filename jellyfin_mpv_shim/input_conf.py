@@ -21,6 +21,7 @@ which keys the shim claims at all.
 import logging
 import os
 
+
 log = logging.getLogger("input_conf")
 
 #: The marker line. Present means the migration has run against this file,
@@ -221,23 +222,43 @@ def migrate(settings, path, raw=None):
                 existing = fh.read()
         if MARKER in existing:
             return []
-        # Written to a sibling and renamed over, the way Settings.save does
-        # and for the same reason -- this is the user's own mpv config, and
-        # `open(path, "w")` truncates it *before* the write, so a full disk
-        # or a kill in between leaves them with nothing rather than with
-        # what they had. os.replace is atomic within a directory.
+        # Not open(path, "w"): that truncates the user's own mpv config
+        # before the write, so a full disk or a kill in between leaves them
+        # nothing rather than what they had. Not durable.replace_file
+        # either: refused a rename (Windows), it writes in place beside a
+        # `.tmprec` that only our own files are ever recovered from, and mpv
+        # reads this one.
         tmp = path + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as fh:
-            fh.write(insert_before_first_section(existing, render(entries)))
-            fh.flush()
-            os.fsync(fh.fileno())
-        os.replace(tmp, path)
-    except OSError:
-        # An unwritable config directory must not cost the user their
-        # bindings: leave the settings alone and they keep working the old
-        # way, through the Python binding.
+        try:
+            with open(tmp, "w", encoding="utf-8") as fh:
+                fh.write(insert_before_first_section(existing,
+                                                     render(entries)))
+                fh.flush()
+                os.fsync(fh.fileno())
+            os.replace(tmp, path)
+        except BaseException:
+            try:
+                os.remove(tmp)
+            except OSError:
+                pass
+            raise
+        from . import durable
+
+        durable.fsync_dir(os.path.dirname(path) or ".")
+    except Exception:
+        # Not only OSError: an unencodable binding fails the write too.
+        # The kb_* settings are left alone and keep working through the
+        # Python binding. Seek distances cannot: they left the schema, and
+        # the config version advances whatever this did, so this is the
+        # last chance to see them (owner: "Log them, accept").
         log.warning("Could not write %s; keeping the key settings.", path,
                     exc_info=True)
+        lost = ["%s %s" % (key, cmd) for name, key, cmd in entries
+                if not name.startswith("kb_")]
+        if lost:
+            log.warning("These seek distances were not carried over. To "
+                        "keep them, add them to %s:\n%s", path,
+                        "\n".join(lost))
         return []
     # Cleared, so nothing binds them twice: the choice has moved from our
     # config into theirs, which is the whole point of the migration.

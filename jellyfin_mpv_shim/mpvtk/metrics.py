@@ -250,12 +250,17 @@ def measure_font():
             "mask_w": round(mask_w, 4),
             "kern": measure_kerning() or {},
         }
+        # Not durable.replace_file: a cache need not pay for its fsyncs.
+        tmp = _cache_path() + ".tmp"
         try:
-            tmp = _cache_path() + ".tmp"
             with open(tmp, "w", encoding="utf-8") as f:
                 json.dump({"key": key, "data": data}, f)
             os.replace(tmp, _cache_path())
         except OSError:
             log.debug("mpvtk metrics: cache not written", exc_info=True)
+            try:
+                os.remove(tmp)
+            except OSError:
+                pass
         return data
     return None
