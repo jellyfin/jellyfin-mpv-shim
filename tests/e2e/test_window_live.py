@@ -147,6 +147,14 @@ class FullscreenIsTwoPreferencesTest(_WindowCase):
                   encoding="utf-8") as fh:
             return json.load(fh)
 
+    def saved(self, key, want, what):
+        """conf.json, waited for: `set_fullscreen` moves the window first and
+        saves after, so a read the moment `fullscreen` flips can land
+        between the two (Windows, 1 in 10)."""
+        self.assertTrue(_e2e.wait_for(
+            lambda: self.conf().get(key) is want, timeout=10),
+            "%s: %s is %r" % (what, key, self.conf().get(key)))
+
     def fs(self, want, what):
         self.assertTrue(_e2e.wait_for(
             lambda: self.app.prop("fullscreen") is want, timeout=10),
@@ -160,7 +168,8 @@ class FullscreenIsTwoPreferencesTest(_WindowCase):
         for want in (True, False):
             self.app.key("ENTER")
             self.fs(want, "Browser Fullscreen ticked %s" % want)
-            self.assertIs(want, self.conf().get("browser_fullscreen"))
+            self.saved("browser_fullscreen", want,
+                       "Browser Fullscreen ticked %s" % want)
             # Playback's box is DRAWN as what happens (ticked) while the
             # library's is on, and keeps its own stored value (Izzie,
             # 2026-09-28).
@@ -180,8 +189,8 @@ class FullscreenIsTwoPreferencesTest(_WindowCase):
         self.app.move_to("hud-fs")
         self.app.key("ENTER")
         self.fs(True, "the HUD's fullscreen button")
-        self.assertIs(True, self.conf().get("fullscreen"),
-                      "the HUD's toggle did not write playback's")
+        self.saved("fullscreen", True,
+                   "the HUD's toggle did not write playback's")
         self.assertIs(False, self.conf().get("browser_fullscreen"),
                       "the HUD's toggle wrote the library's")
 
