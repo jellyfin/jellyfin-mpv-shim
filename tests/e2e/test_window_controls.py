@@ -76,6 +76,13 @@ class WindowControlsTest(unittest.TestCase):
         self.browser = MpvtkBrowser(self.app, self.source,
                                     server_uuid=_e2e.SOURCE_UUID,
                                     strips=strips, controller=self.controller)
+        # The app's own wiring (player.py, `_on_border_change`): a refresh on
+        # every change, not only the one `_apply` makes: under KWin the
+        # decorations can settle after that one refresh.
+        from jellyfin_mpv_shim.mpv_events import observe as observe_property
+        for prop in ("border", "window-maximized", "fullscreen"):
+            observe_property(self.handle, prop,
+                             lambda _n, _v: self.browser.refresh_window_controls())
         self._thread = threading.Thread(
             target=lambda: self.app.run(self.browser.build), daemon=True)
         self._thread.start()
@@ -167,6 +174,9 @@ class WindowControlsTest(unittest.TestCase):
                         "MPV would not take border=%s" % border)
         self.browser.refresh_window_controls()
         self._settle()
+        self.assertIs(bool(self.handle.border), border,
+                      "the compositor put border back to %s after it was set "
+                      "to %s" % (self.handle.border, border))
 
     # -- the tests ---------------------------------------------------------
 
