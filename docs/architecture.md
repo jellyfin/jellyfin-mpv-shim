@@ -740,13 +740,13 @@ action thread, sync manager, clients, user interface, instance lock
 ```
 
 **`player` quits mpv (#866) and takes it** (`PlayerManager._take_mpv_for_exit`):
-`_player` becomes an `_ExitedMpv`, which raises `_mpv_errors` on every use, and only
-the teardown holds the real handle. Every later step, and any thread still running,
-finds mpv dead rather than commanding a terminated libmpv, which is a SIGSEGV. The
-browser's render loop holds the real handle itself, so a loop that outlives its join
-gets mpv quit but not destroyed. The take waits on `_lock` for a re-open still
-building, and quits the mpv it built (`docs/mpv-backends.md` §8, which also has the
-one window this leaves).
+from there mpv counts as dead and cannot be re-opened, and the exit quits it through
+the one close every path uses. The handle itself refuses every call once mpv has shut
+down and is freed only after the calls already inside have returned (`mpv_guard`), so
+every later step, any thread still running and the browser's render loop -- which holds
+the same object -- find mpv dead rather than commanding a terminated libmpv, which is a
+SIGSEGV. The take waits on `_lock` for a re-open still building, and quits the mpv it
+built (`docs/mpv-backends.md` §8).
 
 `bound_ipc_replies()` covers every quit path: mpv is about to go away either way and
 no reply is worth minutes now (`docs/mpv-backends.md` §1). Every step is wrapped individually — **one component failing

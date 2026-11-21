@@ -24,6 +24,7 @@ the line you are about to add, so an inline comment cannot warn you.
 | Touching watched/played state, or the download catalog (`sync/`) | [docs/offline-sync.md](docs/offline-sync.md) |
 | Trickplay, the seek-preview bubble, or anything handing mpv a file to `overlay-add` (`trickplay.py`, `bifdecode.py`, `thumbfast.lua`) | [docs/artwork-pipeline.md](docs/artwork-pipeline.md) §11 |
 | Anything that resolves an audio or subtitle track (`media.py`, `sync/offline_media.py`, `_apply_remembered_tracks`, `configure_streams`) | [docs/track-selection.md](docs/track-selection.md) |
+| Anything that holds mpv's handle, or adds a terminate or quit path | [docs/mpv-backends.md](docs/mpv-backends.md) §8 |
 | Anything that hands mpv a URL or a header, or fetches from the server outside the apiclient | [docs/auth-headers.md](docs/auth-headers.md) |
 | Writing a test, or adding/extending a fake | [docs/testing.md](docs/testing.md) |
 | Acting on a review finding, or anything that looks obviously wrong in an old file | [docs/do-not-fix.md](docs/do-not-fix.md) |

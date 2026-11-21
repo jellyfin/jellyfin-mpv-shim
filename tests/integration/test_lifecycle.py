@@ -275,13 +275,27 @@ class ExitTakesMpvTest(unittest.TestCase):
 
     def test_a_playstate_read_across_the_teardown_finds_mpv_dead(self):
         """C13, the relay's other half: a playstate is read on the relay's
-        thread when it is delivered, so a read held across the exit must
-        land on the stand-in. Read from the real handle it would be live."""
+        thread when it is delivered, so a read held across the exit must be
+        refused by the handle the exit closed. Read anyway it would be live."""
         import types
+
+        from jellyfin_mpv_shim import mpv_guard
 
         pm = h.build_player(player, test=self)
         pm._start_in_progress = False
-        pm._player.playback_abort = False      # a live read is not "stopped"
+
+        class ReadsThroughMpv(type(pm._player)):
+            # The fake keeps properties as plain attributes, which no guard
+            # can see; the real backends read this one through mpv.
+            @property
+            def playback_abort(self):
+                if hasattr(type(self), "_get_property"):
+                    return self._get_property("playback-abort")
+                return self.command("get_property", "playback-abort")
+
+        pm._player.__class__ = ReadsThroughMpv
+        # A live read is not "stopped".
+        pm._player.raw_properties["playback-abort"] = False
         pm._video = types.SimpleNamespace(item={"Name": "x"}, item_id="v1",
                                           parent=None,
                                           get_duration=lambda: 10.0)
@@ -309,7 +323,7 @@ class ExitTakesMpvTest(unittest.TestCase):
         relay = pm._playstate_relay
         def release_once_taken():
             deadline = time.monotonic() + 10
-            while (not isinstance(pm._player, player._ExitedMpv)
+            while (not mpv_guard.is_closed(pm._player)
                    and time.monotonic() < deadline):
                 time.sleep(0.005)
             release.set()
@@ -344,7 +358,7 @@ class ExitTakesMpvTest(unittest.TestCase):
             # already past the take, which is the defect.
             end = time.monotonic() + deadline
             while time.monotonic() < end:
-                if isinstance(pm._player, player._ExitedMpv):
+                if pm._mpv_exiting:
                     return True
                 frame = sys._current_frames().get(thread.ident)
                 if frame is not None:
@@ -402,8 +416,8 @@ class ExitTakesMpvTest(unittest.TestCase):
             self.assertFalse(reopener.is_alive() or exiting.is_alive())
 
         self.assertEqual(1, len(built))
-        self.assertIsInstance(pm._player, player._ExitedMpv,
-                              "the build published over the stand-in")
+        self.assertIs(built[0], pm._player,
+                      "the exit took something other than the mpv built")
         self.assertFalse(pm._mpv_alive)
         self.assertTrue(built[0].terminated, "the built mpv was not ended")
         after = pm.journal.since("test:build released")
@@ -423,6 +437,211 @@ class ExitTakesMpvTest(unittest.TestCase):
                 pass            # _reopen_mpv refusing is the expected answer
         self._assert_untouched(pm)
         self.assertFalse(pm._mpv_alive)
+
+    def test_a_reopen_finishing_as_the_exit_starts_draws_on_no_dead_mpv(self):
+        """`on_mpv_recreated` runs after `_reopen_mpv` lets go of `_lock`, so
+        a re-open that finishes as the user quits can still be attaching the
+        browser when the exit quits mpv. Held there across terminate(), the
+        loop it starts must end on its first call, refused by the handle:
+        a command reaching a terminated libmpv is a SIGSEGV on quit."""
+        from jellyfin_mpv_shim.mpvtk import app as mpvtk_app
+        from jellyfin_mpv_shim.mpvtk_browser import ui as ui_mod
+
+        pm = h.build_player(player, test=self)
+        pm.menu.is_menu_shown = False
+        pm.mpvtk_active = False
+        # on_mpv_recreated imports playerManager by path; in the whole-suite
+        # leg that can be another module's (see ConcurrentReopenTest).
+        patch = mock.patch("jellyfin_mpv_shim.player.playerManager", pm)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+        drew_on, refused = [], []
+
+        class App:
+            def __init__(self, handle):
+                self.handle = handle
+
+            def run(self, build):
+                # The renderer's first act on a fresh handle; the real loop
+                # ends on `_mpv_errors` the same way.
+                try:
+                    self.handle.command("script-message", "mpvtk-draw")
+                except player._mpv_errors:
+                    refused.append(self.handle)
+                    return
+                drew_on.append(self.handle)
+
+            def quit(self):
+                pass
+
+        class Browser:
+            app = None
+            strips = thumbs = None
+
+            def set_app(self, app):
+                self.app = app
+
+            def build(self):
+                pass
+
+            reassert_window_state = invalidate = forget_cast_bitmap = build
+
+        ui = ui_mod.UserInterface()
+        ui._app = None
+        ui._browser = Browser()
+        pm.on_mpv_gone = ui.on_mpv_gone
+        pm.on_mpv_recreated = ui.on_mpv_recreated
+
+        attached, release = threading.Event(), threading.Event()
+        self.addCleanup(release.set)
+        join = ui._join_render_loop
+
+        def held_join():
+            # on_mpv_recreated's first step after attach returns.
+            if threading.current_thread().name == "reopener":
+                attached.set()
+                release.wait(10)
+            return join()
+
+        ui._join_render_loop = held_join
+        original_attach = mpvtk_app.MpvtkApp.attach
+        mpvtk_app.MpvtkApp.attach = staticmethod(
+            lambda handle, ext=False: App(handle))
+        self.addCleanup(setattr, mpvtk_app.MpvtkApp, "attach",
+                        original_attach)
+
+        with mock.patch.object(player.settings, "enable_gui", True), \
+                mock.patch.object(player.settings, "osc_style", "mpvtk"), \
+                mock.patch.object(player.settings, "thumbnail_enable", False), \
+                mock.patch.object(player.settings, "mpv_ext_start", True):
+            pm.idle_quit("test")
+            pm.mpvtk_active = True
+            reopener = threading.Thread(target=pm._reopen_mpv,
+                                        name="reopener", daemon=True)
+            reopener.start()
+            self.assertTrue(attached.wait(10), "the re-open never attached")
+            reopened = pm._player
+            self._exited(pm)
+            seen = len(reopened.commands)
+            release.set()
+            reopener.join(10)
+            self.assertFalse(reopener.is_alive())
+            if ui._thread is not None:
+                ui._thread.join(5)
+
+        self.assertTrue(reopened.terminated,
+                        "the exit did not terminate the re-opened mpv")
+        self.assertEqual([], drew_on,
+                         "a render loop drew on the mpv the exit "
+                         "terminated")
+        self.assertEqual([reopened], refused,
+                         "the render loop did not end on a refused call")
+        self.assertEqual([], reopened.commands[seen:],
+                         "the browser reached mpv after the exit "
+                         "terminated it")
+
+
+class CloseDrainsCallsInsideMpvTest(unittest.TestCase):
+    """mpv is freed only after the calls already inside it have returned:
+    freeing libmpv under a call is a SIGSEGV. Held in the fake's own class,
+    beneath the guard, which is where a real call waits."""
+
+    def test_idle_quit_waits_for_a_held_call_every_time(self):
+        pm = h.build_player(player, test=self)
+        pm.menu.is_menu_shown = False
+        base = type(pm._player).__mro__[1]
+        real = base.command
+        inside, release = threading.Event(), threading.Event()
+        self.addCleanup(release.set)
+
+        def command(self_, *args):
+            if args and args[0] == "held":
+                inside.set()
+                release.wait(10)
+                pm.journal.mark("held call returns")
+                return None
+            return real(self_, *args)
+
+        with mock.patch.object(base, "command", command), \
+                mock.patch.object(player.settings, "thumbnail_enable", False), \
+                mock.patch.object(player.settings, "mpv_ext_start", True):
+            for cycle in range(3):
+                pm.mpvtk_active = False
+                handle = pm._player
+                inside.clear()
+                release.clear()
+                caller = threading.Thread(
+                    target=lambda: handle.command("held"), daemon=True)
+                caller.start()
+                self.assertTrue(inside.wait(5))
+                pm.journal.mark("cycle %d" % cycle)
+                pm.idle_quit("test")
+                term = pm._terminate_thread
+                term.join(0.3)
+                self.assertFalse(handle.terminated,
+                                 "terminate() ran under a call in mpv")
+                release.set()
+                caller.join(5)
+                term.join(5)
+                self.assertTrue(handle.terminated)
+                pm.journal.since("test:cycle %d" % cycle).order(
+                    "test:held call returns", "mpv.terminate")
+                pm._reopen_mpv()
+                self.assertIsNot(handle, pm._player)
+
+
+class AWindowCloseClosesTheHandleFirstTest(unittest.TestCase):
+    """mpv's "shutdown" closes the handle and marks mpv dead in one step,
+    which a handler after it can see: closed first and dead later would let a
+    refused call win `_handle_mpv_disconnect` and run the lost-connection
+    path (a stop report, stop_cmd) for a window the user closed. Running
+    ahead of the others is libmpv's alone, so jsonipc is asked in the order
+    where there is an "after"."""
+
+    def test_three_closes_in_a_row(self):
+        from jellyfin_mpv_shim import mpv_guard
+
+        pm = h.build_player(player, test=self)
+        with mock.patch.object(player.settings, "thumbnail_enable", False), \
+                mock.patch.object(player.settings, "mpv_ext_start", True), \
+                mock.patch.dict("os.environ",
+                                JMS_FAKE_EVENT_ORDER="registered"):
+            # build_player binds none of the shim's handlers; a re-open does.
+            pm._mark_mpv_dead()
+            pm._reopen_mpv()
+            # Held, so mpv counts as dead only if the event itself did it:
+            # the terminate thread marks it dead too.
+            go = threading.Event()
+            self.addCleanup(go.set)
+            terminate = pm._terminate_mpv
+
+            def held_terminate(*args, **kwargs):
+                go.wait(10)
+                terminate(*args, **kwargs)
+
+            pm._terminate_mpv = held_terminate
+            for cycle in range(3):
+                handle = pm._player
+                seen = []
+                go.clear()
+
+                def next_handler(_event, handle=handle):
+                    term = pm._terminate_thread
+                    seen.append((mpv_guard.is_closed(handle), pm._mpv_alive))
+                    pm._handle_mpv_disconnect()
+                    seen.append(pm._terminate_thread is term)
+
+                handle.event_callback("shutdown")(next_handler)
+                handle.fire_event("shutdown")
+                self.assertEqual([(True, False), True], seen,
+                                 "cycle %d: not closed and dead first, or "
+                                 "the disconnect path ran" % cycle)
+                go.set()
+                pm._terminate_thread.join(5)
+                self.assertTrue(handle.terminated)
+                pm._reopen_mpv()
+                self.assertIsNot(handle, pm._player)
 
 
 class TheFakeRefusesATerminatedHandleTest(unittest.TestCase):

@@ -340,6 +340,115 @@ class ReopenAfterIdleQuitTest(unittest.TestCase):
         self.assertIsNot(pm._player, old_player, "mpv process was not re-created")
 
 
+class AReopenedFakeIsGuardedTest(unittest.TestCase):
+    def test_a_refused_write_after_a_re_open_is_recorded(self):
+        """`build_player` armed the first handle to refuse; a re-open arms
+        through production's `_construct_mpv`, whose default exempted every
+        attribute the fake keeps a property in."""
+        from jellyfin_mpv_shim import mpv_guard
+
+        pm = h.build_player(player_module, test=self)
+        for _ in range(3):
+            pm._mpv_alive = False
+            pm._ensure_mpv()
+            mark = mpv_guard.refused_count(pm._player)
+            # The one absence the suite's own hook excuses.
+            pm._player.property_is_absent("osd-border-style")
+            pm._player.osd_border_style = "outline-and-shadow"
+            self.assertEqual(
+                ["osd_border_style"],
+                [r.name for r in mpv_guard.refusals_since(pm._player, mark)])
+
+
+class ShutdownHandlersSendNothingTest(unittest.TestCase):
+    """jsonipc keeps its handlers in a set, so one of ours can run before
+    the guard's has closed the handle. None of them may send mpv anything:
+    the fake delivers the last registered first and records a call that
+    reaches a core already down."""
+
+    def _shut_down(self, extra=None):
+        failures = []
+        case = unittest.FunctionTestCase(lambda: None)
+        case.fail = failures.append
+        pm = h.build_player(player_module, test=case)
+        pm._mpv_alive = False
+        pm._ensure_mpv()
+        handle = pm._player
+        if extra is not None:
+            handle.event_callback("shutdown")(lambda _e: extra(handle))
+        try:
+            handle.fire_event("shutdown")
+        except player_module._mpv_errors:
+            pass                # what the extra handler got
+        if pm._terminate_thread is not None:
+            pm._terminate_thread.join(10)
+        case.doCleanups()
+        return failures
+
+    def test_the_shims_own_handlers(self):
+        self.assertEqual([], self._shut_down())
+
+    def test_one_that_sends_a_command_is_caught(self):
+        with mock.patch.dict("os.environ", JMS_FAKE_EVENT_ORDER=""):
+            failures = self._shut_down(
+                lambda handle: handle.command("stop"))
+        if player_module.is_using_ext_mpv:
+            self.assertIn("command", "".join(failures))
+        else:
+            # In order here: the guard has closed the handle by then.
+            self.assertEqual([], failures)
+
+
+class AStuckCallAsTheWindowClosesTest(unittest.TestCase):
+    """mpv closes while a call is stuck on its event client. The app hears
+    of it at once, the event client is left alone until the call returns,
+    and the terminate gives up unfreed. Against a real libmpv:
+    tests/test_libmpv_quiesce.py."""
+
+    def test_the_app_notices_and_nothing_is_freed(self):
+        if player_module.is_using_ext_mpv:
+            self.skipTest("jsonipc frees no event client")
+        from jellyfin_mpv_shim import mpv_guard
+
+        pm = h.build_player(player_module, test=self)
+        pm._mpv_alive = False
+        pm._ensure_mpv()
+        handle = pm._player
+        told = []
+        pm.on_mpv_terminated = lambda: told.append("freed")
+        inside, release = threading.Event(), threading.Event()
+        self.addCleanup(release.set)
+
+        def held(fake, name, handler):
+            inside.set()
+            release.wait(20)
+            pm.journal.mark("call returned")
+
+        with mock.patch.object(h.FakeMPVLibmpv, "observe_property", held), \
+                mock.patch.object(mpv_guard, "DRAIN_WAIT", 0.1), \
+                mock.patch.object(player_module, "MPV_QUIT_WAIT", 0.2):
+            threading.Thread(target=handle.observe_property,
+                             args=("pause", print), daemon=True).start()
+            self.assertTrue(inside.wait(5))
+            events = threading.Thread(target=handle.fire_event,
+                                      args=("shutdown",), daemon=True)
+            events.start()
+            self.assertTrue(_wait_true(
+                lambda: not pm.evt_queue.empty(), 2),
+                "the player was not told until the call returned")
+            self.assertFalse(pm._mpv_alive)
+            self.assertTrue(_wait_true(
+                lambda: getattr(pm._terminate_thread, "ident", None)))
+            pm._terminate_thread.join(5)
+            self.assertFalse(pm._terminate_thread.is_alive())
+            self.assertEqual([], told)
+            pm.journal.never("mpv.event-client-freed")
+            pm.journal.never("mpv.terminate")
+            release.set()
+            events.join(5)
+        pm.journal.order("test:call returned", "mpv.event-client-freed")
+
+
 class SocketCloseIsAShutdownTest(unittest.TestCase):
     """B7. On the external backend mpv's "shutdown" event may never reach the
     IPC client; the socket closing is the one certain signal, and the app

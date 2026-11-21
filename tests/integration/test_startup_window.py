@@ -354,8 +354,9 @@ class ConcurrentReopenTest(unittest.TestCase):
         def during(pm):
             # A real terminated handle raises on the read, which
             # playback_is_aborted answers with True; FakeMPV keeps the last
-            # round's logo playing.
-            self.outgoing.playback_abort = True
+            # round's logo playing. Scripted under the guard, which refuses
+            # a write to a closed handle.
+            self.outgoing.__dict__["playback_abort"] = True
             menu = OSDMenu.__new__(OSDMenu)
             menu.playerManager = pm
             menu.profile_menu = None

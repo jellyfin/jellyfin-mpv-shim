@@ -456,6 +456,49 @@ class TheContractsModelledHereAreTheRealOnesTest(unittest.TestCase):
             "an unavailable property is no longer an AttributeError, so the "
             "guard would not catch it")
 
+    def test_a_callback_registered_during_shutdown_runs_last(self):
+        """`mpv_guard` waits for the calls still inside the event client from
+        a callback it registers while "shutdown" is being delivered: that
+        rests on the library walking its live list, and freeing the client
+        only when the walk is over.
+
+        **If this fails, do not ship that python-mpv as it is.** The wait
+        would silently never run, and a call in flight as mpv closes could
+        crash the app. Put a wait limited to `DRAIN_WAIT` back inside the
+        guard's own "shutdown" handler, and take the new form to the owner.
+        """
+        import threading
+        from unittest import mock
+
+        try:
+            import mpv
+        except Exception as error:        # OSError when libmpv is absent
+            self.skipTest("python-mpv is not importable here: %s" % error)
+        self.assertTrue(hasattr(mpv.MPV, "register_event_callback"))
+        destroy, order, done = mpv._mpv_destroy, [], threading.Event()
+
+        def destroyed(handle):
+            order.append("event client freed")
+            destroy(handle)
+            done.set()
+
+        player = mpv.MPV(vo="null", ao="null", idle="yes", config=False)
+        self.addCleanup(player.terminate)
+
+        def first(_event):
+            order.append("first")
+            player.register_event_callback(
+                lambda _event: order.append("registered late"))
+
+        player.event_callback("shutdown")(first)
+        player.event_callback("shutdown")(lambda _e: order.append("second"))
+        with mock.patch.object(mpv, "_mpv_destroy", destroyed):
+            player.quit()
+            self.assertTrue(done.wait(10))
+        self.assertEqual(
+            ["first", "second", "registered late", "event client freed"],
+            order)
+
     def test_jsonipc_still_gates_on_its_property_list(self):
         try:
             import python_mpv_jsonipc
@@ -473,6 +516,155 @@ class TheContractsModelledHereAreTheRealOnesTest(unittest.TestCase):
                       "jsonipc no longer makes a Python attribute out of a "
                       "name it does not know, which is its half of the "
                       "defect")
+
+
+
+class EveryCallThatReachesMpvIsAFunnelTest(unittest.TestCase):
+    """A closed handle refuses at `mpv_guard.FUNNELS` and nowhere else, so a
+    library method that reaches mpv without going through one is a call the
+    guard lets through to a freed handle. Read off the installed libraries.
+
+    Not covered, and why: ``__init__`` (the handle does not exist yet),
+    ``_loop`` (python-mpv's event thread, which ends at "shutdown"),
+    ``terminate``/``__del__`` (the free itself, which `close` gates), and
+    the ``cancel`` that python-mpv's ``command_async`` puts on its future --
+    the shim never cancels one (`git grep command_async`)."""
+
+    NOT_A_CALL = {"__init__", "__del__", "_loop", "terminate"}
+
+    def _reaching(self, cls, pattern):
+        import re
+
+        out = set()
+        for name, fn in inspect.getmembers(cls, inspect.isfunction):
+            try:
+                source = inspect.getsource(fn)
+            except (OSError, TypeError):
+                continue
+            if re.search(pattern, source):
+                out.add(name)
+        return out - self.NOT_A_CALL
+
+    def _assert_covered(self, cls, pattern):
+        missing = self._reaching(cls, pattern) - set(mpv_guard.FUNNELS)
+        self.assertEqual(set(), missing,
+                         "these reach mpv without a guard funnel")
+        guarded = mpv_guard.guarded(cls)
+        for name in self._reaching(cls, pattern):
+            self.assertIsNot(getattr(guarded, name), getattr(cls, name),
+                             "%s is listed but not wrapped" % name)
+
+    def test_python_mpv(self):
+        try:
+            import mpv
+        except Exception as error:        # OSError when libmpv is absent
+            self.skipTest("python-mpv is not importable here: %s" % error)
+        self._assert_covered(mpv.MPV,
+                             r"self\.handle\b|self\._event_handle\b")
+
+    def test_python_mpv_jsonipc(self):
+        try:
+            import python_mpv_jsonipc
+        except Exception as error:
+            self.skipTest("python-mpv-jsonipc is not importable: %s" % error)
+        self._assert_covered(python_mpv_jsonipc.MPV, r"self\.mpv_inter\b")
+
+
+
+_AFTER_SHUTDOWN = """
+import sys
+sys.path.insert(0, sys.argv[1])
+sys.argv = sys.argv[:1]
+import mpv
+from jellyfin_mpv_shim import mpv_guard
+p = mpv_guard.guarded(mpv.MPV)(vo="null", ao="null", idle="yes")
+mpv_guard.arm(p, refuse_with=mpv.ShutdownError)
+try:
+    with p.prepare_and_wait_for_event("shutdown", timeout=3):
+        p.quit()
+except mpv.ShutdownError:
+    pass        # the event thread got there first, as _quiesce_libmpv knows
+try:
+    %s
+    print("RETURNED")
+except mpv.ShutdownError as error:
+    print("REFUSED", error)
+p.terminate()
+"""
+
+
+class ARealLibmpvAfterShutdownTest(unittest.TestCase):
+    """After "shutdown" python-mpv frees its event client, and at base these
+    went into a freed or dying mpv: `observe_property` aborted inside the
+    call (`client.c: Assertion '!ctx->destroying'`), `set_loglevel` aborted
+    at teardown, `command`/`command_async` returned. Each runs in a child,
+    because an abort takes the process with it."""
+
+    def test_every_kind_of_call_is_refused_and_the_process_exits_cleanly(self):
+        import os
+        import subprocess
+
+        try:
+            import mpv  # noqa: F401
+        except Exception as error:
+            self.skipTest("python-mpv is not importable here: %s" % error)
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        for call in ('p.observe_property("pause", lambda *a: None)',
+                     'p.command_async("show-text", "x")',
+                     'p.set_loglevel("info")',
+                     'p.command("show-text", "x")',
+                     "p.pause"):
+            with self.subTest(call=call):
+                child = subprocess.run(
+                    [sys.executable, "-c", _AFTER_SHUTDOWN % call, root],
+                    capture_output=True, text=True, timeout=30,
+                    preexec_fn=_no_core)
+                self.assertEqual(0, child.returncode, child.stderr[-500:])
+                # The guard's own words: python-mpv raises ShutdownError for
+                # some of these by itself.
+                self.assertIn("REFUSED mpv was closed; nothing was sent",
+                              child.stdout)
+
+
+class ARealExternalMpvClosedFromOutsideTest(unittest.TestCase):
+    def test_it_is_over_at_once(self):
+        """The shim's close joins jsonipc's reader thread, and the reader is
+        the second closer (`_quit_callback` calls `terminate`). Were that one
+        to wait for the free as well, each would wait for the other until
+        `FREE_WAIT`."""
+        import shutil
+        import threading
+        import time
+
+        try:
+            import python_mpv_jsonipc
+        except Exception as error:
+            self.skipTest("python-mpv-jsonipc is not importable: %s" % error)
+        if shutil.which("mpv") is None:
+            self.skipTest("no mpv binary")
+        for _ in range(3):
+            handle = mpv_guard.guarded(python_mpv_jsonipc.MPV)(
+                vo="null", ao="null", idle="yes", config="no",
+                discard_output=True)
+            mpv_guard.arm(handle)
+            freed = []
+            closer = threading.Thread(
+                target=lambda: freed.append(mpv_guard.close(handle)))
+            # As the player does: the socket closing starts our terminate.
+            handle.quit_callback = closer.start
+            started = time.monotonic()
+            handle.mpv_process.process.terminate()
+            while closer.ident is None and time.monotonic() - started < 10:
+                time.sleep(0.01)
+            closer.join(20)
+            self.assertEqual([True], freed)
+            self.assertLess(time.monotonic() - started, 4)
+
+
+def _no_core():
+    import resource
+
+    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
 
 
 if __name__ == "__main__":
