@@ -425,6 +425,23 @@ class ExitTakesMpvTest(unittest.TestCase):
         self.assertFalse(pm._mpv_alive)
 
 
+class TheFakeRefusesATerminatedHandleTest(unittest.TestCase):
+    """F50: the fake has to refuse what a real backend cannot take after
+    terminate(), or no test here can see a path that commands dead mpv."""
+
+    def test_calls_after_terminate_raise_what_the_shim_catches(self):
+        handle = h.fake_mpv_class()()
+        handle.terminate()
+        observe = getattr(handle, "observe_property", None) or \
+            handle.bind_property_observer
+        for use in (lambda: handle.command("stop"),
+                    lambda: handle.command_async("sub-add", "x"),
+                    lambda: observe("pause", lambda *a: None),
+                    lambda: handle.on_key_press("q")(lambda: None)):
+            with self.assertRaises(player._mpv_errors):
+                use()
+
+
 class ClientManagerStopTest(unittest.TestCase):
     def _manager(self):
         from jellyfin_mpv_shim import clients as clients_module

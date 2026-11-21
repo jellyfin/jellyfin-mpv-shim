@@ -652,6 +652,7 @@ class FakeMPV:
 
     def on_key_press(self, key):
         def deco(func):
+            self._refuse_if_terminated("on_key_press")
             self._key_bindings[key] = func
             return func
 
@@ -735,7 +736,25 @@ class FakeMPV:
 
     # -- control surface ----------------------------------------------------
 
+    def _refuse_if_terminated(self, what):
+        """What a real backend does with a call after ``terminate()``:
+        jsonipc's connection is closed (``BrokenPipeError``); on libmpv the
+        handle is freed and a command is a SIGSEGV, so the nearest thing a
+        fake can do is the error the shim's guards catch. Property reads
+        stay plain attributes and are not refused (do-not-fix F50).
+
+        Recorded as well as raised, because a raise is what every caller's
+        ``except _mpv_errors`` swallows: `watch_dead_calls` reads the record.
+        """
+        if self.__dict__.get("terminated"):
+            DEAD_CALLS.append((what, threading.current_thread().name))
+            self._journal.record("mpv", "dead-call", what)
+            raise (BrokenPipeError if hasattr(type(self),
+                                              "bind_property_observer")
+                   else ShutdownError)(what + " on a terminated mpv")
+
     def command(self, *args):
+        self._refuse_if_terminated("command")
         if self.fail_with is not None:
             raise self.fail_with
         self.commands.append(args)
@@ -807,6 +826,7 @@ class FakeMPV:
         way mpv lists an external one, unselected (the shim passes "auto"),
         and the reply comes at once -- on the calling thread, where real mpv
         uses its own; the shim only queues a task from it either way."""
+        self._refuse_if_terminated("command_async")
         self.commands.append((name,) + args)
         if name != "sub-add":
             raise NotImplementedError("FakeMPV.command_async: " + name)
@@ -849,10 +869,12 @@ class FakeMPVLibmpv(FakeMPV):
     """
 
     def observe_property(self, name, handler):
+        self._refuse_if_terminated("observe_property")
         self._journal.record("mpv", "observe", name)
         self._property_observers.setdefault(name, []).append(handler)
 
     def unobserve_property(self, name, handler):
+        self._refuse_if_terminated("unobserve_property")
         self._journal.record("mpv", "unobserve", name)
         obs = self._property_observers.get(name, [])
         if handler in obs:
@@ -886,6 +908,7 @@ class FakeMPVLibmpv(FakeMPV):
     core_shutdown = False
 
     def quit(self, code=None):
+        self._refuse_if_terminated("quit")
         self._journal.record("mpv", "quit")
         self.core_shutdown = True
 
@@ -943,6 +966,7 @@ class FakeMPVJsonIPC(FakeMPV):
             self.quit_callback()
 
     def bind_property_observer(self, name, func):
+        self._refuse_if_terminated("bind_property_observer")
         self._journal.record("mpv", "observe", name)
         observer_id = self._next_observer_id
         self._next_observer_id += 1
@@ -951,6 +975,7 @@ class FakeMPVJsonIPC(FakeMPV):
         return observer_id
 
     def unbind_property_observer(self, observer_id):
+        self._refuse_if_terminated("unbind_property_observer")
         name, func = self._observer_ids.pop(observer_id, (None, None))
         self._journal.record("mpv", "unobserve", name)
         obs = self._property_observers.get(name, [])
@@ -1160,6 +1185,25 @@ ALLOWED_REFUSED_WRITES = {
         "is that the refusal is now visible, so on a box with such an mpv "
         "every OSD settings write would otherwise fail this assertion"),
 }
+
+
+#: Every call that reached a terminated fake, process-wide: on real libmpv
+#: each one is a SIGSEGV. Appended by `FakeMPV._refuse_if_terminated`.
+DEAD_CALLS = []
+
+
+def watch_dead_calls(test):
+    """Fail ``test`` if anything reached a terminated mpv during it --
+    registered by ``build_player``, so nothing opts in."""
+    mark = len(DEAD_CALLS)
+
+    def check():
+        new = DEAD_CALLS[mark:]
+        if new:
+            test.fail("these calls reached an mpv after terminate(), which "
+                      "on libmpv is a SIGSEGV: %r" % (new,))
+
+    test.addCleanup(check)
 
 
 def watch_refused_writes(test, pm):
@@ -1445,6 +1489,7 @@ def build_player(player_module, video=None, test=None):
     # remembered.
     if test is not None:
         watch_refused_writes(test, pm)
+        watch_dead_calls(test)
         # The first push starts a relay thread holding the player.
         test.addCleanup(pm.stop_playstates)
     return pm
