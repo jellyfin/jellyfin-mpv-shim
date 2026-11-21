@@ -645,8 +645,6 @@ class WindowMixin:
         that. ``mpvtk_browser.gateway.picture`` turns a reading mode into
         one.
         """
-        if not self._mpv_alive:
-            return
         from .player import _mpv_errors     # per call: see the module docs
         try:
             if zoom is not None:
@@ -982,8 +980,6 @@ class WindowMixin:
     def _window_command(self, *args):
         from .player import _mpv_errors
 
-        if not self._mpv_alive:
-            return False
         try:
             self._player.command(*args)
             return True

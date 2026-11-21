@@ -3761,8 +3761,6 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         still funnels through here so ``_stats_shown`` stays truthful and
         clear_stats() can reliably put the overlay away when the library
         returns."""
-        if not self._mpv_alive:
-            return
         try:
             self._player.command("script-binding", "stats/display-stats-toggle")
             self._stats_shown = not self._stats_shown
@@ -5209,8 +5207,6 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         # (on_browse_leave/enter -> enable_osc), so waiting here stalled the
         # delivering thread and let a later playstate overtake the handoff
         # (the jsonipc HUD flap, and the shape of a deadlock).
-        if not self._mpv_alive:
-            return
         try:
             self._player.command("script-message", command, *args)
         except _mpv_errors:
@@ -5620,8 +5616,6 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         return self._player
 
     def show_text(self, text: str, duration: int, level: int = 1):
-        if not self._mpv_alive:
-            return
         try:
             self._player.show_text(text, str(duration), level)
         except _mpv_errors:
@@ -5649,8 +5643,6 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
             return self._default_osd_back_color, self._default_osd_font_size, None
 
     def set_osd_settings(self, back_color: str, font_size: int, border_style=None):
-        if not self._mpv_alive:
-            return
         try:
             self._player.osd_back_color = back_color
             self._player.osd_font_size = font_size
