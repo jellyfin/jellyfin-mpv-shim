@@ -181,6 +181,8 @@ CONTRACT = [
     # that matters (does finishing something elsewhere announce itself?) is
     # the wrong one.
     "tests.e2e.test_offline_sync",
+    # #873: one account at two addresses is one working login. No mpv.
+    "tests.e2e.test_server_addresses_live",
 ]
 
 # Playback tier: a real mpv, so once per backend under xvfb.
@@ -280,6 +282,8 @@ PER_BACKEND = [
     # Markdown overviews after an NFO, the server and its JSON (#863): the
     # parser over them, Show more on the detail page, the cast screen's text.
     "tests.e2e.test_overview_markdown_live",
+    # #870: a drag through mpv's real input layer, both backends.
+    "tests.e2e.test_touch_live",
 ]
 
 MODULES = CONTRACT + PER_BACKEND
