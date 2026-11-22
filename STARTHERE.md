@@ -251,6 +251,8 @@ an `OrderedDict` and **insertion order is deliberate**.
   for the whole of a playback start. When the reset landed second, **every film played
   stretched, with no comic anywhere in the session.**
   `tests/test_window_geometry.py:PictureViewHandoffTest` asserts both interleavings.
+  Every write of `keepaspect`, `force_window` and `background` goes through
+  `_write_window` (`tests/test_source_invariants.py:TestTheWindowHasOneWriter`).
 
 ## Configuration system
 

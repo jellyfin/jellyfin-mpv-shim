@@ -230,6 +230,18 @@ class WindowMixin:
         wlog.info("colorspace hint restored to %r <- %s",
                   self._colorspace_hint, _caller())
 
+    def _write_window(self, **props):
+        """The one writer of the window's shape and paint: ``keepaspect``,
+        ``force_window`` and ``background`` (in the order given).
+
+        Five sites flipped ``keepaspect`` on their own, and the stretched-
+        film bug was two of them landing in the wrong order
+        (`PictureViewHandoffTest`). Callers keep their own guards and
+        catches; `tests/test_source_invariants.py` keeps new writers out.
+        """
+        for name, value in props.items():
+            setattr(self._player, name, value)
+
     def _set_force_window(self, value):
         """Single authority for force_window.
 
@@ -254,7 +266,7 @@ class WindowMixin:
             # the tray come back where the user left it.
             self._save_window_geometry()
             size = self._reopen_window_size()
-        self._player.force_window = value
+        self._write_window(force_window=value)
         if not value:
             # Only once the window is gone. Writing geometry while it still
             # exists is a resize *command* (see _sync_window_geometry), and on
@@ -538,7 +550,7 @@ class WindowMixin:
             # loaded to fill the window. A comic page came out distorted,
             # and video-zoom had no visible effect at all, because a
             # stretched picture already fills the window at every zoom.
-            self._player.keepaspect = True
+            self._write_window(keepaspect=True)
             # A shader pack is for moving pictures. It sits on the mpv
             # instance until something takes it off, so an anime-upscaling
             # chain would run over every comic page -- at 1600x2400 or
@@ -612,7 +624,7 @@ class WindowMixin:
                 # Nothing is playing, so the window is the library's: back
                 # to free resizing, or the next resize snaps to the shape
                 # of the comic page that just left.
-                self._player.keepaspect = False
+                self._write_window(keepaspect=False)
         except _mpv_errors:
             self._handle_mpv_disconnect()
         except Exception:
@@ -720,7 +732,7 @@ class WindowMixin:
                     # A UI window resizes freely; keeping the aspect would
                     # snap it to whatever was last played. Restored by
                     # browse_yield() for real video.
-                    self._player.keepaspect = False
+                    self._write_window(keepaspect=False)
                 except Exception:
                     pass  # older mpv without the property; harmless
                 # An idle window's colorspace has to keep tracking the
@@ -741,9 +753,9 @@ class WindowMixin:
                 # mpv then paints its own background there — black against
                 # the UI's dark grey. These are global vo options, so they
                 # survive the file change.
-                self._player.background = "color"
+                self._write_window(background="color")
                 self._player.background_color = BROWSE_BG_HEX
-                self._player.force_window = True
+                self._write_window(force_window=True)
                 self._player.keep_open = True
                 self._player.image_display_duration = "inf"
                 # force_window with nothing loaded is an empty window
@@ -784,7 +796,7 @@ class WindowMixin:
                 self._apply_browse_fullscreen()
             else:
                 try:
-                    self._player.keepaspect = True
+                    self._write_window(keepaspect=True)
                 except Exception:
                     pass
                 self._showing_browse_bg = False
@@ -1026,7 +1038,7 @@ class WindowMixin:
         wlog.info("browse=yield <- %s", _caller())
         self._showing_browse_bg = False
         try:
-            self._player.keepaspect = True
+            self._write_window(keepaspect=True)
             if settings.fullscreen and not self.fullscreen_disable:
                 self._player.fs = True
             try:
@@ -1036,7 +1048,7 @@ class WindowMixin:
                 # instead of mpv's black for the rest of the process's life.
                 # Audio keeps the browser up and never reaches browse_yield,
                 # so music still gets the UI-matching background.
-                self._player.background = MPV_DEFAULT_BACKGROUND
+                self._write_window(background=MPV_DEFAULT_BACKGROUND)
                 self._player.background_color = MPV_DEFAULT_BACKGROUND_HEX
             except Exception:
                 pass  # older mpv where background is the color option
@@ -1065,7 +1077,7 @@ class WindowMixin:
                 return
         try:
             if enabled:
-                self._player.force_window = True
+                self._write_window(force_window=True)
                 self._player.keep_open = True
                 self._player.image_display_duration = "inf"
                 self._player.play(get_resource("logo.png"))
