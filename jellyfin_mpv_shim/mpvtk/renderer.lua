@@ -299,6 +299,34 @@ local state = {
     blink_timer = nil,
 }
 
+-- Everything a held button can be in the middle of: the `state` field that
+-- is set while it is, and whether it scrolls content. **The one list**; a
+-- new gesture is added here, or the window's edge stops it, playback
+-- strands it and the HUD hides under it.
+state.gestures = {
+    { 'tdrag', scrolls = true },
+    { 'drag', scrolls = true },
+    { 'dd_bar_drag', scrolls = true },
+    { 'slider_drag' }, { 'tb_drag' }, { 'vpan_drag' }, { 'wsize' },
+}
+
+function state.in_gesture()
+    for _, g in ipairs(state.gestures) do
+        if state[g[1]] then return true end
+    end
+    return false
+end
+
+-- End what is in flight, WITHOUT what its release would have done: nothing
+-- is picked and no value is sent. `which` narrows it by entry and value.
+function state.end_gestures(which)
+    for _, g in ipairs(state.gestures) do
+        if state[g[1]] and (not which or which(g, state[g[1]])) then
+            state[g[1]] = nil
+        end
+    end
+end
+
 -- ---------------------------------------------------------------- utils
 
 local function send(tbl)
@@ -1631,8 +1659,10 @@ local function popup_geometry(node)
     end
     -- a clamped popup may still not fit below/above: keep it on screen
     py = math.max(8, math.min(py, state.h - total - 8))
+    -- `off` moves with the input and `shown` does not: input outruns the
+    -- paint, and a click is on the row that is on screen.
     return { x = px, y = py, w = w, ih = ih, n = n,
-             count = count, off = off }
+             count = count, off = off, shown = off }
 end
 
 -- Scrollbar thumb of a clipped popup, or nil when the whole list fits.
@@ -1763,16 +1793,22 @@ local function draw_popup(ass, node)
         node.icons, true)
 end
 
+-- A menu longer than the window (a Secondary Subtitle list on a file with
+-- dozens of tracks) shows a window into its items and scrolls, exactly as a
+-- dropdown popup does: same row limit, same thumb, same scroll helpers.
 local function menu_geometry(node)
-    local n = #node.items
+    local count = #node.items
     local ih = node.rh
+    local n = math.min(count, popup_max_items(ih))
+    local off = math.max(0, math.min(state.menu_scroll or 0, count - n))
     local x = math.max(0, math.min(node.x, state.w - node.w - 4))
     local y = node.y
     if y + n * ih > state.h and y - n * ih >= 0 then
         y = y - n * ih  -- flip above the click point
     end
     y = math.max(0, math.min(y, state.h - n * ih))
-    return { x = x, y = y, w = node.w, ih = ih, n = n }
+    return { x = x, y = y, w = node.w, ih = ih, n = n,
+             count = count, off = off, shown = off }
 end
 
 local function draw_menu(ass, node)
@@ -1785,7 +1821,8 @@ local function item_at(g, x, y)
     if x < g.x or x >= g.x + g.w or y < g.y or y >= g.y + g.n * g.ih then
         return nil
     end
-    return math.floor((y - g.y) / g.ih)
+    -- The list shows a window into its rows, not all of them.
+    return math.floor((y - g.y) / g.ih) + (g.shown or 0)
 end
 
 local function active_menu()
@@ -1798,6 +1835,20 @@ end
 
 local function modal_active()
     return state.modal ~= nil and not state.modal_hidden
+end
+
+-- The open floating list -- a dropdown popup or a menu -- as its geometry
+-- and the `state` field holding its scroll offset. One answer for the
+-- wheel, the keys, the thumb and a touch drag, so a menu cannot fall behind
+-- the popup again.
+function state.open_list()
+    if state.dd_open and state.dd_geo then
+        return state.dd_geo, 'dd_scroll'
+    end
+    if active_menu() and state.menu_geo then
+        return state.menu_geo, 'menu_scroll'
+    end
+    return nil
 end
 
 -- ------------------------------------------------------ slider & busy
@@ -2233,6 +2284,7 @@ render = function()
             }
         end
     end
+    state.rows_sync()   -- a local dismissal changes them without a scene
     local menu_node = active_menu()
     if menu_node then
         local g = menu_geometry(menu_node)
@@ -2811,14 +2863,36 @@ local function bar_at(x, y)
     return nil
 end
 
-local function popup_item_at(x, y)
-    local g = state.dd_geo
-    if not g then return nil end
-    if x < g.x or x >= g.x + g.w or y < g.y or y >= g.y + g.n * g.ih then
-        return nil
+-- Notice that the rows of the open menu or dropdown are not the ones that
+-- were there. A different menu (or a submenu swapped in place under the same
+-- id) starts at its top, and a press held on the old rows is over: its index
+-- means another row now.
+function state.rows_sync()
+    local function changed(key, node)
+        local sig = node and node.id .. '\0' .. table.concat(node.items, '\0')
+        if sig == state[key] then return false end
+        state[key] = sig
+        state.end_gestures(function(g, t)
+            return g.scrolls and type(t) == 'table'
+                and t.rows == key
+        end)
+        return true
     end
-    -- + off: the popup shows a window into the item list, not all of it
-    return math.floor((y - g.y) / g.ih) + (g.off or 0)
+    if changed('menu_sig', active_menu()) then state.menu_scroll = 0 end
+    changed('dd_sig', state.dd_open and state.byid[state.dd_open] or nil)
+end
+
+-- Move the open list so that row ``off`` is its first. Every mover counts
+-- from `g.off`, the first row that is DRAWN, and not from the stored offset:
+-- that one starts as the selected row, which a list near its end cannot have
+-- on top. Kept current here too, since input outruns the paint; what is on
+-- screen until then is `g.shown`.
+function state.popup_set(off)
+    local g, key = state.open_list()
+    if not g then return end
+    g.off = math.max(0, math.min(off, (g.count or g.n) - g.n))
+    state[key] = g.off
+    request_render()
 end
 
 -- Put the thumb's centre at pointer ``y``: turns a track click or a drag
@@ -2829,21 +2903,40 @@ function popup_scroll_to_y(y, t, g)
     if span <= 0 then return end
     local frac = ((y - t.h / 2) - t.track_y) / span
     frac = math.max(0, math.min(1, frac))
-    state.dd_scroll = math.floor(frac * (count - g.n) + 0.5)
-    request_render()
+    state.popup_set(math.floor(frac * (count - g.n) + 0.5))
 end
 
 -- Scroll an open popup, keeping ``keep`` (an item index) visible when
 -- given — keyboard navigation must not walk off the drawn window.
 function popup_scroll(delta, keep)
-    local g = state.dd_geo
+    local g = state.open_list()
     if not g or g.count <= g.n then return end
-    local off = (state.dd_scroll or 0) + (delta or 0)
+    local off = (g.off or 0) + (delta or 0)
     if keep ~= nil then
         off = math.min(off, keep)
         off = math.max(off, keep - g.n + 1)
     end
-    state.dd_scroll = math.max(0, math.min(off, g.count - g.n))
+    state.popup_set(off)
+end
+
+-- Walk the keyboard cursor of the open popup or menu by ``dy`` rows. The
+-- list follows it: ENTER acts on the cursor, so it stays on a drawn row.
+-- Scrolled out of view, by the wheel or a drag, it is no longer where the
+-- user is looking: the keys then go on from the rows that are there, an
+-- arrow onto the first of them in its direction.
+function state.popup_walk(dy)
+    local menu_node = active_menu()
+    local node = state.dd_open and state.byid[state.dd_open]
+    local n = node and #node.items or (menu_node and #menu_node.items) or 0
+    if n == 0 then return end
+    local cur = state.nav_pidx or (node and dd_state(node).sel) or 0
+    local g = state.open_list()
+    if g and g.off and (cur < g.off or cur >= g.off + g.n) then
+        cur = dy > 0 and g.off or g.off + g.n - 1
+        if math.abs(dy) == 1 then dy = 0 end
+    end
+    state.nav_pidx = clamp(cur + dy, 0, n - 1)
+    popup_scroll(0, state.nav_pidx)
     request_render()
 end
 
@@ -3459,19 +3552,18 @@ function state.tdrag_move(x, y)
     if not t.axis then
         local slop = 10 * (state.scale or 1)
         if math.abs(dx) < slop and math.abs(dy) < slop then return false end
-        t.axis = (t.pop or math.abs(dy) >= math.abs(dx)) and 'y' or 'x'
-        if not t.pop and not t[t.axis == 'y' and 'v' or 'h'] then
+        t.axis = (t.rows or math.abs(dy) >= math.abs(dx)) and 'y' or 'x'
+        if not t.rows and not t[t.axis == 'y' and 'v' or 'h'] then
             state.tdrag = nil   -- nothing scrolls that way: an ordinary drag
             return false
         end
         state.pressed = nil     -- a scroll is not a click
+        state.press_scrolled = true
     end
-    if t.pop then
-        local g = state.dd_geo
+    if t.rows then
+        local g = state.open_list()
         if g then
-            local off = t.v0 - math.floor(dy / g.ih + 0.5)
-            state.dd_scroll = math.max(0, math.min(off, (g.count or g.n) - g.n))
-            request_render()
+            state.popup_set(t.v0 - math.floor(dy / g.ih + 0.5))
         end
         return true
     end
@@ -3515,7 +3607,7 @@ local function on_mouse_move(x, y)
         return
     end
     if state.dd_bar_drag then
-        local g = state.dd_geo
+        local g = state.open_list()
         local t = g and popup_thumb(g)
         if t then
             popup_scroll_to_y(y - state.dd_bar_drag.grab + t.h / 2, t, g)
@@ -3663,6 +3755,10 @@ end
 local function on_mouse_down()
     phud_touch()
     state.tdrag = nil
+    -- mpv sends a double click as down, up, down, dbl: by the time on_dbl
+    -- runs, the press it has to ask about is the one before this.
+    state.last_press_scrolled = state.press_scrolled
+    state.press_scrolled = nil
     local x, y = state.mouse.x, state.mouse.y
     if state.tip then
         state.tip = nil  -- clicking dismisses the tooltip
@@ -3705,8 +3801,28 @@ local function on_mouse_down()
     end
     -- an open context menu eats the click next
     if active_menu() then
-        dismiss_menu(item_at(state.menu_geo, x, y))
+        local g = state.menu_geo
         state.pop_press = true
+        -- the scrollbar of a menu too long for the window, as the popup's
+        local t = g and popup_thumb(g)
+        if t and x >= t.x - 4 and x <= t.x + t.w + 4
+            and y >= g.y and y < g.y + g.n * g.ih then
+            if y < t.y or y >= t.y + t.h then
+                popup_scroll_to_y(y, t, g)
+                t = popup_thumb(g)
+            end
+            state.dd_bar_drag = { grab = y - t.y, rows = 'menu_sig' }
+            request_render()
+            return
+        end
+        local idx = item_at(g, x, y)
+        if idx ~= nil and state.touch == 'on' and g and g.count > g.n then
+            -- A row that may yet be a drag: acted on at release instead.
+            state.tdrag = { rows = 'menu_sig', x0 = x, y0 = y,
+                            idx = idx, v0 = g.off or 0 }
+            return
+        end
+        dismiss_menu(idx)
         return
     end
     -- open popup eats the click first
@@ -3721,18 +3837,18 @@ local function on_mouse_down()
                 popup_scroll_to_y(y, t, g)
                 t = popup_thumb(g)
             end
-            state.dd_bar_drag = { grab = y - t.y }
+            state.dd_bar_drag = { grab = y - t.y, rows = 'dd_sig' }
             state.pop_press = true
             request_render()
             return
         end
-        local idx = popup_item_at(x, y)
+        local idx = item_at(state.dd_geo, x, y)
         state.pop_press = true
         if idx ~= nil and state.touch == 'on' and g and
             (g.count or g.n) > g.n then
             -- A row that may yet be a drag: picked on release instead.
-            state.tdrag = { pop = true, x0 = x, y0 = y, idx = idx,
-                            v0 = state.dd_scroll or 0 }
+            state.tdrag = { rows = 'dd_sig', x0 = x, y0 = y, idx = idx,
+                            v0 = g.off or 0 }
             return
         end
         state.dd_pick(idx)
@@ -3948,12 +4064,18 @@ local function on_mouse_up()
     if state.tdrag then
         local t = state.tdrag
         state.tdrag = nil
-        if t.pop then
-            if not t.axis then state.dd_pick(t.idx) end
-            return
-        end
         if t.axis then
             state.pressed = nil
+            -- The content moved and the pointer has stopped, so nothing else
+            -- will move the highlight. Laid out first: the last move may not
+            -- have been painted.
+            compute_geo()
+            on_mouse_move(state.mouse.x, state.mouse.y)
+            return
+        end
+        if t.rows then
+            if t.rows == 'menu_sig' then dismiss_menu(t.idx)
+            else state.dd_pick(t.idx) end
             return
         end
     end
@@ -4034,6 +4156,13 @@ local function on_wheel(dir, axis, e)
     -- An open popup takes the wheel: it floats over the page, so scrolling
     -- the page under it is never what was meant.
     if state.dd_open and axis == 'y' then
+        popup_scroll(dir > 0 and 3 or -3)
+        return
+    end
+    -- A menu takes the wheel only when it overflows; one that fits leaves
+    -- the notch to whatever it would have reached (state.wheel_sync).
+    if axis == 'y' and active_menu() and state.menu_geo
+        and state.menu_geo.count > state.menu_geo.n then
         popup_scroll(dir > 0 and 3 or -3)
         return
     end
@@ -4223,6 +4352,7 @@ end
 -- Double-click: word-select in a textbox; a 'dbl' event for nodes
 -- that registered on_dbl (fires after the two normal clicks, like Tk).
 local function on_dbl()
+    if state.last_press_scrolled then return end
     local x, y = state.mouse.x, state.mouse.y
     local node = node_at(x, y)
     if not node then
@@ -4696,16 +4826,7 @@ local function nav_move(dx, dy)
     -- popups first: UP/DOWN walk the open dropdown/menu
     local menu_node = active_menu()
     if state.dd_open or menu_node then
-        local node = state.dd_open and state.byid[state.dd_open]
-        local n = node and #node.items or (menu_node and #menu_node.items)
-        if n and n > 0 and dy ~= 0 then
-            local cur = state.nav_pidx
-            if cur == nil and node then cur = dd_state(node).sel end
-            state.nav_pidx = clamp((cur or 0) + dy, 0, n - 1)
-            -- follow the highlight: it must not walk off the drawn window
-            popup_scroll(0, state.nav_pidx)
-            request_render()
-        end
+        if dy ~= 0 then state.popup_walk(dy) end
         return
     end
     local cur = state.nav and state.byid[state.nav]
@@ -4978,7 +5099,7 @@ local function key_scroll(kind)
                 popup_scroll(0, state.nav_pidx)
             end
         else
-            popup_scroll(kind == 'PGUP' and -3 or 3)
+            state.popup_walk(kind == 'PGUP' and -3 or 3)
         end
         request_render()
         return
@@ -5412,10 +5533,10 @@ mp.set_key_bindings({
 -- (#711). Same trade `mpvtk_thumb` makes for the thumb buttons.
 --
 -- **The test is `on_wheel`'s consumers, not what looks interactive.** A
--- gear or context menu draws all of its items (menu_geometry sizes to
--- `#items`) and a copy menu is three rows, so neither can ever spend a
--- notch -- holding the wheel for one is #711 again with a different overlay
--- on top. A modal is not a consumer either; the scroller inside it is.
+-- gear or context menu spends a notch only when it is longer than the
+-- window (menu_geometry windows it then), and a copy menu is three rows --
+-- holding the wheel for one that fits is #711 again with a different
+-- overlay on top. A modal is not a consumer either; the scroller inside it is.
 -- Anything added to on_wheel belongs here too.
 --
 -- Called from render() rather than from the dozen sites that open those
@@ -5427,8 +5548,10 @@ function state.wheel_sync()
     if want and state.phud.mode then
         -- An open popup takes the wheel whether or not its rows overflow:
         -- it is a list under the pointer, and on_wheel hands it every notch.
+        local menu = active_menu()
         want = state.dd_open ~= nil or state.keys['WHEEL_UP'] ~= nil
             or state.keys['WHEEL_DOWN'] ~= nil
+            or (menu ~= nil and #menu.items > popup_max_items(menu.rh))
         if not want then
             -- Both halves of scroll_at's gate, and they must stay in step:
             -- this decides whether the notch is delivered, scroll_at decides
@@ -5621,8 +5744,7 @@ mp.observe_property('mouse-pos', 'native', function(_, pos)
         -- on its first pixel and computes a 320x240 window from x,y = -1.
         -- A gesture in flight is also the one moment a spurious leave costs
         -- the most, so it is never believed here.
-        if state.wsize or state.drag or state.slider_drag or state.tb_drag
-            or state.dd_bar_drag or state.vpan_drag then
+        if state.in_gesture() then
             state.mouse.hover = false
             on_mouse_move(pos.x, pos.y)
             return
@@ -5860,6 +5982,7 @@ local function reconcile()
     -- the scene is authoritative for menu and modal presence
     state.menu_hidden = false
     state.modal_hidden = false
+    local modal_was = state.modal and state.modal.id
     state.modal = nil
     local has_menu = false
     for _, node in ipairs(state.nodes) do
@@ -5868,6 +5991,12 @@ local function reconcile()
             state.modal = node
         end
     end
+    if state.modal and state.modal.id ~= modal_was then
+        -- A dialog opened over it: what scrolls stops. A value, a selection
+        -- or a size being dragged is not thrown away.
+        state.end_gestures(function(g) return g.scrolls end)
+    end
+    state.rows_sync()
     local want_esc = has_menu or state.modal ~= nil
     if want_esc and not state.menu_esc_bound then
         state.menu_esc_bound = true
@@ -6168,7 +6297,7 @@ local function ui_suspend()
     state.dd_open = nil
     state.tb_menu = nil
     state.modal = nil
-    state.wsize = nil
+    state.end_gestures()
     mp.disable_key_bindings('mpvtk_mouse')
     state.wheel_ui = false
     state.wheel_sync()
@@ -6562,14 +6691,12 @@ end
 --     you paused to look at (#620), so it is now the 'paused' mode.
 local function phud_busy()
     if state.dd_open ~= nil or state.modal ~= nil
-        or state.tb_menu ~= nil or state.slider_drag ~= nil
+        or state.tb_menu ~= nil
         or state.pressed ~= nil
-        -- A resize drag holds the button down without moving the pointer
-        -- for as long as it likes, and the grip press deliberately sets no
-        -- `pressed` (it is not a click). Without this the HUD auto-hides
-        -- mid-gesture, ui_suspend drops the drag state, and the window
-        -- stops at whatever size it had reached.
-        or state.wsize ~= nil
+        -- A held button may not move the pointer for as long as it likes,
+        -- and most of these set no `pressed` (they are not clicks). Hiding
+        -- would end them half way.
+        or state.in_gesture()
         or active_menu() ~= nil then
         return true
     end
@@ -7136,11 +7263,15 @@ mp.register_script_message('mpvtk-debug', function(json)
             on_rclick()
         end
     elseif cmd.cmd == 'menu' then
-        -- click item #index (0-based) of the open context menu
+        -- click item #index (0-based) of the open context menu, scrolled
+        -- into view first like the popup's
+        local idx = cmd.index or 0
+        popup_scroll(0, idx)
+        render()
         local g = state.menu_geo
         if g then
             local x = g.x + g.w / 2
-            local y = g.y + ((cmd.index or 0) + 0.5) * g.ih
+            local y = g.y + (idx - (g.off or 0) + 0.5) * g.ih
             on_mouse_move(x, y)
             on_mouse_down()
             on_mouse_up()
@@ -7233,6 +7364,7 @@ mp.register_script_message('mpvtk-debug', function(json)
             focus = state.focus,
             dd_open = state.dd_open,
             dd_scroll = state.dd_scroll,
+            menu_scroll = state.menu_scroll,
             menu_open = active_menu() ~= nil,
             modal_open = modal_active(),
             tb_menu = state.tb_menu ~= nil,
@@ -7253,12 +7385,7 @@ mp.register_script_message('mpvtk-debug', function(json)
             tip = state.tip_geo and state.tip_geo.text or nil,
             nav = state.nav,
             nav_pidx = state.nav_pidx,
-            dd_geo = state.dd_geo and {
-                x = state.dd_geo.x, w = state.dd_geo.w,
-                y = state.dd_geo.y, ih = state.dd_geo.ih,
-                n = state.dd_geo.n, count = state.dd_geo.count,
-                off = state.dd_geo.off,
-            } or nil,
+            dd_geo = state.dd_geo, menu_geo = state.menu_geo,
             tb = state.tb,
             -- scrollbar geometry per container ({x, y, w, h, thumb_y,
             -- thumb_h}), so a test can grab a thumb where it is drawn

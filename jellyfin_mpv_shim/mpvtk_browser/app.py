@@ -1120,8 +1120,10 @@ class MpvtkBrowser(DialogsMixin, LiveTvDialogsMixin, AuthMixin, SettingsMixin,
         """BACK / ESC from a remote or the keyboard. Returns True when it
         consumed the press, so the player can fall back to its own handling
         (leaving fullscreen) at the root of the stack."""
-        if self._dialog is not None:
-            self._close_dialog()
+        dialog = self._dialog
+        if dialog is not None:
+            # Its own way out, as ESC takes: some drop state as they close.
+            (dialog().on_dismiss or self._close_dialog)()
             return True
         if self._menu is not None:
             self._close_menu()
