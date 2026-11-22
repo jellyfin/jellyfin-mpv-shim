@@ -3944,6 +3944,7 @@ local WHEEL_LOCK_S = 2.0
 
 local function on_wheel(dir, axis, e)
     phud_touch()
+    state.fresh_pointer()
     state.wheel_count = (state.wheel_count or 0) + 1
     -- Timestamp every wheel event, including the ones that go on to scroll
     -- nothing: the gap between them is what the latch below measures, and a
@@ -4258,12 +4259,35 @@ end
 -- sample stops being evidence that the pointer is here. One flag rather than
 -- a count, because mpv itself only holds one down command at a time -- a
 -- second press cancels the first (input/input.c, `release_down_cmd`).
+--
+-- **Every press reads the pointer from mpv first** (#871). A touchscreen
+-- tap moves the pointer and presses in one breath, and the press can be
+-- dispatched before the mouse-pos observer has run, so every reader of
+-- `state.mouse` hit-tested where the pointer WAS. Taken only when mpv's
+-- position is one the observer has not delivered yet: a position it has
+-- already reported says nothing new, and `state.mouse` may have moved since
+-- without mpv (the test hook's `moveto`). hover=false is the #700 question,
+-- which the observer answers. On `state`: this chunk is at LuaJIT's
+-- 200-local ceiling.
+state.fresh_pointer = function()
+    local pos = mp.get_property_native('mouse-pos')
+    if type(pos) == 'table' and type(pos.x) == 'number'
+        and type(pos.y) == 'number' and pos.hover ~= false
+        and (pos.x ~= state.mouse.seen_x or pos.y ~= state.mouse.seen_y) then
+        state.mouse.seen_x, state.mouse.seen_y = pos.x, pos.y
+        state.mouse.x, state.mouse.y = pos.x, pos.y
+    end
+end
+
 local function mouse_pair(shift, ctrl)
     local function set()
         state.mods = { shift = shift, ctrl = ctrl }
     end
     return function() set(); state.mouse.down = nil; on_mouse_up() end,
-        function() set(); state.mouse.down = true; on_mouse_down() end
+        function()
+            set(); state.fresh_pointer(); state.mouse.down = true
+            on_mouse_down()
+        end
 end
 
 -- ------------------------------------------- spatial navigation (10ft)
@@ -5228,11 +5252,14 @@ mp.set_key_bindings({
     { 'shift+mbtn_left', mouse_pair(true, false) },
     { 'ctrl+mbtn_left', mouse_pair(false, true) },
     { 'ctrl+shift+mbtn_left', mouse_pair(true, true) },
-    { 'mbtn_left_dbl', function() on_dbl() end },
+    { 'mbtn_left_dbl', function() state.fresh_pointer(); on_dbl() end },
     { 'shift+mbtn_left_dbl', function() end },
     { 'ctrl+mbtn_left_dbl', function() end },
     { 'mbtn_right', function() state.mouse.down = nil end,
-                    function() state.mouse.down = true; on_rclick() end },
+                    function()
+                        state.fresh_pointer(); state.mouse.down = true
+                        on_rclick()
+                    end },
 }, 'mpvtk_mouse', 'force')
 -- The thumb buttons, in a section of their OWN so the playback HUD can
 -- decline them (see ui_resume).
@@ -5447,6 +5474,8 @@ end
 
 mp.observe_property('mouse-pos', 'native', function(_, pos)
     if not pos then return end
+    -- What mpv last told us, for state.fresh_pointer (#871).
+    state.mouse.seen_x, state.mouse.seen_y = pos.x, pos.y
     -- **mpv can lose a hover and never get it back**, which took the whole
     -- UI's mouse with it (#700). The flag is set ONLY by MOUSE_ENTER /
     -- MOUSE_LEAVE, and x11_common.c drops every crossing whose mode is not

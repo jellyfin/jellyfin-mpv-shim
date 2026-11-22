@@ -622,6 +622,25 @@ fake.reset_events()
 fake.key("wheel_down", { scale = 1 })
 eq(#key_events(), 0, "the wheel was still claimed after the claim was dropped")
 
+-- #871's wheel half (the press halves are with the other #871 cases): the
+-- wheel too reads the pointer from mpv, or it scrolls the container the
+-- pointer WAS over.
+do
+    scene({ vscroll("left", 100, 500, { w = 150 }),
+            vscroll("right", 100, 500, { x = 200, w = 150 }) })
+    fake.fire_timers()                              -- drawn: geometry
+    fake.mouse(50, 40)                              -- observed: the left
+    fake.log.props["mouse-pos"] = { x = 250, y = 40, hover = true }
+    fake.reset_events()
+    fake.key("wheel_down", { scale = 1 })
+    fake.log.props["mouse-pos"] = nil
+    for _ = 1, 10 do fake.advance(0.1); fake.fire_timers() end
+    ok(offset("right") > 0 and offset("left") == 0,
+       "#871: the wheel scrolled where the pointer was",
+       "left " .. tostring(offset("left")) .. ", right "
+       .. tostring(offset("right")))
+end
+
 -- --------------------------------------------- the comic page's wheel
 
 -- A picture takes the wheel next: it is not a container, so scroll_at finds
@@ -4343,6 +4362,39 @@ fake.send("mpvtk-metrics", fake.token(
 scene({ { id = "t", t = "text", x = 10, y = 10, w = 200, h = 30,
           size = 20, c = "ffffff", text = "Hxg" } })
 eq(fs_in_ass(), 20, "a metrics message with no stretch changed the size")
+
+-- ================================================ #871 a stale pointer
+-- A touchscreen's first tap: mpv moves the pointer and presses in the same
+-- breath, so the press can be dispatched before the mouse-pos observer has
+-- run. Every press reads the pointer from mpv itself, or it hit-tests where
+-- the pointer WAS (the reporter's root cause). Each kind of press, with the
+-- observed position on one node and mpv's on another.
+local function moved_but_not_observed(nodes, press)
+    scene(nodes)
+    point(50, 40)                                   -- observed: the first
+    fake.log.props["mouse-pos"] = { x = 250, y = 40, hover = true }
+    fake.reset_events()
+    press()
+    fake.log.props["mouse-pos"] = nil
+end
+
+moved_but_not_observed({ tile("tile-a", 0, 0), tile("tile-b", 200, 0) },
+    function() fake.key("mbtn_left"); fake.key_up("mbtn_left") end)
+ok(last_event("click") ~= nil and last_event("click").id == "tile-b",
+   "#871: a press hit-tested where the pointer was")
+
+moved_but_not_observed({ tile("tile-a", 0, 0, { dbl = true }),
+                         tile("tile-b", 200, 0, { dbl = true }) },
+    function() fake.key("mbtn_left_dbl") end)
+ok(last_event("dbl") ~= nil and last_event("dbl").id == "tile-b",
+   "#871: a double click hit-tested where the pointer was")
+
+moved_but_not_observed({ tile("tile-a", 0, 0, { ctx = true }),
+                         tile("tile-b", 200, 0, { ctx = true }) },
+    function() fake.key("mbtn_right"); fake.key_up("mbtn_right") end)
+ok(last_event("context") ~= nil and last_event("context").id == "tile-b",
+   "#871: a right click hit-tested where the pointer was")
+
 
 -- ========================================================== teardown
 
