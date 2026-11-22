@@ -187,7 +187,7 @@ then dropped in the same commit).
 
 | Tag | Site | State |
 |-----|------|-------|
-| F15 | `player_window.py` `set_picture_view` guard asymmetry | **Unverified.** Construct the interleaving before fixing. |
+| F15 | `player_window.py` `clear_picture` / `reset_picture_view` guard asymmetry | **Constructed 2026-11-21, not fixed.** From a start held in its load, `clear_picture` applies the whole library window (keepaspect off, the browse background, force_window/keep_open) over the start, where `reset_picture_view` leaves the window alone; `show_picture` from the same state loads the page over the file being opened. Pinned as today's behaviour in `tests/integration/test_window_modes.py`; no visible symptom shown yet (`browse_yield` puts keepaspect and the background back on success). A window mode with a STARTING value would refuse both; [iw] deferred that ("Stop at L7a+L7b"), plan 2026-11-21-mpv-ownership-refactor L7c. |
 | F25 | `sync/manager.py`, `sync/auto.py` | A live `work_offline` toggle leaves the download worker streaming on a metered link. Low priority per section 3; "won't fix" and removing the setting are both on the table. |
 | F26 | `cast.py` | Cast parks the last composite. |
 | F29 | `player.py` load gate / `_on_cache_pause` | Field report, below. |
