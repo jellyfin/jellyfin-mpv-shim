@@ -618,7 +618,8 @@ class ARealLibmpvAfterShutdownTest(unittest.TestCase):
                 child = subprocess.run(
                     [sys.executable, "-c", _AFTER_SHUTDOWN % call, root],
                     capture_output=True, text=True, timeout=30,
-                    preexec_fn=_no_core)
+                    # POSIX only: Windows refuses preexec_fn, and has no cores.
+                    preexec_fn=_no_core if os.name == "posix" else None)
                 self.assertEqual(0, child.returncode, child.stderr[-500:])
                 # The guard's own words: python-mpv raises ShutdownError for
                 # some of these by itself.
