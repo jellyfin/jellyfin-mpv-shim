@@ -484,3 +484,16 @@ sessions to two at once on different ports. A run that cannot see the file
 whose password differs (the ALT server's always does); the rest resolve from
 the constants. Serve with
 `--listen 192.168.122.1` to let that VM reach it at all.
+
+**Two more routes the VM needs, or 29 tests skip there.**
+- **The `.strm` origin.** The `.strm` fixtures name it as `127.0.0.1:8410`, which on the VM is the VM
+  itself, and the origin binds loopback only.
+  - On the host: `socat TCP-LISTEN:8410,bind=192.168.122.1,fork,reuseaddr TCP:127.0.0.1:8410`.
+  - On the VM, as admin: `netsh interface portproxy add v4tov4 listenaddress=127.0.0.1
+    listenport=8410 connectaddress=192.168.122.1 connectport=8410`.
+- **A second address for one server.** `OneServerAtTwoAddressesTest` finds the second address from
+  this machine's own listeners (`/proc/net/tcp`), which the VM does not have.
+  - On the VM, the same portproxy for 8096 gives it `127.0.0.1:8096` beside `192.168.122.1:8096`.
+  - Name that address in `JMS_E2E_SERVER_DOOR`.
+
+A portproxy persists across reboots; `netsh interface portproxy show v4tov4` lists them.

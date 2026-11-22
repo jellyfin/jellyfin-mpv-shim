@@ -1856,6 +1856,63 @@ def start_live_stream(path, size="160x120"):
     return proc
 
 
+def start_live_http_stream(size="160x120"):
+    """The same endless, duration-less stream as `start_live_stream`, served
+    over HTTP on loopback. Returns ``(url, stop)``.
+
+    The FIFO cannot exist on Windows, and HTTP is what a live channel really
+    arrives over anyway. The response has no Content-Length and no
+    Accept-Ranges, so ffmpeg's http protocol marks it unseekable, as a live
+    feed is. Each GET gets its own ffmpeg, so a probe connection cannot use up
+    the one the player opens.
+    """
+    import http.server
+
+    procs = []
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.0"
+
+        def do_GET(self):
+            proc = subprocess.Popen(
+                ["ffmpeg", "-loglevel", "error",
+                 "-f", "lavfi", "-i", "testsrc=size=%s:rate=10" % size,
+                 "-pix_fmt", "yuv420p", "-c:v", "libx264",
+                 "-preset", "ultrafast", "-bsf:v", "h264_mp4toannexb",
+                 "-f", "h264", "-"],
+                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+            procs.append(proc)
+            self.send_response(200)
+            self.send_header("Content-Type", "video/h264")
+            self.end_headers()
+            try:
+                while True:
+                    chunk = proc.stdout.read(65536)
+                    if not chunk:
+                        break
+                    self.wfile.write(chunk)
+            except OSError:
+                pass                    # the player went away
+            finally:
+                proc.kill()
+                proc.wait()
+
+        def log_message(self, *args):
+            pass
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    server.daemon_threads = True
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+
+    def stop():
+        server.shutdown()
+        server.server_close()
+        for proc in procs:
+            proc.kill()
+
+    return "http://127.0.0.1:%d/live.h264" % server.server_address[1], stop
+
+
 class TmpDirTest(unittest.TestCase):
     """Base test that provides a self-cleaning temp dir (matches the fast
     suite's TmpTest pattern in tests/test_sync_manager.py)."""
