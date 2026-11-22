@@ -31,6 +31,9 @@ M.log = {
     sections = {},      -- set_key_bindings group name -> {key = true}
     enabled = {},       -- section name -> enable_key_bindings state
     section_flags = {}, -- section name -> the flags it was enabled with
+    -- Every forced binding added and every section enabled, in order: what
+    -- mpv would (re)raise to the top of its section stack. A test clears it.
+    raised = {},
     -- osd updates, ie frames actually painted. The renderer paces itself to
     -- what a frame costs, so how many of them a gesture got is an
     -- observable and not just a detail.
@@ -390,6 +393,7 @@ end
 function mp.add_forced_key_binding(key, name, fn, opts)
     M.log.keybinds[name or key] = fn
     M.log.forced[name or key] = true
+    M.log.raised[#M.log.raised + 1] = name or key
     M.log.keyopts[name or key] = opts or {}
     M.log.keykeys[name or key] = key
 end
@@ -410,6 +414,7 @@ end
 -- state.vodrag).
 function mp.enable_key_bindings(name, flags)
     M.log.enabled[name] = true
+    M.log.raised[#M.log.raised + 1] = name
     M.log.section_flags[name] = flags or ""
 end
 function mp.disable_key_bindings(name) M.log.enabled[name] = false end

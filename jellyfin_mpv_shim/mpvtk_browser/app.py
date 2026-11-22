@@ -3510,10 +3510,17 @@ class MpvtkBrowser(DialogsMixin, LiveTvDialogsMixin, AuthMixin, SettingsMixin,
         does -- froze the library with no way back. And for a user on a lua
         OSC it switched the mpvtk summon layer on over their OSC.
         Un-engaged, the flag does not matter: none of the renderer's pause
-        paths are live, and the next engage() sends the current value."""
+        paths are live, and the next engage() sends the current value.
+
+        In the library the claim's section lands on top of the renderer's
+        and takes the arrows, so the renderer re-asserts instead (L21 of
+        plan 2026-11-21-mpv-ownership-refactor)."""
         try:
-            if (self.hud is not None and not self._browsing
-                    and self.hud.available() and self.hud.state is not None):
+            if self._browsing:
+                if self.app is not None:
+                    self.app.reassert_browse_input()
+            elif (self.hud is not None and self.hud.available()
+                    and self.hud.state is not None):
                 self.hud.engage()
         except Exception:
             log.debug("could not re-send the HUD config", exc_info=True)

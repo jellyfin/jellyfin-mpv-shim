@@ -1990,6 +1990,29 @@ ok(fake.log.keybinds["mpvtk_nav_ENTER"] ~= nil,
    "browse came back from a summoned HUD with ENTER dead")
 fake.send("mpvtk-hud", "no")
 
+-- L21: SyncPlay's player section enabled in the library lands on top of
+-- ours. `mpvtk-reassert` raises the nav keys and the wheel back above it,
+-- in browse only.
+local function raised(name)
+    for _, r in ipairs(fake.log.raised) do
+        if r == name then return true end
+    end
+    return false
+end
+fake.send("mpvtk-active", "yes")
+fake.log.raised = {}
+fake.send("mpvtk-reassert")
+ok(raised("mpvtk_nav_RIGHT"), "L21: reassert left the arrows under the player's section")
+ok(raised("mpvtk_wheel"), "L21: reassert left the wheel under the player's section")
+fake.send("mpvtk-hud", "yes", fake.token({ hide = 4, mode = "hover" }))
+fake.observe("mouse-pos", { x = 600, y = 300, hover = true })
+fake.observe("mouse-pos", { x = 600, y = 310, hover = true })  -- summons
+fake.log.raised = {}
+fake.send("mpvtk-reassert")
+eq(#fake.log.raised, 0, "L21: reassert took keys back over playback")
+fake.send("mpvtk-active", "yes")
+fake.send("mpvtk-hud", "no")
+
 -- ================================================== the wheel over the HUD
 
 -- Same trade as the thumb buttons, one layer further in. Browse takes the

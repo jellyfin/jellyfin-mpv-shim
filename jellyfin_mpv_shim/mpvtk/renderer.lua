@@ -5244,6 +5244,22 @@ mp.register_script_message('mpvtk-select-key', function(name)
     keyclaim.set(claimed)
 end)
 
+-- The player enabled a section of its own (SyncPlay's `jms_keys`) while
+-- the library is up. A newly enabled section goes on top, and between
+-- forced bindings the top one wins, so the arrows seeked and the sideways
+-- wheel was ignored. Re-enabling ours puts them back on top. Browse
+-- only: over playback those keys are the player's.
+mp.register_script_message('mpvtk-reassert', function()
+    if not state.active or state.phud.mode then return end
+    if state.kb_nav and not state.kb_saved then
+        unbind_nav_keys()
+        bind_nav_keys()
+    end
+    if state.wheel_on then
+        mp.enable_key_bindings('mpvtk_wheel', state.vodrag)
+    end
+end)
+
 bind_nav_keys()
 pcall(mp.set_property_native, 'user-data/mpvtk/active', true)
 
