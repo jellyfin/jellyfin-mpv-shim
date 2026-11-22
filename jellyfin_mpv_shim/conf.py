@@ -833,6 +833,10 @@ class Settings(SettingsBase):
     #: all because turning it off is the only way to reach your own
     #: input.conf bindings there.
     browse_block_keys: bool = True
+    #: Drag to scroll (#870): a press that moves on a list, a popup or a
+    #: dialog scrolls it instead of clicking. mpv reports a finger as a
+    #: mouse everywhere except Wayland, so it applies to both.
+    touch_scroll: bool = True
     thumbnail_preferred_size: int = 320
     #: How much to enlarge trickplay frames as they are drawn. None follows
     #: the display -- the UI scale in the in-window HUD, display-hidpi-scale

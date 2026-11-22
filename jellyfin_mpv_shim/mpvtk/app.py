@@ -595,6 +595,7 @@ class MpvtkApp:
                 "px": int(getattr(settings, "scroll_wheel_pixels", 80) or 80),
                 "snapped": mode == "row",
                 "force_snap": mode != "continuous",
+                "touch": "on" if settings.touch_scroll else "off",
             })
         )
 

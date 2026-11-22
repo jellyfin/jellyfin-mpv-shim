@@ -97,7 +97,7 @@ picked was the wrong one or whether the control does nothing.
 | `work_offline` | `_apply_work_offline` |
 | `auto_download_enable` | seeds the server list on first enable |
 | `audio_*` | `_apply_audio_settings` |
-| `scroll_wheel_pixels`, `scroll_mode` | `app.push_scroll_config()` — the renderer re-derives |
+| `scroll_wheel_pixels`, `scroll_mode`, `touch_scroll` | `app.push_scroll_config()` — the renderer re-derives |
 | `gamepad_swap_confirm` | `app.push_gamepad()` — the renderer rebinds |
 | `ui_select_key` | `app.push_select_key()` **and** `app.push_gamepad()` — one key, two pushes: the pad's binding table spells it out as a literal, so re-pushing the keyboard alone leaves the controller on the old key (#717) |
 | `browse_block_keys` | `app.push_browse_keys()` — the renderer binds or removes one key binding; the shell's volume claim reads the same setting, so the write also asks for a frame (#730) |

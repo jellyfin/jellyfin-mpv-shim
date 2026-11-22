@@ -3439,11 +3439,56 @@ function state.vpan_wheel(dir, scale)
     return true
 end
 
+-- Drag to scroll (#870, touch_scroll). A press on something that does not
+-- drag -- a tile, a button, bare space -- inside a scroller arms it; past
+-- a small slop the press becomes a scroll along the dominant axis and its
+-- click is dropped. mpv cannot tell a finger from a mouse except on Wayland
+-- (and Windows with native-touch), so this is a setting, not detection.
+function state.tdrag_arm(x, y)
+    if state.touch ~= 'on' then return end
+    local v, h = scroll_at(x, y, 'y'), scroll_at(x, y, 'x')
+    if not v and not h then return end
+    state.tdrag = { x0 = x, y0 = y, v = v and v.id, h = h and h.id,
+                    v0 = v and (state.scroll[v.id] or 0) or 0,
+                    h0 = h and (state.scroll[h.id] or 0) or 0 }
+end
+
+function state.tdrag_move(x, y)
+    local t = state.tdrag
+    local dx, dy = x - t.x0, y - t.y0
+    if not t.axis then
+        local slop = 10 * (state.scale or 1)
+        if math.abs(dx) < slop and math.abs(dy) < slop then return false end
+        t.axis = (t.pop or math.abs(dy) >= math.abs(dx)) and 'y' or 'x'
+        if not t.pop and not t[t.axis == 'y' and 'v' or 'h'] then
+            state.tdrag = nil   -- nothing scrolls that way: an ordinary drag
+            return false
+        end
+        state.pressed = nil     -- a scroll is not a click
+    end
+    if t.pop then
+        local g = state.dd_geo
+        if g then
+            local off = t.v0 - math.floor(dy / g.ih + 0.5)
+            state.dd_scroll = math.max(0, math.min(off, (g.count or g.n) - g.n))
+            request_render()
+        end
+        return true
+    end
+    local node = state.byid[t.axis == 'y' and t.v or t.h]
+    if node then
+        set_scroll(node, (t.axis == 'y' and t.v0 or t.h0)
+                   - (t.axis == 'y' and dy or dx))
+    end
+    return true
+end
+
 local function on_mouse_move(x, y)
     phud_touch()
     -- The observer only fires on a change, so reaching here IS movement.
     state.phud.moved = true
     state.mouse.x, state.mouse.y = x, y
+    if state.tdrag and state.tdrag_move(x, y) then return end
     if state.vpan_drag then
         state.vpan_by(x - state.vpan_drag.x, y - state.vpan_drag.y)
         state.vpan_drag.x, state.vpan_drag.y = x, y
@@ -3617,6 +3662,7 @@ end
 
 local function on_mouse_down()
     phud_touch()
+    state.tdrag = nil
     local x, y = state.mouse.x, state.mouse.y
     if state.tip then
         state.tip = nil  -- clicking dismisses the tooltip
@@ -3681,18 +3727,15 @@ local function on_mouse_down()
             return
         end
         local idx = popup_item_at(x, y)
-        local node = state.byid[state.dd_open]
-        state.dd_open = nil
-        if idx ~= nil and node then
-            local d = dd_state(node)
-            d.was = node.sel or 0      -- opens the gesture; see dd_state
-            d.ack = node.ack
-            d.sel = idx
-            send({ t = 'select', id = node.id, index = idx,
-                   value = node.items[idx + 1] })
-        end
         state.pop_press = true
-        request_render()
+        if idx ~= nil and state.touch == 'on' and g and
+            (g.count or g.n) > g.n then
+            -- A row that may yet be a drag: picked on release instead.
+            state.tdrag = { pop = true, x0 = x, y0 = y, idx = idx,
+                            v0 = state.dd_scroll or 0 }
+            return
+        end
+        state.dd_pick(idx)
         return
     end
     -- The resize grip outranks the scrollbar gutter it shares a corner
@@ -3767,6 +3810,7 @@ local function on_mouse_down()
         return
     end
     if not node then
+        state.tdrag_arm(x, y)
         -- click-away from an open modal dialog dismisses it
         if modal_active() then
             local m = state.modal
@@ -3776,8 +3820,10 @@ local function on_mouse_down()
                 send({ t = 'dismiss', id = m.id })
                 request_render()
             end
-        elseif state.phud.mode and state.phud.shown then
-            -- Summoned HUD, click on bare video. The HUD's own controls
+        elseif state.phud.mode and state.phud.shown
+            and not state.tdrag then
+            -- Summoned HUD, click on bare video. (Not bare space in one of
+            -- its scrollers while drag-to-scroll is on: that press scrolls.) The HUD's own controls
             -- are nodes and were handled above; this is the picture.
             --
             -- **The setting has to be honoured here too, not only while
@@ -3865,9 +3911,26 @@ local function on_mouse_down()
             -- repeat buttons fire on PRESS (and refire while held);
             -- the release is swallowed in on_mouse_up
             start_repeat(node)
+        else
+            state.tdrag_arm(x, y)
         end
         state.pressed = node.id
     end
+end
+
+-- Close the open popup, selecting row ``idx`` when there is one.
+function state.dd_pick(idx)
+    local node = state.byid[state.dd_open]
+    state.dd_open = nil
+    if idx ~= nil and node then
+        local d = dd_state(node)
+        d.was = node.sel or 0      -- opens the gesture; see dd_state
+        d.ack = node.ack
+        d.sel = idx
+        send({ t = 'select', id = node.id, index = idx,
+               value = node.items[idx + 1] })
+    end
+    request_render()
 end
 
 -- Grab the picture. Called from on_mouse_down's no-node path (below), so a
@@ -3882,6 +3945,18 @@ function state.vpan_grab(x, y)
 end
 
 local function on_mouse_up()
+    if state.tdrag then
+        local t = state.tdrag
+        state.tdrag = nil
+        if t.pop then
+            if not t.axis then state.dd_pick(t.idx) end
+            return
+        end
+        if t.axis then
+            state.pressed = nil
+            return
+        end
+    end
     if state.vpan_drag then
         state.vpan_drag = nil
         return       -- a drag is not a click, however short it was
@@ -5958,6 +6033,10 @@ mp.register_script_message('mpvtk-wheel', function(json)
     if t.force_snap ~= nil then
         state.force_snap = t.force_snap and true or false
     end
+    if t.touch ~= nil then
+        -- touch_scroll (#870): 'on' or 'off'
+        state.touch = t.touch
+    end
     request_render()
 end)
 
@@ -7153,6 +7232,7 @@ mp.register_script_message('mpvtk-debug', function(json)
             hover = state.hover_id,
             focus = state.focus,
             dd_open = state.dd_open,
+            dd_scroll = state.dd_scroll,
             menu_open = active_menu() ~= nil,
             modal_open = modal_active(),
             tb_menu = state.tb_menu ~= nil,

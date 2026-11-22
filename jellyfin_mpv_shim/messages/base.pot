@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: jellyfin-mpv-shim\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-21 19:59-0500\n"
+"POT-Creation-Date: 2026-12-12 18:57-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2847,6 +2847,11 @@ msgstr ""
 msgid "Block Player Keybinds While Browsing"
 msgstr ""
 
+#. Settings > General > This Device: checkbox label. Turns on scrolling lists by dragging them, for touch screens.
+#: jellyfin_mpv_shim/mpvtk_browser/config.py
+msgid "Drag to Scroll"
+msgstr ""
+
 #. Label of the checkbox for the "hud_grab_keys" setting (Settings >
 #. Playback > Player Controls).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
@@ -3065,6 +3070,13 @@ msgstr ""
 msgid ""
 "Turn this on for a controller whose A button is on the right rather than at "
 "the bottom (Switch Pro, most 8BitDo pads)."
+msgstr ""
+
+#. Settings > General > This Device: the note under the "Drag to Scroll" checkbox.
+#: jellyfin_mpv_shim/mpvtk_browser/config.py
+msgid ""
+"For touch screens: dragging a list, a popup or a dialog scrolls it instead "
+"of clicking."
 msgstr ""
 
 #. Explanation shown under the "Block Player Keybinds While Browsing"

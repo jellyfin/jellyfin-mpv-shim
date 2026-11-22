@@ -63,6 +63,25 @@ class AllowNoneTest(unittest.TestCase):
 
 
 class ParseObjNullableTest(unittest.TestCase):
+    def test_null_for_a_field_that_cannot_hold_one_is_its_default(self):
+        """Every type alike, and however the annotation is spelled: a field
+        that stops being Optional leaves nulls behind in saved configs."""
+        class Plain(SettingsBase):
+            flag = True
+            word = "keep"
+            count = 7
+            maybe = 5
+
+        for spelled in ({"flag": "bool", "word": "str", "count": "int",
+                         "maybe": "Optional[int]"},
+                        {"flag": bool, "word": str, "count": int,
+                         "maybe": Optional[int]}):
+            with self.subTest(spelled=spelled["flag"]):
+                Plain.__annotations__ = spelled
+                got = Plain().parse_obj(dict.fromkeys(spelled))
+                self.assertEqual((got.flag, got.word, got.count, got.maybe),
+                                 (True, "keep", 7, None))
+
     def test_empty_strings_load_as_none_for_nullables(self):
         s = NullableSettings()
         parsed = s.parse_obj({

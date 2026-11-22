@@ -178,7 +178,10 @@ TAB_SECTIONS = {
         # `lang` first, and first on the whole landing page: somebody who
         # needs it cannot read anything else on this screen to find it, and
         # may well be reading it through a phone camera.
-        (_("This Device"), ["lang", "player_name", "raise_mpv",
+        # `touch_scroll` second, above the fold: it is on for mouse users
+        # too, so whoever is surprised by it has to find it here (#870).
+        (_("This Device"), ["lang", "touch_scroll", "player_name",
+                            "raise_mpv",
                             "discord_presence", "mpris",
                             "check_updates", "notify_updates"]),
         # A controller drives the *library* as much as playback -- it is the
@@ -725,6 +728,7 @@ LABEL_OVERRIDES = {
     "display_mirror_summon": _("Casting Opens the Library Browser"),
     "browser_fullscreen": _("Fullscreen Library Browser"),
     "browse_block_keys": _("Block Player Keybinds While Browsing"),
+    "touch_scroll": _("Drag to Scroll"),
     "hud_grab_keys": _("Always Bind Arrow Keys to Player Controls"),
     "hud_wake_key": _("Player Controls Activation Key"),
     "ui_select_key": _("Select Key"),
@@ -840,6 +844,8 @@ NOTES = {
     # what somebody arrives here having seen. `SEARCH_ALIASES` below
     # carries the key words for the search box, where being literal costs
     # nothing.
+    "touch_scroll": _("For touch screens: dragging a list, a popup or a "
+                      "dialog scrolls it instead of clicking."),
     "browse_block_keys": _("Stops MPV's own shortcuts -- picture "
                            "adjustment, screenshots, subtitle and audio "
                            "switching -- from acting while you are in the "

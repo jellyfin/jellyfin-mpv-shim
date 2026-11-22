@@ -4418,6 +4418,182 @@ moved_but_not_observed({ tile("tile-a", 0, 0, { ctx = true }),
 ok(last_event("context") ~= nil and last_event("context").id == "tile-b",
    "#871: a right click hit-tested where the pointer was")
 
+-- ================================================ drag to scroll (#870)
+--
+-- touch_scroll: a press on something that does not drag, inside a
+-- scroller, becomes a scroll once it moves past the slop, and is then no
+-- click.
+-- Driven through the real mbtn_left down/up pair and the mouse-pos
+-- observer, which is what mpv's touch emulation feeds (input.c
+-- mp_input_add_touch_point / update_touch_point).
+do
+    fake.log.props["mouse-pos"] = nil
+    local function touch(mode)
+        fake.send("mpvtk-wheel", fake.token({ touch = mode }))
+    end
+    local function swipe(x1, y1, x2, y2)
+        fake.mouse(x1, y1)
+        fake.key("mbtn_left")
+        local steps = 5
+        for i = 1, steps do
+            fake.mouse(x1 + (x2 - x1) * i / steps, y1 + (y2 - y1) * i / steps)
+        end
+        fake.key_up("mbtn_left")
+        -- Painted, so the next hit test sees the scrolled geometry.
+        fake.advance(0.1); fake.fire_timers()
+    end
+    local function tap(x, y)
+        fake.mouse(x, y); fake.key("mbtn_left"); fake.key_up("mbtn_left")
+    end
+    local function dstate()
+        fake.send("mpvtk-debug", fake.token({ cmd = "state" }))
+        return last_event("debug_state") or {}
+    end
+    local function frame() fake.advance(0.1); fake.fire_timers() end
+    local function nothing_else(what)
+        ok(last_event("click") == nil, what .. ": no click fired")
+        ok(last_event("select") == nil, what .. ": no row was selected")
+        local dragged = false
+        for _, c in ipairs(fake.log.commands) do
+            if c[1] == "begin-vo-dragging" then dragged = true end
+        end
+        ok(not dragged, what .. ": no window drag was started")
+    end
+
+    -- the library: a page, a carousel row in it, tiles in both
+    local LIB = {
+        { id = "page", t = "scroll", axis = "y", x = 0, y = 0, w = 1280,
+          h = 720, cw = 1280, ch = 4000 },
+        { id = "row", t = "scroll", axis = "x", sc = "page", x = 0, y = 300,
+          w = 1280, h = 200, cw = 5000, ch = 200 },
+        { id = "pt", t = "rect", sc = "page", x = 40, y = 100, w = 300,
+          h = 120, click = true },
+        { id = "rt", t = "rect", sc = "row", x = 40, y = 320, w = 140,
+          h = 160, click = true },
+    }
+    touch("on")
+    scene(LIB); frame()
+    fake.reset_events(); fake.log.commands = {}
+    swipe(100, 200, 100, 80)
+    eq(offset("page"), 120, "touch on: a vertical swipe on a tile scrolls the page")
+    nothing_else("page swipe")
+
+    -- the page is 120 down, so the row is at y 180..380 on screen
+    fake.reset_events()
+    swipe(150, 280, 30, 280)
+    eq(offset("row"), 120, "touch on: a sideways swipe in a carousel scrolls the row")
+    eq(offset("page"), 120, "...and leaves the page where it was")
+    nothing_else("row swipe")
+
+    -- rt is now at x -80..60, y 200..360 on screen
+    fake.reset_events()
+    tap(30, 280)
+    ok(last_event("click") and last_event("click").id == "rt",
+       "touch on: a tap is still a click")
+
+    fake.reset_events()
+    swipe(30, 280, 34, 275)
+    ok(last_event("click") and last_event("click").id == "rt",
+       "touch on: a wobble inside the slop is still a click")
+
+    -- off: a press is only ever a click
+    touch("off")
+    scene(LIB); frame()
+    local before = offset("page")
+    fake.reset_events()
+    swipe(100, 200 - before, 100, 80 - before)
+    eq(offset("page"), before, "touch off: a swipe scrolls nothing")
+
+    -- a dropdown popup longer than its box
+    touch("on")
+    local items = {}
+    for i = 1, 40 do items[i] = "Item " .. i end
+    local DDL = { { id = "dd", t = "dropdown", x = 40, y = 40, w = 200,
+                    h = 30, size = 18, items = items, sel = 0 } }
+    scene(DDL); frame()
+    tap(100, 55); frame()
+    local g0 = dstate()
+    eq(g0.dd_open, "dd", "the popup is open")
+    fake.reset_events(); fake.log.commands = {}
+    local top = g0.dd_scroll or 0
+    swipe(100, 300, 100, 150)
+    frame()
+    local g1 = dstate()
+    ok((g1.dd_scroll or 0) > top, "touch on: a swipe in a long popup scrolls it",
+       string.format("dd_scroll %s -> %s", tostring(top), tostring(g1.dd_scroll)))
+    eq(g1.dd_open, "dd", "...and leaves it open")
+    nothing_else("popup swipe")
+    fake.reset_events()
+    tap(100, 200)
+    ok(last_event("select") ~= nil, "touch on: a tap in the popup still picks a row")
+
+    -- a modal with a scrolling body (Playback Info's shape)
+    scene({ { id = "dlg", t = "layer", kind = "modal", mod = true,
+              x = 340, y = 100, w = 600, h = 500 },
+            vscroll("dlg-body", 400, 2000, { mod = true, x = 340, y = 150,
+                                             w = 600 }) })
+    frame()
+    fake.reset_events(); fake.log.commands = {}
+    swipe(600, 500, 600, 300)
+    eq(offset("dlg-body"), 200, "touch on: a swipe scrolls a dialog's body")
+    ok(last_event("dismiss") == nil, "...and does not dismiss the dialog")
+    nothing_else("modal swipe")
+
+    -- the summoned playback HUD: its dropdown popup and its scroller
+    -- summoned as the HUD tests above do: engage, then two pointer events
+    -- (the first only records the position)
+    fake.send("mpvtk-hud", "no")
+    fake.send("mpvtk-hud", "yes", fake.token({ hide = 4, mode = "hover" }))
+    fake.observe("mouse-pos", { x = 640, y = 300, hover = true })
+    fake.observe("mouse-pos", { x = 640, y = 360, hover = true })
+    scene({ { id = "hud-bar", t = "rect", x = 0, y = 640, w = 1280, h = 80 },
+            { id = "hud-sub", t = "dropdown", x = 900, y = 600, w = 300,
+              h = 30, size = 18, items = items, sel = 0 } })
+    frame()
+    tap(1000, 615); frame()
+    local h0 = dstate()
+    eq(h0.dd_open, "hud-sub", "the HUD's popup is open")
+    fake.reset_events(); fake.log.commands = {}
+    local hg = h0.dd_scroll or 0
+    swipe(1000, 550, 1000, 350)   -- the popup opens upward, above the bar
+    frame()
+    local h1 = dstate()
+    ok((h1.dd_scroll or 0) ~= hg, "touch on: a swipe scrolls a HUD popup",
+       string.format("dd_scroll %s -> %s", tostring(hg), tostring(h1.dd_scroll)))
+    nothing_else("HUD popup swipe")
+    tap(1000, 450)          -- pick a row, closing it
+    scene({ { id = "hud-bar", t = "rect", x = 0, y = 640, w = 1280, h = 80 },
+            { id = "dlg", t = "layer", kind = "modal", mod = true,
+              x = 340, y = 100, w = 600, h = 500 },
+            vscroll("hud-info-scroll", 400, 2000, { mod = true, x = 340,
+                                                     y = 150, w = 600 }) })
+    frame()
+    fake.reset_events(); fake.log.commands = {}
+    swipe(600, 500, 600, 350)
+    eq(offset("hud-info-scroll"), 150,
+       "touch on: a swipe scrolls the HUD's info panel")
+    nothing_else("HUD panel swipe")
+
+    -- MPV's mouse modality (click = false): a press on bare video starts a
+    -- window drag. Bare space inside one of the HUD's own scrollers, with
+    -- no dialog round it, must scroll instead -- not do both.
+    fake.send("mpvtk-hud", "no")
+    fake.send("mpvtk-hud", "yes", fake.token({ hide = 4, mode = "hover",
+                                               click = false }))
+    fake.observe("mouse-pos", { x = 640, y = 300, hover = true })
+    fake.observe("mouse-pos", { x = 640, y = 360, hover = true })
+    scene({ { id = "hud-bar", t = "rect", x = 0, y = 640, w = 1280, h = 80 },
+            vscroll("hud-list", 400, 2000, { x = 340, y = 150, w = 600 }) })
+    frame()
+    fake.reset_events(); fake.log.commands = {}
+    swipe(600, 500, 600, 350)
+    eq(offset("hud-list"), 150, "touch on: bare space in a HUD scroller scrolls")
+    nothing_else("HUD bare-space swipe")
+    fake.send("mpvtk-hud", "no")
+    touch("off")
+    scene({}); frame()
+end
+
 
 -- ========================================================== teardown
 

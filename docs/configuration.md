@@ -82,6 +82,8 @@ for you when one changes.
     ```
 - `gamepad_swap_confirm` - Confirm on the **right** face button and back on the bottom one,
   as on Nintendo-style pads. Default: `false`
+- `touch_scroll` - Dragging a list, a dropdown or a dialog scrolls it instead of clicking. Made for
+  touch screens, but it works the same with a mouse. Default: `true`
 - `browse_block_keys` - Ignore mpv's own single-key shortcuts while the library is on screen.
   Default: `true`
   - Otherwise keys like `1`-`8` (picture adjustments), `d` (deinterlace) and `s` (screenshot)
