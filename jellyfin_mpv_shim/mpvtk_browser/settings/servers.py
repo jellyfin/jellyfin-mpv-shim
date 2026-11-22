@@ -7,7 +7,8 @@ these end in a navigation rather than an invalidate.
 
 import logging
 
-from ...constants import CONNECT_BUSY, CONNECT_SIGNED_OUT
+from ...constants import (CONNECT_BUSY, CONNECT_SIGNED_OUT,
+                          LOCAL_NOT_ANSWERING, LOCAL_WRONG_SERVER)
 from ...i18n import _
 from ...mpvtk.widgets import (
     Button,
@@ -165,6 +166,10 @@ class ServersTabMixin:
                         if sv.get("problem") == CONNECT_SIGNED_OUT
                         else [retry, reauth])
         buttons.append(
+            Button(_("Local Address"), id="sv-local-%d" % i, icon="lan",
+                   size="small",
+                   on_click=lambda s=sv: self._open_local_address(s)))
+        buttons.append(
             Button(_("Remove"), id="sv-rm-%d" % i, icon="delete",
                    size="small",
                    on_click=lambda u=sv.get("uuid"), n=sv.get("name"):
@@ -184,7 +189,11 @@ class ServersTabMixin:
                      color=theme.OK_GREEN if connected else theme.FAV_RED),
                 Column([Text(sv.get("name", "?"), size="normal", bold=True),
                         Text(sv.get("address", ""), size="caption",
-                             color=theme.SUBTLE_FG)], gap=1, flex=1),
+                             color=theme.SUBTLE_FG)]
+                       + ([Text(_("Local: %s") % sv["local_address"],
+                                size="caption", color=theme.SUBTLE_FG)]
+                          if sv.get("local_address") else []),
+                       gap=1, flex=1),
                 Text(sv.get("username", ""), size="small",
                      color=theme.SUBTLE_FG),
                 Text(_server_status(sv), size="small",
@@ -395,6 +404,80 @@ class ServersTabMixin:
         except Exception:
             log.debug("auto_download_logins failed", exc_info=True)
             return set()
+    def _open_local_address(self, sv):
+        """One server's local route (#873): tried before its address when it
+        answers as this server. Under an https server an http one also needs
+        the consent box, and is used only while it is a numeric address on
+        the network this machine is on (`clients.local_route_allowed`)."""
+        state = {"local": sv.get("local_address") or "",
+                 "allow": bool(sv.get("allow_insecure_local"))}
+        https = (sv.get("address") or "").lower().startswith("https:")
+
+        def toggle():
+            state["allow"] = not state["allow"]
+            self._show_dialog(build)    # a Checkbox only moves on a repaint
+
+        def build():
+            from ..components import chrome
+
+            rows = [
+                Text(_("Local Address"), size="title", bold=True),
+                chrome.paragraph(
+                    _("Tried before %s whenever it answers as this server, "
+                      "so playing at home does not go out to the internet "
+                      "and back. Leave it empty to always use the address "
+                      "above.") % (sv.get("address") or ""),
+                    16, self.MESSAGE_W, color=theme.SUBTLE_FG),
+                TextBox("la-addr", text=state["local"], w=360, force=True,
+                        on_change=lambda v: state.__setitem__("local", v),
+                        on_submit=lambda v: save()),
+            ]
+            if https:
+                rows += [
+                    Checkbox(_("Allow an unencrypted connection on my local "
+                               "network"), state["allow"], id="la-insecure",
+                             on_toggle=toggle),
+                    chrome.paragraph(
+                        _("Only for an http address. It is used only while "
+                          "it is a numeric address on the network this "
+                          "computer is on, and your sign-in travels "
+                          "unencrypted on that network."),
+                        14, self.MESSAGE_W, color=theme.SUBTLE_FG),
+                ]
+            rows.append(self._dialog_buttons([
+                Button(_("Cancel"), id="la-cancel",
+                       on_click=self._close_dialog),
+                Button(_("Save"), id="la-ok", on_click=save)]))
+            return Dialog("localaddr", self._dialog_shell("localaddr", rows),
+                          on_dismiss=self._close_dialog)
+
+        def save():
+            self._close_dialog()
+            if self.controller is None:
+                return
+            ep = self._epoch
+            local, allow = state["local"].strip(), state["allow"]
+
+            def work():
+                return self.controller.set_local_address(
+                    sv.get("uuid"), local, allow)
+
+            def done(result):
+                ok, status = result if result else (False, None)
+                if not ok:
+                    self._message(
+                        _("That address answered as a different server.")
+                        if status == LOCAL_WRONG_SERVER else
+                        _("The local address could not be saved."))
+                elif status == LOCAL_NOT_ANSWERING:
+                    self.set_status(_("Saved. It is not answering right "
+                                      "now, and will be used when it does."))
+                self.invalidate()
+
+            self.run_async(work, done, ep)
+
+        self._show_dialog(build)
+
     def _toggle_auto_server(self, uuid):
         """Include/exclude one server from automatic downloads.
 

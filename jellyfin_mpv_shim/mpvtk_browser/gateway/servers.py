@@ -80,6 +80,8 @@ class ServersMixin(GatewayCore):
                 "uuid": uuid,
                 "name": cred.get("Name") or cred.get("address") or "?",
                 "address": cred.get("address") or "",
+                "local_address": cred.get("local_address") or "",
+                "allow_insecure_local": bool(cred.get("allow_insecure_local")),
                 "username": cred.get("Username") or cred.get("username") or "",
                 "connected": client is not None,
                 "problem": problem,
@@ -239,6 +241,15 @@ class ServersMixin(GatewayCore):
                 should_cancel=should_cancel, address=address)
         except Exception:
             log.error("mpvtk quick connect reauth failed", exc_info=True)
+            return False, None
+
+    def set_local_address(self, uuid, local_address, allow_insecure=False):
+        """``(ok, status)`` from `ClientManager.set_local_address` (#873)."""
+        try:
+            return deps.clientManager.set_local_address(
+                uuid, local_address, allow_insecure)
+        except Exception:
+            log.error("set_local_address failed", exc_info=True)
             return False, None
 
     def remove_server(self, uuid):

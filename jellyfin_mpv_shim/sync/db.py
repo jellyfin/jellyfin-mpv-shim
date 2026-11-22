@@ -583,7 +583,8 @@ STATUS_ERROR = "error"
 
 
 class SyncDB:
-    def __init__(self, db_path, read_only=False, actor_for=None):
+    def __init__(self, db_path, read_only=False, actor_for=None,
+                 merged_logins=None):
         """``actor_for`` maps a saved-login uuid to ``(ServerId, UserId)``,
         or None when it cannot say -- ``UserManager.actor_for``.
 
@@ -596,6 +597,9 @@ class SyncDB:
         self.path = db_path
         self.read_only = read_only
         self._actor_for = actor_for
+        #: () -> {folded login uuid: the uuid it was folded into} (#873;
+        #: `UserManager.merged_logins`). None skips the remap.
+        self._merged_logins = merged_logins
         self._lock = threading.Lock()
         self._conn = None
         # Refusal accounting, keyed by (row server, acting server). Set here
@@ -720,6 +724,10 @@ class SyncDB:
             self._conn.execute(
                 "UPDATE downloads SET origin = ? WHERE origin IS NULL",
                 (ORIGIN_USER,))
+            # **Before anything resolves a person from `server_uuid`**: a
+            # folded uuid no longer names a login, so `_backfill_requested_by`
+            # and `_migrate_playstate_actors` would read its rows as nobody's.
+            self._remap_merged_logins()
             self._backfill_content_server_id()
             # **After the content key, and that order is required**: the
             # person comes from the login, but the server half falls back to
@@ -751,6 +759,29 @@ class SyncDB:
             # Not fatal: without these columns auto-download stays off (it
             # reads origin), but existing downloads and playback still work.
             log.error("Catalog migration failed", exc_info=True)
+
+    #: Tables carrying a login uuid in `server_uuid`. No unique key includes
+    #: the column, so a remap cannot collide.
+    _LOGIN_TABLES = ("downloads", "pending_playstate", "playlists")
+
+    def _remap_merged_logins(self):
+        """Rewrite rows written under a login since folded into another
+        (#873, `users.merge_twin_credentials`). Every open, WHERE-guarded:
+        a no-op once clean, and it catches a catalog restored from its .bak."""
+        if self._merged_logins is None:
+            return
+        try:
+            mapping = self._merged_logins() or {}
+        except Exception:
+            log.debug("could not read the merged logins", exc_info=True)
+            return
+        for old, new in mapping.items():
+            if not old or not new or old == new:
+                continue
+            for table in self._LOGIN_TABLES:
+                self._conn.execute(
+                    "UPDATE %s SET server_uuid = ? WHERE server_uuid = ?"
+                    % table, (new, old))
 
     #: Columns a 3.0.0 catalog does not carry. See `_migrate_drop_vestigial`.
     _DROPPED_COLUMNS = ("server_id", "userdata_json")

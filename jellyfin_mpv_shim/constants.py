@@ -76,6 +76,11 @@ CONNECT_SIGNED_OUT = "signed_out"
 #: while it was being connected to. CR10.
 CONNECT_BUSY = "busy"
 
+#: What `ClientManager.set_local_address` found at the address (#873).
+LOCAL_ANSWERED = "answered"
+LOCAL_NOT_ANSWERING = "not_answering"
+LOCAL_WRONG_SERVER = "wrong_server"
+
 #: Why a re-authentication was refused, for the sign-in form. Only reasons
 #: the user can act on differently: everything else is "it did not work",
 #: which the form already says.

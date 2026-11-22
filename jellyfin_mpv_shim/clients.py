@@ -7,7 +7,8 @@ from getpass import getpass
 from .constants import (CAPABILITIES, CLIENT_VERSION, USER_APP_NAME,
                         USER_AGENT, APP_NAME, CONNECT_BUSY,
                         CONNECT_SIGNED_OUT, CONNECT_UNREACHABLE,
-                        REAUTH_WRONG_SERVER)
+                        LOCAL_ANSWERED, LOCAL_NOT_ANSWERING,
+                        LOCAL_WRONG_SERVER, REAUTH_WRONG_SERVER)
 from .utils import answering_server, resolved_host_is_private
 from .i18n import _
 
@@ -46,10 +47,20 @@ def get_local_ips():
     return local_ips
 
 
+def _parse_url(url):
+    """``urlparse``, or None for what it raises on: a typed `http://[bad]`
+    reaches here from saved logins too, and none of the callers can do more
+    about it than treat it as having no host."""
+    try:
+        return urlparse(url or "")
+    except ValueError:
+        return None
+
+
 # Extract hostname/IP from a URL.
 def extract_host(url):
-    parsed = urlparse(url)
-    return parsed.hostname  # Handles port stripping automatically
+    parsed = _parse_url(url)
+    return parsed.hostname if parsed else None  # strips the port too
 
 
 # Check if string is valid IPv4 address
@@ -102,9 +113,110 @@ class QuickConnectError(Exception):
 from typing import Optional
 
 
+#: What an address literally is, least public first (`address_rank`).
+RANK_LAN, RANK_TAILSCALE, RANK_PUBLIC = 0, 1, 2
+
+#: Tailscale's ranges. The second is also private to `ipaddress`, so this is
+#: asked first. Other carriers and VPNs use the first one too.
+_TAILSCALE_NETS = (ipaddress.ip_network("100.64.0.0/10"),
+                   ipaddress.ip_network("fd7a:115c:a1e0::/48"))
+
+
+def address_rank(url):
+    """How public an address is, by its **literal** host.
+
+    A hostname is always public, whatever it resolves to: a public name that
+    loops back through the router (hairpin NAT) is exactly what must not
+    count as local (owner, #873). No lookup, so the answer is the same on
+    every network, which is what lets it sort a saved pair.
+    """
+    try:
+        ip = ipaddress.ip_address(extract_host(url))
+    except ValueError:
+        return RANK_PUBLIC
+    if any(ip.version == net.version and ip in net
+           for net in _TAILSCALE_NETS):
+        return RANK_TAILSCALE
+    return RANK_LAN if ip.is_private else RANK_PUBLIC
+
+
+def _scheme(url):
+    parsed = _parse_url(url)
+    return (parsed.scheme if parsed else "").lower()
+
+
+def local_route_allowed(cred):
+    """May ``cred``'s ``local_address`` be tried, before any probe?
+
+    The rule (#873, owner 2026-12-12): an http local route under an https
+    server needs the user's consent (``allow_insecure_local``) and a private
+    or Tailscale address. Any such address, wherever this machine is: it is
+    the probe that decides whether this server is the one answering there.
+    Anything else -- an https local route, or a server that is http anyway --
+    needs no consent.
+    """
+    local = (cred.get("local_address") or "").rstrip("/")
+    address = (cred.get("address") or "").rstrip("/")
+    if not local or local == address:
+        return False
+    if _scheme(address) == "https" and _scheme(local) != "https":
+        return (bool(cred.get("allow_insecure_local"))
+                and address_rank(local) < RANK_PUBLIC)
+    return True
+
+
+def routes_for(cred, probe, on_lan=None):
+    """The addresses to try for one saved login, in order.
+
+    Owner's rule (2026-11-22): **if the saved address is itself on this
+    network** -- ``on_lan(address)``, the same resolves-to-a-private-address
+    question the server icon asks -- it is used and nothing else is tried,
+    http or https; a reverse proxy on the LAN is not routed around. Otherwise
+    the local route goes first when it is allowed and answers as this server,
+    then the saved address. ``probe(url)`` returns the ServerId at ``url`` or
+    None; it is what stops the token going to whatever else sits at a LAN IP
+    on some other network that reuses the range."""
+    address = cred.get("address")
+    routes = []
+    if local_route_allowed(cred):
+        if address and on_lan is not None:
+            try:
+                if on_lan(address) is True:
+                    return [address]
+            except Exception:
+                pass
+        local = cred["local_address"].rstrip("/")
+        try:
+            answered = probe(local)
+        except Exception:
+            answered = None
+        if answered and answered == cred.get("Id"):
+            routes.append(local)
+    if address:
+        routes.append(address)
+    return routes
+
+
+def merge_addresses(address, local_address, new_address):
+    """Fold a newly signed-in ``new_address`` into a login that already has
+    ``address`` (and maybe ``local_address``). Returns the pair to keep.
+
+    The more public of the two (`address_rank`) is the address and the other
+    the home one, whichever came first. Two of the same kind: the newer
+    replaces the older. So a third kind replaces one of the pair; two
+    addresses per login is the model.
+    """
+    new, old = address_rank(new_address), address_rank(address)
+    if new < old:
+        return address, new_address
+    if new > old:
+        return new_address, address
+    return new_address, local_address
+
+
 # Keys written onto the server credential dicts at runtime to track live
 # connection state. They are only meaningful for the current session, so they
-# must be stripped before persisting to cred.json — a stale "connected: true"
+# must be stripped before persisting to users.json — a stale "connected: true"
 # from a previous run is misleading. Loading tolerates their presence.
 VOLATILE_CREDENTIAL_KEYS = frozenset({"connected", "cast_ready"})
 
@@ -451,7 +563,9 @@ class ClientManager(object):
                                                             user_id):
                     continue
                 token = cred.get("AccessToken")
-                address = cred.get("address")
+                routes = routes_for(cred, self._probe_server_id,
+                                    on_lan=resolved_host_is_private)
+                address = routes[0] if routes else None
                 if not (token and address):
                     continue
                 client = self.client_factory()
@@ -731,6 +845,10 @@ class ClientManager(object):
         """
         credentials = client.auth.credentials.get_credentials()
         server = credentials["Servers"][0]
+        # Network work before the switch lock: the server's own idea of its
+        # LAN address, kept only if it answers as this server (#873 -- a
+        # container reports the port inside it, which answers nothing here).
+        prefill = self._local_address_offer(client, server)
         if replacing_uuid:
             # Checked below, once the owner is known -- see
             # _replaces_the_same_server. It cannot be checked here: which
@@ -754,6 +872,42 @@ class ClientManager(object):
             # covers both.
             handed_off = (owner_id is not None
                           and owner_id != userManager.active_id)
+            pool = (userManager.credentials_of(owner_id) if handed_off
+                    else self.credentials)
+            prior = None
+            if replacing_uuid:
+                prior = next((c for c in pool
+                              if c.get("uuid") == replacing_uuid), None)
+            elif server.get("Id") and server.get("UserId"):
+                prior = next((c for c in pool
+                              if c.get("Id") == server["Id"]
+                              and c.get("UserId") == server["UserId"]), None)
+                if prior is not None:
+                    # #873: the same account at another address is the same
+                    # login. A second credential meant a second token on one
+                    # device id, and the server revokes the first when it
+                    # issues the second. So this replaces the login in place,
+                    # keeping its uuid, with the two addresses folded together.
+                    replacing_uuid = prior["uuid"]
+                    server["uuid"] = replacing_uuid
+                    server["address"], server["local_address"] = (
+                        merge_addresses(prior.get("address"),
+                                        prior.get("local_address"),
+                                        server.get("address")))
+            if prior is not None:
+                # Signed in over the local route: the saved address is still
+                # the remote one.
+                local = (prior.get("local_address") or "").rstrip("/")
+                if local and (server.get("address") or "").rstrip("/") == local:
+                    server["address"] = prior.get("address")
+                # A sign-in replaces the whole dict; the routes are the
+                # user's, not the server's, and must survive it.
+                for key in ("local_address", "allow_insecure_local"):
+                    if key in prior and key not in server:
+                        server[key] = prior[key]
+            if (prefill and not server.get("local_address")
+                    and prefill != (server.get("address") or "").rstrip("/")):
+                server["local_address"] = prefill
             if replacing_uuid and not self._replaces_the_same_server(
                     replacing_uuid, server,
                     userManager.credentials_of(owner_id) if handed_off
@@ -1292,7 +1446,14 @@ class ClientManager(object):
                              if c.get("uuid") == uuid), None)
         if existing is None:
             return False, None
-        address = self._normalize_server(address or existing.get("address"))
+        if self._is_saved_address(address, existing):
+            # The route a connect would take, so signing back in works at
+            # home where the remote name does not hairpin (#873). The form
+            # passes the saved address back, so "not typed" is "the same".
+            routes = routes_for(existing, self._probe_server_id,
+                                on_lan=resolved_host_is_private)
+            address = routes[0] if routes else existing.get("address")
+        address = self._normalize_server(address)
         owner_id = userManager.active_id
         client = self.client_factory()
         try:
@@ -1323,8 +1484,11 @@ class ClientManager(object):
                              if c.get("uuid") == uuid), None)
         if existing is None:
             return False, None
-        client, secret, code = self.quick_connect_initiate(
-            address or existing.get("address"))
+        if self._is_saved_address(address, existing):
+            routes = routes_for(existing, self._probe_server_id,
+                                on_lan=resolved_host_is_private)
+            address = routes[0] if routes else existing.get("address")
+        client, secret, code = self.quick_connect_initiate(address)
         # Before the code is shown, for a stronger reason than the password
         # case: approving a Quick Connect request is something the user goes
         # and does in that server's own web session, so a code we mean to
@@ -1428,15 +1592,20 @@ class ClientManager(object):
             generation = self._user_generation
 
         try:
-            client = self.client_factory()
-            state = client.authenticate({"Servers": [server]}, discover=False)
-            server["connected"] = state["State"] == CONNECTION_STATE["SignedIn"]
-            if not server["connected"]:
-                self._record_connect_failure(uuid, client, server)
+            client, failed, repaired, route = self._authenticate_routes(server)
+            server["connected"] = client is not None
+            if client is None:
+                self._record_connect_failure(uuid, failed, server)
                 # The verdict is read off the client first, then the client
                 # goes -- nothing registers it, so nothing else would. CR11.
-                self._abandon(client)
+                self._abandon(failed)
                 return False
+            if repaired:
+                # A merged login (users._merge_twin_credentials) carried spare
+                # tokens and one of them worked: keep it, drop the rest.
+                with self._switch_lock:
+                    if generation == self._user_generation:
+                        self.save_credentials()
 
             # Register the client immediately; the cast/remote-control session
             # check (and its half-connect retries) runs in the background so
@@ -1478,11 +1647,147 @@ class ClientManager(object):
             # Off this thread: the connect is finished and the client is
             # usable, and the only thing left is an unbounded name lookup
             # deciding an icon. See _start_lan_probe.
-            self._start_lan_probe(uuid, server.get("address"))
+            # The route that actually answered, which may be the local one.
+            self._start_lan_probe(uuid, route)
             return True
         finally:
             with self._client_lock:
                 self._connecting.discard(uuid)
+
+    def set_local_address(self, uuid, local_address, allow_insecure=False):
+        """Set (or, given nothing, clear) a login's local route and the
+        consent for an unencrypted one. Returns ``(ok, status)``.
+
+        Saved even when it does not answer right now -- it is typed at the
+        café as often as at home -- because nothing is sent to it until a
+        connect has probed it as this server (`routes_for`). One that answers
+        as a *different* server is refused: that is a wrong address, not an
+        absent one."""
+        with self._switch_lock:
+            existing = next((c for c in self.credentials
+                             if c.get("uuid") == uuid), None)
+        if existing is None:
+            return False, None
+        local = (local_address or "").strip()
+        status = None
+        if local:
+            local = self._normalize_server(local)
+            if not extract_host(local):
+                return False, None
+            answered = self._probe_server_id(local)
+            if answered and answered != existing.get("Id"):
+                return False, LOCAL_WRONG_SERVER
+            status = LOCAL_ANSWERED if answered else LOCAL_NOT_ANSWERING
+        with self._switch_lock:
+            cred = next((c for c in self.credentials
+                         if c.get("uuid") == uuid), None)
+            if cred is None:
+                return False, None
+            if local:
+                cred["local_address"] = local
+            else:
+                cred.pop("local_address", None)
+            cred["allow_insecure_local"] = bool(allow_insecure)
+            self.save_credentials()
+        # The route is chosen at connect, so take the new one now rather than
+        # at the next reconnect.
+        if self._disconnect_client(uuid=uuid):
+            self.connect_client(cred)
+        return True, status
+
+    @staticmethod
+    def _is_saved_address(address, existing):
+        if not address:
+            return True
+        saved = (existing.get("address") or "").rstrip("/")
+        return address.rstrip("/") == saved
+
+    def _local_address_offer(self, client, server):
+        """``LocalAddress`` from the server, when it answers as this server.
+        Best effort: any failure is no offer, never a failed sign-in."""
+        address = (server.get("address") or "").rstrip("/")
+        if address_rank(address) == RANK_LAN:
+            # Typed as a LAN or loopback address already: that IS the local
+            # route. Offering another one would silently route around
+            # whatever the user pointed at -- a proxy on this machine, or
+            # the e2e suite's relay, whose outages then never happened.
+            return None
+        try:
+            info = client.auth.API.get_public_info(address,
+                                                   client.auth.session)
+            local = ((info or {}).get("LocalAddress") or "").rstrip("/")
+            if not local or local == address:
+                return None
+            if self._probe_server_id(local) != server.get("Id"):
+                return None
+            return local
+        except Exception:
+            log.debug("No local address offer for %s", address, exc_info=True)
+            return None
+
+    def _probe_server_id(self, address):
+        """The ServerId ``address`` answers with, or None. Unauthenticated (a
+        fresh client holds no token) and short: it gates the local route on
+        every connect, so away from home it must cost seconds, not the
+        apiclient's default timeout."""
+        client = self.client_factory()
+        try:
+            response = client.auth.API.send_request(
+                address.rstrip("/"), "system/info/public", timeout=2,
+                session=client.auth.session)
+            if response.status_code != 200:
+                return None
+            return (response.json() or {}).get("Id")
+        except Exception:
+            return None
+        finally:
+            self._abandon(client)
+
+    def _authenticate_routes(self, server):
+        """Sign ``server`` in over its routes (`routes_for`), local first.
+
+        Returns ``(client, None, repaired, route)`` on success, else
+        ``(None, last_failed_client, False, None)``; the caller reads its
+        verdict off the failed client and then abandons it. ``repaired`` says
+        a merged login's spare tokens were settled (one of them may now be
+        the token); ``route`` is the address that answered.
+
+        **A copy of the credential per attempt.** On a 401 the apiclient
+        blanks ``AccessToken`` on the dict it was handed (http.py,
+        ``revoke_token``); handing it the saved credential would wipe the
+        token the next route needs.
+        """
+        # `on_lan` resolves the saved address's name, which `_start_lan_probe`
+        # keeps off this path because getaddrinfo cannot be bounded. Here it
+        # decides the route, and only a login with a local address asks it.
+        # It can cost a stalled resolver's whole wait: a numeric home address
+        # would connect without that name. The order is the owner's all the
+        # same (2026-11-22): an address that is itself on this network wins.
+        routes = routes_for(server, self._probe_server_id,
+                            on_lan=resolved_host_is_private)
+        tokens = [server.get("AccessToken")]
+        tokens += [t for t in (server.get("_alt_tokens") or ())
+                   if t and t not in tokens]
+        failed = None
+        for route in routes:
+            for token in tokens:
+                if failed is not None:
+                    self._abandon(failed)
+                client = self.client_factory()
+                attempt = dict(server, address=route, AccessToken=token)
+                state = client.authenticate({"Servers": [attempt]},
+                                            discover=False)
+                if state["State"] == CONNECTION_STATE["SignedIn"]:
+                    repaired = bool(server.get("_alt_tokens"))
+                    if repaired:
+                        server["AccessToken"] = token
+                        server.pop("_alt_tokens", None)
+                    return client, None, repaired, route
+                failed = client
+        if failed is None:
+            # No route at all (no address): a client to read a verdict off.
+            failed = self.client_factory()
+        return None, failed, False, None
 
     def _disconnect_client(self, uuid: Optional[str] = None, server=None,
                            expected_client=None):

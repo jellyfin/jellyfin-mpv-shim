@@ -462,6 +462,14 @@ def _actor_for(server_uuid):
         return None
 
 
+def _merged_logins():
+    """`UserManager.merged_logins`, loading the registry first for the same
+    reason `_actor_for` does: the catalog opens before anyone else loads it."""
+    from ..users import userManager
+    userManager.load()
+    return userManager.merged_logins()
+
+
 def _registry_unreadable():
     """Did `users.json` exist and fail to parse, with nothing to restore?
 
@@ -801,7 +809,8 @@ class SyncManager:
         an exception, or the backup beside the damaged file is never restored.
         """
         try:
-            return SyncDB(catalog_path, actor_for=_actor_resolver())
+            return SyncDB(catalog_path, actor_for=_actor_resolver(),
+                          merged_logins=_merged_logins)
         except sqlite3.Error:
             log.warning("The download catalog at %s could not be opened.",
                         catalog_path, exc_info=True)
@@ -829,7 +838,8 @@ class SyncManager:
         # tidying up.
         missing = not os.path.exists(catalog_path)
         if missing and not os.path.exists(backup_path):
-            self.db = SyncDB(catalog_path, actor_for=_actor_resolver())  # first run
+            self.db = SyncDB(catalog_path, actor_for=_actor_resolver(),
+                          merged_logins=_merged_logins)  # first run
             return CATALOG_ABSENT
         if missing:
             log.warning("The download catalog at %s is missing; restoring the "
@@ -3191,8 +3201,8 @@ class SyncManager:
             self._drop_credential_route(actor)
             return None
         # A server a saved-login fetch could not reach is skipped until its
-        # deadline, like any other unreachable server (_next_runnable). The
-        # route is built with no network check, so without this its row was
+        # deadline, like any other unreachable server (_next_runnable). A
+        # route is built even when nothing answers, so without this its row was
         # runnable again every pass and held the head of the queue.
         unreachable = self.__dict__.setdefault("_credential_unreachable", {})
         until = unreachable.get(actor[0])

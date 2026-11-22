@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: jellyfin-mpv-shim\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-12 18:57-0500\n"
+"POT-Creation-Date: 2026-11-22 12:49-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -971,6 +971,7 @@ msgstr ""
 #. verb.
 #: jellyfin_mpv_shim/mpvtk_browser/auth.py
 #: jellyfin_mpv_shim/mpvtk_browser/livetv_dialogs.py
+#: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "Save"
 msgstr ""
 
@@ -6878,6 +6879,11 @@ msgstr ""
 msgid "active"
 msgstr ""
 
+#. Settings > Servers: a button on each server row, and the title of the dialog it opens. The server's address on the home network, tried before its usual one.
+#: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
+msgid "Local Address"
+msgstr ""
+
 #. Question in the dialog that forgets a server. %s is the server's name.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 #, python-format
@@ -6887,6 +6893,12 @@ msgstr ""
 #. Title of the dialog that forgets a server.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "Remove Server"
+msgstr ""
+
+#. Settings > Servers: a caption under a server's address. %s is the local network address, e.g. http://192.168.1.10:8096.
+#: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
+#, python-format
+msgid "Local: %s"
 msgstr ""
 
 #. Checkbox beside a server in Settings, letting that server's new episodes
@@ -6937,6 +6949,43 @@ msgstr ""
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 #, python-format
 msgid "Couldn't connect to %s"
+msgstr ""
+
+#. Local Address dialog: explanation. %s is the server's usual (often internet) address.
+#: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
+#, python-format
+msgid ""
+"Tried before %s whenever it answers as this server, so playing at home does "
+"not go out to the internet and back. Leave it empty to always use the "
+"address above."
+msgstr ""
+
+#. Local Address dialog: checkbox label. Consent to use a plain http address on the home network when the server's usual address is https.
+#: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
+msgid "Allow an unencrypted connection on my local network"
+msgstr ""
+
+#. Local Address dialog: the note under the unencrypted-connection checkbox.
+#: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
+msgid ""
+"Only for an http address. It is used only while it is a numeric address on "
+"the network this computer is on, and your sign-in travels unencrypted on "
+"that network."
+msgstr ""
+
+#. Local Address dialog: error when the address typed belongs to another Jellyfin server.
+#: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
+msgid "That address answered as a different server."
+msgstr ""
+
+#. Local Address dialog: generic error after Save.
+#: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
+msgid "The local address could not be saved."
+msgstr ""
+
+#. Status line after saving a local address that did not respond (e.g. typed while away from home).
+#: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
+msgid "Saved. It is not answering right now, and will be used when it does."
 msgstr ""
 
 #. Status message when forgetting a server failed.

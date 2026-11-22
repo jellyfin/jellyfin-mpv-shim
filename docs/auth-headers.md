@@ -118,3 +118,47 @@ silently — the download completes and the artwork is simply absent.
 
 `tests/test_sync_auth_headers.py` enumerates the call sites so a new one
 cannot repeat it. Add a request to that module and add it to that test.
+
+## 5. Which address the token goes to (#873)
+
+A saved login is **one per account** — `(profile, ServerId, UserId)`. It holds one token, its `address`,
+and optionally a `local_address`. Two logins for one account used to mean two tokens on one device id,
+and the server revokes a device's previous token when it issues a new one. So one of the pair was
+always dead.
+
+`clients.routes_for` decides where a connect sends the token, and re-auth and `credential_client` ask
+it the same question. **If the saved address is itself on this network** (its name resolves to a
+private address, `utils.resolved_host_is_private`, the server icon's question), it is used and nothing
+else is tried. That holds for http and https alike, so a reverse proxy on the LAN is never routed
+around (owner, 2026-11-22). Otherwise it tries the local route first, then the address. The local
+route is tried only if:
+
+- **it answers `/System/Info/Public` with this server's `Id`**. This check is unauthenticated: the
+  probe client holds no token. It is what keeps the token away from some other device sitting at that
+  LAN IP on a network that reuses the range (owner ruling, 2026-11-22);
+- **if the address is https and the local route is http**, two more conditions hold:
+  - the user has consented (`allow_insecure_local`);
+  - the local host is a private or Tailscale address *literal*. Any such address, on whatever network
+    this machine is (owner, 2026-12-12): whether the server is there is the probe's question. A
+    hostname never qualifies, whatever it resolves to, so a public name that hairpins back through
+    the router is not "local".
+
+  So with consent, a device on another network that reuses the range and poses as this server gets the
+  token over http. That is what the consent is for, and what its text says.
+
+`clients.address_rank` sorts addresses by how public the literal is: LAN, then Tailscale, then public
+(every hostname, `*.ts.net` included). Of a login's two addresses the more public is `address` and
+the other `local_address`, whichever was signed in to first. A new address of the same kind replaces
+the old one, so a third kind replaces one of the pair.
+
+Each attempt gets its own copy of the credential, because on a 401 the apiclient blanks the token on
+the dict it was handed.
+
+A redirect cannot carry the token off a route: `requests` strips `Authorization` on a cross-host
+redirect, and the apiclient follows redirects itself only on the unauthenticated connect probe.
+
+Profiles saved with two logins for one account are merged on load (`users.merge_twin_credentials`).
+The folded uuid → kept uuid map stays in `users.json`. The catalog and `shader_profiles.json` apply it
+on every open, so a catalog restored from its `.bak` is remapped too.
+
+`tests/test_server_addresses.py` pins all of this.
