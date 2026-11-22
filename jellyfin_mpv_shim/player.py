@@ -14,6 +14,7 @@
 #     wildly different cost.
 # ---------------------------------------------------------------------------
 
+import contextlib
 import functools
 import logging
 import os
@@ -959,6 +960,12 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         #: alone. Same rule as `_render_written` above, at a property that
         #: has no preset behind it. Re-read per mpv -- see _init_mpv.
         self._aspect_pristine = _UNSET
+        #: The gear menu's Zoom/Stretch to fill (#853): "zoom", "stretch" or
+        #: None, with the aspect force's lifetime. Zoom owns `panscan` the
+        #: way that force owns `video-aspect-override`; stretch IS an aspect
+        #: force, at the window's ratio.
+        self._fill = None
+        self._panscan_pristine = _UNSET
         #: Bumped when the session the playback HUD belonged to ends.
         #: `run_action` stamps every DEFERRED ui action with the value it
         #: saw and the drain drops one whose stamp has moved. A gear-menu
@@ -1383,6 +1390,7 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         # again, and the previous handle's value is not this one's. The
         # OVERRIDE deliberately survives -- _play_media re-asserts it.
         self._aspect_pristine = _UNSET
+        self._panscan_pristine = _UNSET
         self._snapshot_render_pristine()
 
         try:
@@ -1807,6 +1815,10 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         # ways to get half of it.
         self._observe("window-maximized", self._on_border_change)
         self._observe("fullscreen", self._on_border_change)
+        # A stretch to fill follows the window, and the file's rotation, which
+        # mpv knows only once the file is open.
+        self._observe("osd-dimensions", self._on_stretch_moved)
+        self._observe("video-params/rotate", self._on_stretch_moved)
         self._observe("eof-reached", self._on_eof_reached)
         self._observe("playback-abort", self._on_playback_abort)
         self._observe("seeking", self._on_seeking)
@@ -2157,6 +2169,10 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
             self.syncplay.on_buffer()
         else:
             self.syncplay.on_buffer_done()
+
+    def _on_stretch_moved(self, _name, _value):
+        if self._fill == "stretch":
+            self.put_task(self._fit_stretch)
 
     def _on_volume_change(self, _name, _value):
         """Volume or mute moved -- tell the UI now rather than on the tick.
@@ -3361,12 +3377,19 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         # `video-aspect-override` in the user's own mpv.conf, at every item,
         # for a feature they had not touched -- there is no aspect setting,
         # so this client has no default to assert.
-        if self._aspect_override is not None:
-            try:
-                self._write_aspect(self._aspect_override)
-            except Exception:
-                log.debug("could not apply the aspect override",
-                          exc_info=True)
+        # A fill is for the moving picture (#853): a photo taking over ends
+        # it, like the library does. Before the aspect below, which would
+        # otherwise re-assert a stretch onto the photo.
+        if self._fill is not None and getattr(video, "is_photo", False):
+            self.clear_aspect_override()
+        try:
+            with self._picture_lock:
+                if self._fill == "zoom":
+                    self._write_panscan(1.0)
+                if self._aspect_override is not None:
+                    self._write_aspect(self._aspect_override)
+        except Exception:
+            log.debug("could not apply the picture's force", exc_info=True)
         self._apply_render_presets()
         # How long mpv holds a still. BEFORE play(), not after the load
         # succeeds: this is what mpv reports as the file's `duration`, so
@@ -4028,6 +4051,15 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
     #: default; `__init__` still sets the instance attribute.
     _hud_generation = 0
     _aspect_pristine = _UNSET
+    _panscan_pristine = _UNSET
+    _fill = None
+    #: Held for one write of `video-aspect-override` or `panscan` together
+    #: with what is remembered about it: the force, and what mpv came in
+    #: with. A lock of its own because the way to the library clears both and
+    #: must not wait for ``_lock`` (`clear_aspect_override`). Taken after
+    #: ``_lock``, never before it, and nothing else is done under it: no
+    #: `_handle_mpv_disconnect`, which takes ``_lock`` (`_picture`).
+    _picture_lock = threading.RLock()
     #: A playback was announced (play_cmd) and its end (stop_cmd) has not
     #: run yet. See playback_started.
     _stop_owed = False
@@ -4037,13 +4069,24 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
     #: made `aspect_forced` answer yes to the row that turns forcing off.
     _ASPECT_AUTO = ("-1", "-1.0", -1, -1.0)
 
+    @contextlib.contextmanager
+    def _picture(self):
+        """`_picture_lock`, with an mpv that went away dealt with outside
+        it."""
+        try:
+            with self._picture_lock:
+                yield
+        except _mpv_errors:
+            self._handle_mpv_disconnect()
+
     def _write_aspect(self, value):
         """Write the property, remembering what it held the first time.
 
         Nothing else in this client writes `video-aspect-override` and no
         setting maps to it, so whatever is there before our first write is
         the user's -- and handing THAT back is what clearing means. Callers
-        hold ``_lock``.
+        hold ``_picture_lock``, and have looked under it whether the force
+        is still wanted: the way to the library may have just ended it.
         """
         if self._aspect_pristine is _UNSET:
             try:
@@ -4070,11 +4113,10 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         if value is None or value in self._ASPECT_AUTO:
             self.clear_aspect_override()
             return
-        self._aspect_override = value
-        try:
+        with self._picture():
+            self._drop_fill()       # a ratio row replaces a fill
+            self._aspect_override = value
             self._write_aspect(value)
-        except _mpv_errors:
-            self._handle_mpv_disconnect()
 
     def clear_aspect_override(self):
         """Drop the aspect force. Called on the way back to the library and
@@ -4096,18 +4138,96 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         inline on the browser's loop thread, and the lock is held for the
         whole of a playback start -- taking it here would freeze the window
         for that stretch, which is the freeze ``run_action`` exists to
-        avoid. The ordering this used to lose is settled by
-        ``end_hud_session`` instead, one door up.
+        avoid. ``_picture_lock`` is only ever held for a write or two. What a
+        playback start still has queued is settled by ``end_hud_session``,
+        one door up.
         """
-        self._aspect_override = None
-        if self._aspect_pristine is _UNSET:
+        with self._picture():
+            self._drop_fill()
+            self._aspect_override = None
+            self._hand_back("video_aspect_override", "_aspect_pristine")
+
+    def _hand_back(self, prop, kept):
+        """Give mpv back what it came in with, if we ever wrote ``prop``.
+        Under ``_picture_lock``."""
+        if getattr(self, kept) is _UNSET:
             return
         try:
-            self._player.video_aspect_override = self._aspect_pristine
+            setattr(self._player, prop, getattr(self, kept))
+            # Handed back, so what is there from now on is the user's again:
+            # kept, every later way to the library wrote this one over it.
+            setattr(self, kept, _UNSET)
+        except _mpv_errors:
+            raise
+        except Exception:
+            log.debug("could not hand back %s", prop, exc_info=True)
+
+    def _write_panscan(self, value):
+        """`_write_aspect` for `panscan`: what mpv held before our first
+        write is the user's, and clearing hands that back."""
+        if self._panscan_pristine is _UNSET:
+            try:
+                self._panscan_pristine = self._player.panscan
+            except Exception:
+                log.debug("could not read the panscan mpv came in with",
+                          exc_info=True)
+                self._panscan_pristine = 0.0
+        self._player.panscan = value
+
+    def _drop_fill(self):
+        """End a zoom or stretch to fill; the aspect half of a stretch is
+        the caller's (it is an aspect force, cleared with that). Under
+        ``_picture_lock``."""
+        self._fill = None
+        self._hand_back("panscan", "_panscan_pristine")
+
+    @synchronous("_lock")
+    def set_fill(self, kind):
+        """The gear menu's fill rows (#853): "zoom" crops the picture to the
+        window (`panscan`), "stretch" forces the window's aspect onto it,
+        None ends either. One at a time, and a ratio row replaces them.
+
+        **Stretch is not `keepaspect=no`**: that is the window's property
+        (STARTHERE, "Two ambushes"). The ratio is the window's and follows
+        it, and the file's rotation, through `_fit_stretch`."""
+        self.clear_aspect_override()
+        if kind is None:
+            return
+        if kind not in ("zoom", "stretch"):
+            raise ValueError(kind)
+        with self._picture():
+            self._fill = kind
+            if kind == "zoom":
+                self._write_panscan(1.0)
+        self._fit_stretch()
+
+    @synchronous("_lock")
+    def _fit_stretch(self):
+        """Give the picture the window's ratio, if that is not what it has.
+        mpv applies the override before the file's rotation, so a video lying
+        on its side takes the inverse."""
+        if self._fill != "stretch":
+            return
+        try:
+            dims = self._player.osd_dimensions or {}
+            width, height = dims.get("w"), dims.get("h")
+            if not width or not height:
+                log.debug("no window size to stretch to: %r", dims)
+                return
+            if (self._mpv_property("video-params/rotate") or 0) % 180 == 90:
+                width, height = height, width
+            ratio = width / height
         except _mpv_errors:
             self._handle_mpv_disconnect()
-        except Exception:
-            log.debug("could not clear the aspect override", exc_info=True)
+            return
+        with self._picture():
+            if self._fill == "stretch" and ratio != self._aspect_override:
+                self._aspect_override = ratio
+                self._write_aspect(ratio)
+
+    def fill(self):
+        """Which fill is in effect, for the gear rows' checks."""
+        return self._fill
 
     def aspect_forced(self):
         """Whether a session force is in effect, for the gear row's way back

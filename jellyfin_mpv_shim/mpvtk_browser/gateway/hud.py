@@ -105,6 +105,14 @@ class HudMixin(GatewayCore):
         property parses ratio strings on both backends."""
         self._act(lambda pm: pm.set_aspect(value))
 
+    def get_fill(self):
+        """"zoom", "stretch" or None (#853)."""
+        from ...player import playerManager
+        return playerManager.fill()
+
+    def set_fill(self, kind):
+        self._act(lambda pm: pm.set_fill(kind))
+
     def toggle_stats(self):
         """Toggle mpv's stats overlay (the gear menu's Playback Data).
         Goes through the player's tracked toggle so the overlay is cleared

@@ -917,6 +917,37 @@ class TestPlaybackHudMenusAndFavorite(unittest.TestCase):
                         "Video Quality is unreachable at this width: %r"
                         % (labels,))
 
+    def test_the_aspect_menu_offers_both_fills_as_one_choice(self):
+        """#853. The fill rows and the ratio rows are one choice, so only
+        one carries the tick: with a zoom in effect, Auto is not ticked
+        even though no aspect is forced."""
+        b, ctl = self._browser()
+        ctl.get_fill = lambda: "zoom"
+        b.hud.menu = "aspect"
+        nodes, handlers = build_scene(b, (1280, 720))
+        menu = next(n for n in nodes if n.get("id") == "hud-menu")
+        items = menu["items"]
+        zoom = items.index("Zoom to fill (crop)")
+        stretch = items.index("Stretch to fill")
+        self.assertTrue(menu["icons"][zoom])
+        self.assertFalse(menu["icons"][items.index("Auto")])
+        self.assertFalse(menu["icons"][stretch])
+        handlers["hud-menu"]["select"](stretch, items[stretch])
+        self.assertIn(("set_fill", ("stretch",)), ctl.transport)
+
+    def test_every_way_mpv_says_no_forced_ratio_ticks_auto(self):
+        """-1 is mpv's default and -2 its "no container ratio either"; a
+        `video-aspect-override` in the user's mpv.conf can hold both."""
+        for held, auto in ((-1.0, True), (-2.0, True), (4 / 3, False)):
+            with self.subTest(held):
+                b, ctl = self._browser()
+                ctl.get_aspect = lambda held=held: held
+                b.hud.menu = "aspect"
+                nodes, _h = build_scene(b, (1280, 720))
+                menu = next(n for n in nodes if n.get("id") == "hud-menu")
+                self.assertEqual(
+                    auto, bool(menu["icons"][menu["items"].index("Auto")]))
+
     def test_settings_menu_back_and_dismiss(self):
         b, _ctl = self._browser()
         b.hud.menu = "aspect"

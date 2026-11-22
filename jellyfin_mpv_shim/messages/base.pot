@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: jellyfin-mpv-shim\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-12 18:29-0500\n"
+"POT-Creation-Date: 2026-11-21 19:59-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -4552,6 +4552,20 @@ msgstr ""
 #. MPV is doing with it.
 #: jellyfin_mpv_shim/mpvtk_browser/hud.py
 msgid "Playback Info"
+msgstr ""
+
+#. Playback controls, gear menu, Aspect Ratio submenu: a row that scales the
+#. video up until it fills the whole window, cutting off whatever overflows
+#. the edges (no black bars). Shown with a tick when chosen.
+#: jellyfin_mpv_shim/mpvtk_browser/hud.py
+msgid "Zoom to fill (crop)"
+msgstr ""
+
+#. Playback controls, gear menu, Aspect Ratio submenu: a row that stretches the
+#. video to the window's exact shape, distorting it rather than cropping it
+#. (no black bars). Shown with a tick when chosen.
+#: jellyfin_mpv_shim/mpvtk_browser/hud.py
+msgid "Stretch to fill"
 msgstr ""
 
 #. Means "nothing chosen, and the feature is off". The first entry of the

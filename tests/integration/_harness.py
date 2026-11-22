@@ -436,7 +436,11 @@ class FakeMPV:
         self.window_minimized = False
         self.osd_width = 1280
         self.osd_height = 720
+        # The same size as mpv reports it whole (a stretch to fill reads it).
+        self.osd_dimensions = {"w": 1280, "h": 720}
         self.video_aspect_override = -1.0
+        # mpv starts it at 0; a zoom to fill hands back what it read.
+        self.panscan = 0.0
 
         # ...and the ones it only WRITES. Modelled for their *starting*
         # value rather than to stop an AttributeError: an assignment

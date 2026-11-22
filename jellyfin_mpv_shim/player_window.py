@@ -115,6 +115,10 @@ class WindowMixin:
 
         def stop(self, leave_group: bool = ...) -> None: ...
 
+        # A page is one of the doors out of a picture force (#853), like
+        # the library and minimize; the force is the player's.
+        def clear_aspect_override(self) -> None: ...
+
         def idle_quit(self, reason: str = ...) -> None: ...
 
         def _handle_mpv_disconnect(self) -> None: ...
@@ -542,6 +546,8 @@ class WindowMixin:
             if not self._current_is_audio():
                 return False
             self.stop()
+        # A zoom, stretch or ratio forced for the film is not the page's.
+        self.clear_aspect_override()
         from .player import _mpv_errors     # per call: see the module docs
         try:
             # **keepaspect, first.** set_browse_window turns it OFF so the
