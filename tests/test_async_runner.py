@@ -180,6 +180,45 @@ class TestARaisingCallbackIsContained(unittest.TestCase):
         self.assertEqual(marks, ["always"])
 
 
+class TestAPremiseThatMovedDropsBothOutcomes(unittest.TestCase):
+    """`premise` is for what a request assumed besides the navigation (a
+    page size, a filter): when it no longer holds neither the result nor
+    the failure applies, and `always` still releases the request."""
+
+    def _run(self, work, holds):
+        from jellyfin_mpv_shim.mpvtk_browser.async_runner import AsyncRunner
+
+        run = AsyncRunner()
+        seen = []
+        run.run(work, lambda r: seen.append("done"), run.epoch,
+                on_error=lambda e: seen.append("error"),
+                always=lambda: seen.append("always"),
+                premise=lambda: holds)
+        # The pool's own: the runner's cancels what no worker has picked up.
+        run.pool.shutdown(wait=True)
+        return seen
+
+    def test_a_result_or_a_failure_under_a_moved_premise_is_dropped(self):
+        self.assertEqual(["always"], self._run(lambda: 1, holds=False))
+        self.assertEqual(["always"], self._run(_boom, holds=False))
+
+    def test_a_premise_that_holds_changes_nothing(self):
+        self.assertEqual(["done", "always"], self._run(lambda: 1, holds=True))
+        self.assertEqual(["error", "always"], self._run(_boom, holds=True))
+
+    def test_claim_releases_only_its_own_mark(self):
+        from jellyfin_mpv_shim.mpvtk_browser.async_runner import claim
+
+        route = {}
+        old_holds, old_release = claim(route, "_marks", 0)
+        route.pop("_marks")                     # the result set was replaced
+        new_holds, _new_release = claim(route, "_marks", 0)
+        self.assertFalse(old_holds())
+        self.assertTrue(new_holds())
+        old_release()
+        self.assertIn(0, route["_marks"], "the old request released the new")
+
+
 class TestTheEpochIsMonotonic(unittest.TestCase):
     def test_bump_returns_the_new_value_and_advances(self):
         b = _browser()

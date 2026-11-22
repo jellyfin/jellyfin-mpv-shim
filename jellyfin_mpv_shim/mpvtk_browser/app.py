@@ -917,10 +917,7 @@ class MpvtkBrowser(DialogsMixin, LiveTvDialogsMixin, AuthMixin, SettingsMixin,
         was the one that did not, which is the same one-step-of-two the test
         for it made: it asserted `_items` and nothing else.
         """
-        route.pop("_data", None)
-        route.pop("_items", None)
-        route.pop("_loading", None)
-        self._pages.reset(route)
+        self._pages.replace(route, "_data", "_items", "_loading")
         self._load_route(route)
 
     def go_forward(self):
@@ -984,10 +981,7 @@ class MpvtkBrowser(DialogsMixin, LiveTvDialogsMixin, AuthMixin, SettingsMixin,
         self._nav.prune(
             lambda r: playlist_id not in (r.get("item_id"), r.get("parent_id")))
         route = self.route
-        route.pop("_data", None)
-        route.pop("_items", None)
-        route.pop("_loading", None)
-        self._pages.reset(route)
+        self._pages.replace(route, "_data", "_items", "_loading")
         self._bump_epoch()
         self._load_route(route)
         self.invalidate()
@@ -1672,14 +1666,11 @@ class MpvtkBrowser(DialogsMixin, LiveTvDialogsMixin, AuthMixin, SettingsMixin,
 
     def _retry_route(self, route):
         route.pop("_error", None)
-        route.pop("_data", None)
-        route.pop("_items", None)
-        route.pop("_loading", None)
         # The page cache goes with the items. `ensure` only rebuilds when the
         # page SIZE changes, so pages left from before the failure would be
         # served straight back -- and `_npages` left set draws the bottom bar
         # over the spinner of a route that is loading again from nothing.
-        self._pages.reset(route)
+        self._pages.replace(route, "_data", "_items", "_loading")
         self._bump_epoch()
         self._load_route(route)
         self.invalidate()
