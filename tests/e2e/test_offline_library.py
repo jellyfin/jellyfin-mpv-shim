@@ -241,8 +241,15 @@ class AKillMidFilmKeepsTheResumeTest(unittest.TestCase):
                         % self.recorded())
         at = self.recorded()
         self.app.kill()
-        self.assertGreaterEqual(self.recorded(), 60,
-                                "the record did not survive the kill")
+        # Polled, not read once: on Windows the killed process's handles are
+        # released after kill() returns, and a read that hits the lock comes
+        # back empty (_flows.Catalog maps OperationalError to no rows) -- it
+        # read 0.0 with the row on disk at 115 s (plan1121 manifest run). A
+        # durable row can only "reappear" if the earlier read failed.
+        self.assertTrue(_e2e.wait_for(lambda: self.recorded() >= 60,
+                                      timeout=10),
+                        "the record did not survive the kill (have %.0f s)"
+                        % self.recorded())
         self.app = _app.App(backend=_backend(),
                             config_dir=self.app.config_dir)
         self.app.start()
