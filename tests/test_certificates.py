@@ -546,6 +546,23 @@ class ServersSessionTest(SessionTest):
         self.assertIs(verify, True)
         self.assertIsNone(cert)
 
+    def test_thumbnail_store_follows_the_servers(self):
+        from jellyfin_mpv_shim.mpvtk_browser.thumbnails import ThumbnailStore
+        store = ThumbnailStore(_tmpdirs.tmpdir("jms-thumbs-"), workers=1)
+        self.addCleanup(store.shutdown)
+        first = store._session
+        store.set_auth({("https", "jf.example.com", 8920): "h"})
+        self.assertIsNot(store._session, first)
+        self.assertEqual(self._sent(store._session, SERVER + "/i")[2],
+                         self.material.client_cert)
+        # Same servers again (a token refresh): the session is kept.
+        kept = store._session
+        store.set_auth({("https", "jf.example.com", 8920): "h2"})
+        self.assertIs(store._session, kept)
+        # Signed out: the certificate is no longer sent there.
+        store.set_auth({})
+        self.assertIsNone(self._sent(store._session, SERVER + "/i")[2])
+
 
 class LiveLookupTest(SessionTest):
     """Sessions built before a change pick it up on the next request."""

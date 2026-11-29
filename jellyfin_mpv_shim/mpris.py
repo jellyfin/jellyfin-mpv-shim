@@ -557,9 +557,10 @@ def fetch_art(client, item_id, tag, directory=None, get=None):
     if same_origin(url, server):
         headers["Authorization"] = client.http._get_authenication_header()
     if get is None:
-        import requests
+        from . import certificates
 
-        get = requests.get
+        # The server's CA and client certificate for its own origin only.
+        get = certificates.get
     resp = get(url, headers=headers, timeout=15)
     resp.raise_for_status()
     os.makedirs(directory, exist_ok=True)

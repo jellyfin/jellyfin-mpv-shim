@@ -31,11 +31,17 @@ if __name__ == "__main__":
 import ast
 import inspect
 import os
+import sys
 import unittest
 from unittest import mock
 
-from jellyfin_mpv_shim.sync import manager as sync_manager
-from jellyfin_mpv_shim.sync.manager import SyncManager, _same_origin
+# A download now asks certificates.py for the server's TLS files, which
+# reads the config dir, which parses the command line.
+sys.argv = [sys.argv[0]]
+
+from jellyfin_mpv_shim.sync import manager as sync_manager  # noqa: E402
+from jellyfin_mpv_shim.sync.manager import (  # noqa: E402
+    SyncManager, _same_origin)
 
 SERVER = "https://srv.example:8920"
 TOKEN_HEADER = 'MediaBrowser Client="Shim", DeviceId="d", Token="REALTOKEN"'
@@ -175,11 +181,12 @@ class TestEveryCallSiteIsCovered(unittest.TestCase):
             if not isinstance(node, ast.Call):
                 continue
             fn = node.func
-            # requests.get / requests.post / ...
+            # requests.get / requests.post / ..., and certificates.get,
+            # which the downloads go through for the server's TLS material.
             if (isinstance(fn, ast.Attribute)
                     and isinstance(fn.value, ast.Name)
-                    and fn.value.id == "requests"):
-                out.append((node.lineno, "requests." + fn.attr, node))
+                    and fn.value.id in ("requests", "certificates")):
+                out.append((node.lineno, fn.value.id + "." + fn.attr, node))
         return out
 
     def test_there_are_call_sites_to_check(self):
