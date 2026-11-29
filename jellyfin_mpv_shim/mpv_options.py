@@ -649,12 +649,10 @@ def build_mpv_options(osc_style, scripts, ext_mpv, browser_wants_window):
         mpv_options["config"] = True
         mpv_options["config_dir"] = conffile.confdir(APP_NAME)
 
-    if settings.tls_client_cert and settings.tls_client_key:
-        mpv_options["tls_cert_file"] = settings.tls_client_cert
-        mpv_options["tls_key_file"] = settings.tls_client_key
-
-        if settings.tls_server_ca:
-            mpv_options["tls_ca_file"] = settings.tls_server_ca
+    # No tls_* options here. They used to be set from the global settings,
+    # which handed the client certificate to every host mpv opened (a
+    # trailer, a direct link to another server). The player now sets them
+    # per load, for the server's own URLs only: PlayerManager._apply_mpv_tls.
 
     # Audio-only files (music) are controlled from the browser's now-playing
     # bar, not an mpv window: don't decode embedded cover art into a video
