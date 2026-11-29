@@ -224,6 +224,16 @@ def _origin(url):
             parts.port or _DEFAULT_PORTS.get(parts.scheme))
 
 
+def url_origin(url):
+    """``(scheme, host, port)`` of ``url``, or None when it has no host or
+    a malformed port. The public form of `_origin`, for callers that must
+    fail closed."""
+    try:
+        return _origin(url)
+    except Exception:
+        return None
+
+
 def same_origin(url, server):
     """Whether ``url`` is on the same host as ``server``.
 
