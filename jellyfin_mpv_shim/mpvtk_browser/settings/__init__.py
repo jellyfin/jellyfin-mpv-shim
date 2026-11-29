@@ -36,6 +36,7 @@ from .. import theme
 from ..components import chrome, controls
 
 from .base import SettingsBase
+from .certificates import CertificatesDialogMixin
 from .downloads import DownloadsTabMixin
 from .general import GeneralTabMixin
 from .home import HomeTabMixin
@@ -47,6 +48,7 @@ class SettingsMixin(
     GeneralTabMixin,
     HomeTabMixin,
     ServersTabMixin,
+    CertificatesDialogMixin,
     DownloadsTabMixin,
     LogsTabMixin,
     SettingsBase,
