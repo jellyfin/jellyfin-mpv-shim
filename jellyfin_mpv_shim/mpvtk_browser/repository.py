@@ -21,7 +21,7 @@ from typing import Any, Optional
 
 from jellyfin_apiclient_python import JellyfinClient
 
-from .. import items_api
+from .. import certificates, items_api
 from ..books import AUDIOBOOK_TYPE, BOOK_TYPE
 from ..constants import (offline_playlist_id, split_offline_playlist_id,
                          USER_APP_NAME, CLIENT_VERSION, USER_AGENT,
@@ -388,6 +388,10 @@ class ServerConn:
         client.config.app(USER_APP_NAME, CLIENT_VERSION, player_name, device_id)
         client.config.data["http.user_agent"] = USER_AGENT
         client.config.auth(self.address, self.user_id, self.token, verify_ssl)
+        # This server's CA and client certificate, for its origin only.
+        # Without it a server that asks for a client certificate signs in
+        # and then refuses every browse request.
+        certificates.apply_to_client(client, self.address)
         # We already hold a valid token, so skip authenticate() and just bring up
         # the HTTP session. Browse-only: no websocket, no capability registration.
         client.logged_in = True
