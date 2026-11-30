@@ -7,7 +7,7 @@ msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-10-24 02:13-0400\n"
-"PO-Revision-Date: 2026-11-24 23:36+0000\n"
+"PO-Revision-Date: 2026-11-30 20:05+0000\n"
 "Last-Translator: ErikNLM <erik2980@pm.me>\n"
 "Language-Team: Danish <https://translate.jellyfin.org/projects/jellyfin/"
 "jellyfin-mpv-shim/da/>\n"
@@ -185,7 +185,7 @@ msgstr "Kunne ikke starte Lyn-forbind."
 #. Playback > Skip Intro / Credits).
 #: jellyfin_mpv_shim/media.py
 msgid "Skip Credits"
-msgstr "Spring rulleteksten over"
+msgstr "Spring akkrediteringer over"
 
 #. Confirmation drawn over the video after the closing credits were jumped
 #. past. Past tense.
@@ -526,7 +526,7 @@ msgstr "Japansk lyd med engelske undertekster"
 #. order their tracks the same way.
 #: jellyfin_mpv_shim/menu.py
 msgid "Manual by Track Index (Less Reliable)"
-msgstr "Manuel søgning via sporindeks (mindre pålidelig)"
+msgstr "Manuelt via sporindeks (mindre pålideligt)"
 
 # seeded from jellyfin-web: Never
 #. Choice shared by the "Tell Me About Updates", "Window Buttons in the Top
@@ -758,7 +758,7 @@ msgstr "Aktivér forhåndsvisning af miniaturer"
 #: jellyfin_mpv_shim/menu.py jellyfin_mpv_shim/mpvtk_browser/config.py
 #: jellyfin_mpv_shim/mpvtk_browser/hud.py
 msgid "Night Mode (Auto Volume Adj)"
-msgstr "Nat tilstand (Automatisk lydstyrke justering)"
+msgstr "Nattilstand (Automatisk lydstyrkejustering)"
 
 #. Title of the screen shown when the application is locked behind a
 #. passcode.
@@ -823,7 +823,7 @@ msgstr "Sidste side"
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
 #: jellyfin_mpv_shim/mpvtk_browser/tiles.py
 msgid "The change could not be applied."
-msgstr "Ændringen kunne ikke blive påført."
+msgstr "Ændringen kunne ikke påføres."
 
 # seeded from jellyfin-web: LiveTV
 #. Name of the broadcast television area of Jellyfin, used as a library
@@ -840,7 +840,7 @@ msgstr "Direkte TV"
 #: jellyfin_mpv_shim/mpvtk_browser/app.py
 #, python-format
 msgid "Selected: %s"
-msgstr "Valg: %s"
+msgstr "Valgt: %s"
 
 #. Shown in a dialog or page while its content is being fetched from the
 #. server.
@@ -891,8 +891,8 @@ msgid ""
 "Could not restart automatically — quit and start the app again to apply your "
 "changes."
 msgstr ""
-"Genstart kunne gøres automatisk - luk og start applikationen for at anvende "
-"dine ændringer."
+"Automatisk genstart kunne ikke gennemføres - luk og genstart applikationen "
+"for at anvende dine ændringer."
 
 #. Status message when a retry after a connection failure also failed.
 #: jellyfin_mpv_shim/mpvtk_browser/app.py
@@ -968,7 +968,7 @@ msgstr "Bekræft"
 #. time the application opens.
 #: jellyfin_mpv_shim/mpvtk_browser/auth.py
 msgid "Require this PIN at startup"
-msgstr "Kræv denne PIN på opstart"
+msgstr "Kræv denne PIN ved opstart"
 
 #. Button in the Set PIN dialog that takes the passcode off this user. An
 #. imperative verb.
@@ -993,7 +993,7 @@ msgstr "Nuværende PIN er forkert."
 #. Error in the Set PIN dialog when the new-passcode field was left empty.
 #: jellyfin_mpv_shim/mpvtk_browser/auth.py
 msgid "Enter a new PIN."
-msgstr "Indtast en ny PIN."
+msgstr "Angiv en ny PIN-kode."
 
 #. Error in the Set PIN dialog when the passcode and its confirmation
 #. differ.
@@ -1037,7 +1037,7 @@ msgid ""
 "Your saved login for %s is no longer accepted. Signing in again keeps its "
 "downloads and settings."
 msgstr ""
-"Dit gemte login for %s er ikke længere accepteret. Indlogning igen beholder "
+"Dit gemte login for %s accepteres ikke længere. Fornyet indlogning beholder "
 "dets downloads og indstillinger."
 
 #. Main heading of the sign-in page. "Jellyfin" is the product name; leave
@@ -1050,7 +1050,7 @@ msgstr "Tilslut til Jellyfin"
 #. page.
 #: jellyfin_mpv_shim/mpvtk_browser/auth.py
 msgid "Previously added servers"
-msgstr "Tidligere tilføjet servers"
+msgstr "Tidligere tilføjede servere"
 
 #. Button beside a remembered server on the sign-in page, choosing that
 #. server. An imperative verb.
@@ -1070,7 +1070,7 @@ msgstr "Lyn-forbind"
 #. Instruction above the Quick Connect code on the sign-in page.
 #: jellyfin_mpv_shim/mpvtk_browser/auth.py
 msgid "Enter this code in the Jellyfin app or web client:"
-msgstr "Indtast denne kode i Jellyfin app'en eller web klienten:"
+msgstr "Indtast denne kode i Jellyfin app'en eller web-klienten:"
 
 #. Stands in for the Quick Connect code while it is being fetched from the
 #. server.
@@ -1157,8 +1157,8 @@ msgid ""
 "That address is a different server. To sign in to it, add it as a new server "
 "instead."
 msgstr ""
-"Denne adresse er til en anden server. Tilføj den som en ny server i stedet, "
-"for at logge ind på den."
+"Denne adresse er til en anden server. For at logge ind på den, tilføj den i "
+"stedet som en ny server."
 
 #. Status shown on the sign-in page while the server is being contacted.
 #: jellyfin_mpv_shim/mpvtk_browser/auth.py
@@ -1169,7 +1169,7 @@ msgstr "Tilslutter…"
 #. or password.
 #: jellyfin_mpv_shim/mpvtk_browser/auth.py
 msgid "Could not sign in. Please check your details."
-msgstr "Det var ikke muligt at logge ind. Kontroller venligst dine detaljer."
+msgstr "Det var ikke muligt at logge ind. Kontrollér dine detaljer."
 
 #. Error on the sign-in page when signing in failed, most often a wrong
 #. address, name or password.
@@ -1194,7 +1194,7 @@ msgstr "Arbejd offline"
 #. this device.
 #: jellyfin_mpv_shim/mpvtk_browser/auth.py
 msgid "There is nothing downloaded to browse."
-msgstr "Der er ikke downloadet noget som der kan gennemses."
+msgstr "Intet downloadet, der kan gennemses."
 
 #. Error on the startup screen when none of the remembered servers
 #. answered. The bracketed plural is because there may be one server or
@@ -1770,7 +1770,7 @@ msgstr "DV-el-forudindstillingsflag"
 #. languages keep them as-is.
 #: jellyfin_mpv_shim/mpvtk_browser/components/media_info.py
 msgid "DV bl preset flag"
-msgstr "DV-bl-forudindstillingsflag"
+msgstr "Forudindstillet flag til DV bl"
 
 # seeded from jellyfin-web: MediaInfoDvBlSignalCompatibilityId
 #. Row label in the Media Info panel: which ordinary format the Dolby
@@ -1778,7 +1778,7 @@ msgstr "DV-bl-forudindstillingsflag"
 #. languages keep it as-is.
 #: jellyfin_mpv_shim/mpvtk_browser/components/media_info.py
 msgid "DV bl signal compatibility id"
-msgstr "DV—blsignalkompatibilitets-id"
+msgstr "DV bl signalkompatibilitets-id"
 
 #. One-line media summary. Megabits per second; the unit is normally left
 #. as-is.
@@ -2036,7 +2036,7 @@ msgstr "Læsning"
 #: jellyfin_mpv_shim/mpvtk_browser/settings/downloads.py
 #: jellyfin_mpv_shim/mpvtk_browser/settings/__init__.py
 msgid "Downloads"
-msgstr "Downloadede filer"
+msgstr "Downloads"
 
 #. Heading of a group of settings on the Browse tab of Settings.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
@@ -2113,7 +2113,7 @@ msgstr "Kopier (avanceret)"
 #. all of them.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Off"
-msgstr "Fra"
+msgstr "Afbrudt"
 
 #. Choice in the "Motion Interpolation" dropdown (Settings > Playback >
 #. Video Enhancement); stored as "smooth".
@@ -2609,7 +2609,7 @@ msgstr "Foretræk downloadet kopi"
 #. Playback > Player Controls).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Left Click Pauses Playback"
-msgstr "Venstre klik pauser afspilningen"
+msgstr "Venstre klik pauserer afspilningen"
 
 #. Label of the checkbox for the "detail_poster" setting (Settings > Browse
 #. > Library Browser).
@@ -2664,7 +2664,7 @@ msgstr "Rendering kvalitet"
 #. Playback > Playback).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Network Buffer"
-msgstr "Netværks buffer"
+msgstr "Netværksbuffer"
 
 #. Label of the checkbox for the "auto_download_enable" setting (Settings >
 #. Browse > Downloads).
@@ -2676,7 +2676,7 @@ msgstr "Download opkommende episoder automatisk"
 #. > Browse > Downloads).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Include Next Up"
-msgstr "Inkluder \"Næste\""
+msgstr "Inkludér \"Næste\""
 
 #. Label of the number field for the "auto_download_next_up_limit" setting
 #. (Settings > Browse > Downloads).
@@ -2762,7 +2762,7 @@ msgstr "Husk vinduets størrelse"
 #. General > Window).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Window Buttons in the Top Bar"
-msgstr "Vindue knapper i top-baren"
+msgstr "Vinduesknapper i den øverste linje"
 
 #. Label of the checkbox for the "window_controls_fullscreen" setting
 #. (Settings > General > Window).
@@ -2780,7 +2780,7 @@ msgstr "Skjul skrivebordets titellinje"
 #. Player Controls).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Player Controls Style"
-msgstr "Størrelse for afspiller betjening"
+msgstr "Stil på afspillerbetjeningen"
 
 #. Label of the checkbox for the "thumbnail_enable" setting (Settings >
 #. Playback > Player Controls).
@@ -2873,7 +2873,7 @@ msgstr "Lav logoer i biblioteker mere læselige"
 #. Browse > Reading).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Type Size"
-msgstr "Type størelse"
+msgstr "Typestørrelse"
 
 #. Label of the dropdown for the "reader_theme" setting (Settings > Browse
 #. > Reading).
@@ -2940,7 +2940,7 @@ msgstr "Vælg tast"
 #. Player Controls).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Shading Behind the Player Controls"
-msgstr "Skygge under afspiller betjeningen"
+msgstr "Skygge under afspillerbetjeningen"
 
 #. Label of the dropdown for the "hud_autohide" setting (Settings >
 #. Playback > Player Controls).
@@ -3036,7 +3036,7 @@ msgstr "Gå igennem DTS-HD"
 #. (Settings > Playback > Audio).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Pass Through TrueHD"
-msgstr "Gå igennem TrueHD"
+msgstr "Gå gennem TrueHD"
 
 #. Label of the checkbox for the "audio_optical_encode_ac3" setting
 #. (Settings > Playback > Audio).
@@ -3053,10 +3053,10 @@ msgid ""
 "setup: the app waits out of the way, plays fullscreen when something casts "
 "to it, and goes back to waiting when the video ends or you press Q."
 msgstr ""
-"Med \"Start minimeret\" og \"Fuldskærm\" er dette den klassiske castingmåls "
-"setup: applikationen venter ude af vejen, spiller i fuldskærm når noget "
-"caster til den, og går tilbage til at vente igen, når videoen afsluttes "
-"eller når du trykker Q."
+"\"Start minimeret\" og \"Fuldskærm\" er det klassiske castingmålsetup: "
+"Applikationen venter ude af vejen, afspiller i fuldskærm når noget caster "
+"til den, og går tilbage til at vente igen når videoen afsluttes eller du "
+"trykker Q."
 
 #. Explanation shown under the "Language Filter" list of language codes
 #. (Settings > Playback > Subtitles & Languages). The "two switches below it"
@@ -3549,7 +3549,7 @@ msgid ""
 msgstr ""
 "Tillader tastaturmedietaster, headsetknapper, låseskærmen og "
 "skrivebordsmediewidgets at afspille, at sætte på pause og springe over, og "
-"viser, hvad der afspilles, med deres cover (MPRIS, kun Linux)."
+"viser med dets cover (MPRIS, kun Linux) hvad der afspilles."
 
 #. Explanation shown under the "Audio Output Device" setting (Settings >
 #. Playback > Audio).
@@ -4664,7 +4664,7 @@ msgstr "Venter på dens profil logger ind…"
 #. State of a download waiting for its turn.
 #: jellyfin_mpv_shim/mpvtk_browser/downloads.py
 msgid "Queued"
-msgstr "Lagt i kø"
+msgstr "I kø"
 
 #. State of a download that did not finish.
 #: jellyfin_mpv_shim/mpvtk_browser/downloads.py
@@ -5798,7 +5798,7 @@ msgstr "Denne side kunne ikke læses."
 #: jellyfin_mpv_shim/mpvtk_browser/pages/comic.py
 #: jellyfin_mpv_shim/mpvtk_browser/pages/reader.py
 msgid "The download failed."
-msgstr "Downloaden mislykkedes."
+msgstr "Download mislykkedes."
 
 #. Shown while a comic file is being fetched to this device.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/comic.py
@@ -6926,7 +6926,7 @@ msgid ""
 "it and restart. (Details in the Logs tab.)"
 msgstr ""
 "Ikke aktiv: \"pypresence\"-pakken mangler eller kunne ikke indlæses. "
-"Installér det og genstart. (Detaljer kan findes på fanen Logs.)"
+"Installér den og genstart. (Find detaljer på fanen Logs.)"
 
 #. Explanation under the Hardware Decoding setting when the user's own MPV
 #. configuration decides it instead. "mpv.conf" is a filename and "hwdec"
@@ -7236,7 +7236,7 @@ msgstr "Skift PIN-kode"
 #. passcode. An imperative verb phrase.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "Set PIN"
-msgstr "Sæt PIN"
+msgstr "Angiv PIN-kode"
 
 #. Question in the dialog that removes a local profile. %s is the profile's
 #. name; "saved logins" are the servers it is signed in to.
@@ -7762,7 +7762,8 @@ msgstr ""
 #: jellyfin_mpv_shim/sync/manager.py
 msgid ""
 "That folder is inside the current download folder. Choose one outside it."
-msgstr "Denne mappe ligger i den aktuelle downloadmappe. Vælg en udenfor den."
+msgstr ""
+"Denne mappe ligger i den aktuelle downloadmappe. Vælg en mappe udenfor denne."
 
 #. Error when the folder chosen for downloads could not be opened.
 #: jellyfin_mpv_shim/sync/manager.py
