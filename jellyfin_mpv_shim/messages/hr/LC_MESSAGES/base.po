@@ -7,7 +7,7 @@ msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-10-24 02:13-0400\n"
-"PO-Revision-Date: 2026-11-28 09:17+0000\n"
+"PO-Revision-Date: 2026-11-30 20:05+0000\n"
 "Last-Translator: Alen Bajo <abajo62@gmail.com>\n"
 "Language-Team: Croatian <https://translate.jellyfin.org/projects/jellyfin/"
 "jellyfin-mpv-shim/hr/>\n"
@@ -458,7 +458,7 @@ msgstr "Video preferencije"
 #. holding playback behaviour options.
 #: jellyfin_mpv_shim/menu.py
 msgid "Player Preferences"
-msgstr "Preference izvođača"
+msgstr "Postavke reproduktora"
 
 #. Entry that dismisses the in-player menu. An imperative verb.
 #: jellyfin_mpv_shim/menu.py
@@ -2249,7 +2249,7 @@ msgstr "Prilagođeni OSC"
 #. Player Controls); stored as "none".
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "No player controls"
-msgstr "Nema kontrola igrača"
+msgstr "Nema kontrola reproduktora"
 
 #. Choice in the "Text size" dropdown (Settings > Browse > Theme); stored
 #. as "0.75".
@@ -2781,7 +2781,7 @@ msgstr "Sakrij naslovnu traku radne površine"
 #. Player Controls).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Player Controls Style"
-msgstr "Stil kontrole igrača"
+msgstr "Stil kontrola eproduktora"
 
 #. Label of the checkbox for the "thumbnail_enable" setting (Settings >
 #. Playback > Player Controls).
@@ -2916,19 +2916,19 @@ msgstr "Preglednik biblioteke u punom zaslonu"
 #. General > Input).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Block Player Keybinds While Browsing"
-msgstr "Blokira tipkovničke prečace tijekom pregledavanja"
+msgstr "Blokira tipkovničke prečace tijekom reprodukcije"
 
 #. Label of the checkbox for the "hud_grab_keys" setting (Settings >
 #. Playback > Player Controls).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Always Bind Arrow Keys to Player Controls"
-msgstr "Uvijek dodijelite tipke sa strelicama kontroli igrača"
+msgstr "Uvijek dodijelite tipke sa strelicama kontroli reproduktora"
 
 #. Label of the text field for the "hud_wake_key" setting (Settings >
 #. Playback > Player Controls).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Player Controls Activation Key"
-msgstr "Aktivacijski ključ za kontrole igrača"
+msgstr "Aktivacijski ključ za kontrole reproduktora"
 
 # seeded from jellyfin-web: SelectAll
 #. Label of the text field for the "ui_select_key" setting (under Advanced
@@ -2941,19 +2941,19 @@ msgstr "Odabir ključa"
 #. Player Controls).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Shading Behind the Player Controls"
-msgstr "Senčanje iza kontrole igrača"
+msgstr "Sjenčanje iza kontrole reproduktora"
 
 #. Label of the dropdown for the "hud_autohide" setting (Settings >
 #. Playback > Player Controls).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "When the Player Controls Hide"
-msgstr "Kada igrač kontrolira sakrivanje"
+msgstr "Kada reproduktor kontrolira sakrivanje"
 
 #. Label of the number field for the "hud_hide_secs" setting (Settings >
 #. Playback > Player Controls).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Hide the Player Controls After (seconds)"
-msgstr "Sakrij kontrole igrača nakon (sekundi)"
+msgstr "Sakrij kontrole reproduktora nakon (sekundi)"
 
 #. Label of the checkbox for the "hud_auto_scale" setting (Settings >
 #. Playback > Player Controls).
@@ -3171,8 +3171,8 @@ msgid ""
 "controller's Confirm button and a phone's Select follow it."
 msgstr ""
 "Aktivira sve što je označeno, u biblioteci i na upravljačkim tipkama "
-"playera. To je ime tipke mpv; promjenom imena vraća se u MPV. Potvrdna tipka "
-"igraćeg kontrolera i tipka Select na telefonu to prate."
+"reproduktora. To je ime tipke mpv; promjenom imena vraća se u MPV. Nakon "
+"njega slijede tipka Potvrdi na kontroleru igre i tipka Odaberi na telefonu."
 
 #. Help text under the setting above. "Grace period" and "rewatch" are
 #. also the words people search the settings box for, so keep whatever the
@@ -3236,7 +3236,7 @@ msgstr ""
 "isključeno, kao i u samom MPV-u: ta opcija nije pouzdana ni u jednom smjeru, "
 "a deinterlacing progresivnog videa omekšava sliku koja je bila u redu. Da "
 "biste ga prisilno uključili za nešto što je isprepleteno, a da to nije "
-"naznačeno, upotrijebite Deinterlace u izborniku postavki playera, što "
+"naznačeno, upotrijebite Deinterlace u izborniku postavki reproduktora, što "
 "vrijedi dok se ne vratite u biblioteku. Potrebna je verzija MPV-a 0.38 ili "
 "novija."
 
@@ -3365,10 +3365,10 @@ msgid ""
 "you get MPV's own on-screen controls; use Player Controls Style under "
 "Interface for that."
 msgstr ""
-"Off znači način rada iz naredbenog retka: nema prozora, nema sustavne trake "
-"ni zaslona postavki, pa je jedini način povratka ručno urediti datoteku "
-"conf.json. Ovo nije način da dobijete MPV-ove vlastite kontrole na zaslonu; "
-"za to upotrijebite Player Controls Style u odjeljku Interface."
+"Isklj. znači način rada iz naredbenog retka: nema prozora, nema sustavne "
+"trake ni zaslona postavki, pa je jedini način povratka ručno urediti "
+"datoteku conf.json. Ovo nije način da dobijete MPV-ove vlastite kontrole na "
+"zaslonu; za to upotrijebite SZtil kontrola reproduktora u odjeljku Sučelje."
 
 #. Explanation shown under the "Cast-target mode (no library browsing)"
 #. setting (under Advanced on the General tab of Settings).
