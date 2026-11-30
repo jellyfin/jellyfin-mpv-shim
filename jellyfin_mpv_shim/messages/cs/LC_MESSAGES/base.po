@@ -8,7 +8,7 @@ msgstr ""
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-10-24 02:13-0400\n"
 "PO-Revision-Date: 2026-11-30 01:25+0000\n"
-"Last-Translator: Timo Chvatal <timo@chvat.al>\n"
+"Last-Translator: Fjuro <fjuro@users.noreply.translate.jellyfin.org>\n"
 "Language-Team: Czech <https://translate.jellyfin.org/projects/jellyfin/"
 "jellyfin-mpv-shim/cs/>\n"
 "Language: cs\n"
@@ -81,7 +81,7 @@ msgstr "Nastavit s titulky: {0} ok, {1} selhání"
 #: jellyfin_mpv_shim/bulk_subtitle.py
 #, python-brace-format
 msgid "Set Dubbed: {0} ok, {1} audio only, {2} fail"
-msgstr "Nastavit audio: {0} OK, {1} pouze audio, {2} selhání"
+msgstr "Nastavit dabing: {0} OK, {1} pouze zvuk, {2} selhání"
 
 #. Final line of the bulk track-selection report after choosing tracks by
 #. index. {0} and {1} are counts of episodes.
@@ -1293,7 +1293,7 @@ msgstr "Aktualizovat metadata"
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
 #: jellyfin_mpv_shim/mpvtk_browser/tiles.py
 msgid "Delete from Disk"
-msgstr "Smazat z Disku"
+msgstr "Smazat z disku"
 
 #. Button on a film's, episode's, show's or season's page that opens a short
 #. menu of less common actions (refresh metadata, delete from disk). Means
@@ -2640,7 +2640,7 @@ msgstr "Zobrazovat"
 #. Browse > Library Browser).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Show Episode Thumbnails on Detail Pages"
-msgstr "Zobrazovat náhledy epizod"
+msgstr "Zobrazovat náhledy epizod na stránkách s podrobnostmi"
 
 # seeded from jellyfin-web: HeaderCancelRecording
 #. Label of the dropdown for the "hwdec" setting (Settings > Playback >
