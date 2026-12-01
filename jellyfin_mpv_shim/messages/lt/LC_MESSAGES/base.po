@@ -7,7 +7,7 @@ msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-10-24 02:13-0400\n"
-"PO-Revision-Date: 2026-11-21 18:29+0000\n"
+"PO-Revision-Date: 2026-12-01 09:08+0000\n"
 "Last-Translator: Vitalijus <vitalijus.n@gmail.com>\n"
 "Language-Team: Lithuanian <https://translate.jellyfin.org/projects/jellyfin/"
 "jellyfin-mpv-shim/lt/>\n"
@@ -18,7 +18,7 @@ msgstr ""
 "Plural-Forms: nplurals=3; plural=(n % 10 == 1 && (n % 100 < 11 || n % 100 > "
 "19)) ? 0 : ((n % 10 >= 2 && n % 10 <= 9 && (n % 100 < 11 || n % 100 > 19)) ? "
 "1 : 2);\n"
-"X-Generator: Weblate 2026.11\n"
+"X-Generator: Weblate 2026.11.2\n"
 "Generated-By: pygettext.py 1.5\n"
 
 #. Stands in for a book's file format when the server did not say what it
@@ -2531,7 +2531,7 @@ msgstr "Rodyti viršelius išsamios informacijos puslapiuose"
 #. Browse > Library Browser).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Show Episode Thumbnails on Detail Pages"
-msgstr "Rodyti serijų miniatiūras išsamios informacijos puslapiuose"
+msgstr "Rodyti epizodų miniatiūras išsamios informacijos puslapiuose"
 
 #. Label of the dropdown for the "hwdec" setting (Settings > Playback >
 #. Playback).
@@ -2579,7 +2579,7 @@ msgstr "Tinklo buferis"
 #. Browse > Downloads).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Automatically Download Upcoming Episodes"
-msgstr "Automatiškai atsisiųsti būsimas serijas"
+msgstr "Automatiškai atsisiųsti būsimus epizodus"
 
 #. Label of the checkbox for the "auto_download_next_up" setting (Settings
 #. > Browse > Downloads).
@@ -2597,7 +2597,7 @@ msgstr "Nagrinėjami „Kitas“ įrašai"
 #. (Settings > Browse > Downloads).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Episodes to Keep Ahead (0 = off)"
-msgstr "Kiek serijų išsaugoti iš anksto (0 = išjungta)"
+msgstr "Kiek epizodų išsaugoti iš anksto (0 = išjungta)"
 
 #. Label of the number field for the "auto_download_max_gb" setting
 #. (Settings > Browse > Downloads).
@@ -2616,13 +2616,13 @@ msgstr "Ištrinti automatinius atsisiuntimus peržiūrėjus"
 #. before it is deleted to save space.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Keep Watched Downloads For (hours, 0 = delete right away)"
-msgstr "Kiek valandų saugoti peržiūrėtas serijas (0 - ištrinti iškart)"
+msgstr "Kiek valandų saugoti peržiūrėtus epizodus (0 - ištrinti iškart)"
 
 #. Label of the number field for the "auto_download_keep_days" setting
 #. (Settings > Browse > Downloads).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Delete Unwatched After (days, 0 = never)"
-msgstr "Ištrinti neperžiūrėtas serijas po (dienų, 0 = niekada)"
+msgstr "Ištrinti neperžiūrėtus epizodus po (dienų, 0 = niekada)"
 
 #. Label of the number field for the "auto_download_interval_mins" setting
 #. (Settings > Browse > Downloads).
@@ -2634,13 +2634,13 @@ msgstr "Tikrinti kas (min.)"
 #. (Settings > Browse > Download Tuning).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Top Up When Fewer Than (episodes)"
-msgstr "Papildyti, kai lieka mažiau nei (serijų)"
+msgstr "Papildyti, kai mažiau nei (epizodų)"
 
 #. Label of the number field for the "auto_download_lookahead_max" setting
 #. (Settings > Browse > Download Tuning).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Top Up To (episodes)"
-msgstr "Papildyti iki (serijų)"
+msgstr "Papildyti iki (epizodų)"
 
 #. Label of the number field for the "auto_download_max_per_pass" setting
 #. (Settings > Browse > Download Tuning).
@@ -4252,7 +4252,7 @@ msgstr "Nesugrupuota"
 #: jellyfin_mpv_shim/mpvtk_browser/pages/search.py
 #: jellyfin_mpv_shim/mpvtk_browser/repository.py
 msgid "Episodes"
-msgstr "Serijos"
+msgstr "Epizodai"
 
 #. Name of the season holding episodes outside the numbered seasons, such
 #. as Christmas specials. Jellyfin Web uses this word; follow its wording
@@ -4731,7 +4731,7 @@ msgstr ""
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
 #: jellyfin_mpv_shim/mpvtk_browser/tiles.py
 msgid "Cancel Series"
-msgstr "Atšaukti serijas"
+msgstr "Atšaukti serialą"
 
 #. Status message when the server refused to call off a recording.
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
@@ -4896,13 +4896,13 @@ msgstr "Įrašyti"
 #. first-run episodes and skip repeats.
 #: jellyfin_mpv_shim/mpvtk_browser/livetv_dialogs.py
 msgid "New episodes only"
-msgstr "Tik naujos serijos"
+msgstr "Tik nauji epizodai"
 
 #. Choice in the "Record" dropdown of the series recording dialog: record
 #. every showing, repeats included.
 #: jellyfin_mpv_shim/mpvtk_browser/livetv_dialogs.py
 msgid "All episodes"
-msgstr "Visos serijos"
+msgstr "Visi epizodai"
 
 #. Checkbox in the series recording dialog. "My library" is the viewer's
 #. own Jellyfin collection.
@@ -4992,14 +4992,14 @@ msgstr ""
 #. singular of "%d episodes".
 #: jellyfin_mpv_shim/mpvtk_browser/livetv_dialogs.py
 msgid "1 episode"
-msgstr "1 serija"
+msgstr "1 epizodas"
 
 #. Choice in the "Keep up to" dropdown of the series recording dialog, for
 #. counts of two or more. The singular case is a separate string.
 #: jellyfin_mpv_shim/mpvtk_browser/livetv_dialogs.py
 #, python-format
 msgid "%d episodes"
-msgstr "%d serijos"
+msgstr "%d epizodų"
 
 #. Label of the dropdown in Guide Settings choosing the order of channels.
 #. Followed by "Channel number" or "Recently watched".
@@ -5069,7 +5069,7 @@ msgstr "Tiesioginės transliacijos"
 #. Checkbox in Guide Settings: badge first-run episodes.
 #: jellyfin_mpv_shim/mpvtk_browser/live_tv.py
 msgid "New episodes"
-msgstr "Naujos serijos"
+msgstr "Nauji epizodai"
 
 #. Checkbox in Guide Settings: badge first showings.
 #: jellyfin_mpv_shim/mpvtk_browser/live_tv.py
@@ -5079,7 +5079,7 @@ msgstr "Premjeros"
 #. Checkbox in Guide Settings: badge episodes shown before.
 #: jellyfin_mpv_shim/mpvtk_browser/live_tv.py
 msgid "Repeat episodes"
-msgstr "Kartoti serijas"
+msgstr "Pakartotiniai epizodai"
 
 #. Checkbox in Guide Settings, colour coding film programmes. Also a
 #. Jellyfin library kind.
@@ -5489,7 +5489,7 @@ msgstr "Atsitiktinis"
 #. their newest episode arrived.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/grid.py
 msgid "Date Episode Added"
-msgstr "Serijos pridėjimo data"
+msgstr "Epizodo pridėjimo data"
 
 #. Shown in place of the grid when a library's filters match nothing. The
 #. filters may have been chosen on an earlier visit and remembered, so this
@@ -6162,7 +6162,7 @@ msgstr ""
 #. to.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/season.py
 msgid "To Series"
-msgstr "Į serijas"
+msgstr "Į serialą"
 
 #. Heading over a series' seasons on its page. Do not confuse with
 #. "Reasons": an earlier translation sweep put a translation of this word
@@ -6197,7 +6197,7 @@ msgstr "Neseniai pridėti į {0}"
 #. Heading of a Live TV row listing episodes airing soon.
 #: jellyfin_mpv_shim/mpvtk_browser/repository.py
 msgid "Upcoming Episodes"
-msgstr "Būsimos serijos"
+msgstr "Būsimi epizodai"
 
 #. Heading of a Live TV row listing films airing soon.
 #: jellyfin_mpv_shim/mpvtk_browser/repository.py
@@ -6553,7 +6553,7 @@ msgstr "Skyrius %d"
 #. rows; keep them matching those translations.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/home.py
 msgid "Use episode images in 'Next Up' and 'Continue Watching' sections"
-msgstr "Serijų atvaizdų naudojimas skyriuose 'Toliau' ir 'Žiūrėti toliau'"
+msgstr "Epizodų atvaizdų naudojimas skyriuose Toliau ir Žiūrėti toliau"
 
 #. Explanation under the episode-images checkbox in the Home Screen
 #. settings.
@@ -7162,7 +7162,7 @@ msgstr ""
 #: jellyfin_mpv_shim/player_reporting.py
 #, python-brace-format
 msgid "Season {0} - Episode {1}"
-msgstr "Sezonas {0} - Serija {1}"
+msgstr "Sezonas {0} - Epizodas {1}"
 
 #. State of the SmoothVideo Project integration on the in-player menu: it
 #. is switched off.
