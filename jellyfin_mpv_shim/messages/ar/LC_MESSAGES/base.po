@@ -7,7 +7,7 @@ msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-10-24 02:13-0400\n"
-"PO-Revision-Date: 2026-12-03 15:35+0000\n"
+"PO-Revision-Date: 2026-12-03 16:22+0000\n"
 "Last-Translator: Translation expert <eleceng4ever@hotmail.com>\n"
 "Language-Team: Arabic <https://translate.jellyfin.org/projects/jellyfin/"
 "jellyfin-mpv-shim/ar/>\n"
@@ -424,7 +424,7 @@ msgstr "تغيير وضع تشغيل الفيديو"
 #: jellyfin_mpv_shim/menu.py jellyfin_mpv_shim/mpvtk_browser/hud.py
 #: jellyfin_mpv_shim/osc_bridge.py
 msgid "Quit and Mark Unplayed"
-msgstr "أخرج وعيّنه كـغير مشغّل"
+msgstr "خروج وتعيينه كـغير مشغل"
 
 #. Saves a still of the current frame. On the in-player menu and on the
 #. settings menu of the playback controls. An imperative verb here.
@@ -4257,10 +4257,8 @@ msgstr ""
 #. Error in the Reading Progress dialog when the stored reading position
 #. could not be fetched from the server.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
-#, fuzzy
-#| msgid "The change could not be applied."
 msgid "The position could not be read."
-msgstr "تعذر تطبيق التغييرات."
+msgstr "تعذرت القراءة الموضع."
 
 #. Validation message in the Reading Progress dialog when what was typed in
 #. the page field is not a number.
@@ -4918,10 +4916,8 @@ msgstr "تمت جدولة التسجيل."
 
 #. Status message when the server refused to set up a recording.
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
-#, fuzzy
-#| msgid "The change could not be applied."
 msgid "The recording could not be scheduled."
-msgstr "تعذر تطبيق التغييرات."
+msgstr "تعذر جدولة التسجيل."
 
 # seeded from jellyfin-web: HeaderCancelRecording
 #. Question in the dialog confirming a scheduled recording is to be called
@@ -4969,10 +4965,8 @@ msgstr "إلغاء"
 
 #. Status message when the server refused to call off a recording.
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
-#, fuzzy
-#| msgid "The change could not be applied."
 msgid "The recording could not be cancelled."
-msgstr "تعذر تطبيق التغييرات."
+msgstr "تعذر إلغاء التسجيل."
 
 #. Status message confirming the recording dialog's changes reached the
 #. server.
@@ -4982,10 +4976,8 @@ msgstr ""
 
 #. Status message when the server refused the recording dialog's changes.
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
-#, fuzzy
-#| msgid "The change could not be applied."
 msgid "The recording settings could not be saved."
-msgstr "تعذر تطبيق التغييرات."
+msgstr "تعذر حفظ إعدادات التسجيل."
 
 #. A one-line status message at the bottom of the screen after the menu entry
 #. above was used. %s is the name of the film, show or album. It reports that
@@ -5113,10 +5105,8 @@ msgstr "تحميل %s…"
 #. Error in the recording options dialog when the server would not return
 #. the recording rule.
 #: jellyfin_mpv_shim/mpvtk_browser/livetv_dialogs.py
-#, fuzzy
-#| msgid "The change could not be applied."
 msgid "The recording could not be read."
-msgstr "تعذر تطبيق التغييرات."
+msgstr "تعذرت قراءة التسجيل."
 
 # seeded from jellyfin-web: HeaderSeriesOptions
 #. Button on a programme page, and the title of the dialog it opens,
@@ -6511,10 +6501,8 @@ msgstr "التوصال مع الخادم…"
 
 #. Error shown when a book was fetched but its pages could not be laid out.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/reader.py
-#, fuzzy
-#| msgid "The change could not be applied."
 msgid "This book could not be drawn."
-msgstr "تعذر تطبيق التغييرات."
+msgstr "تعذر رسم هذا الكتاب."
 
 #. Tooltip of the book reader's button that shrinks the type.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/reader.py
@@ -6948,10 +6936,8 @@ msgstr ""
 
 #. Shown in the Home Screen settings when the server would not return them.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/home.py
-#, fuzzy
-#| msgid "The change could not be applied."
 msgid "These settings could not be loaded from your server."
-msgstr "تعذر تطبيق التغييرات."
+msgstr "هذه الإعدادات يتعذر تحميلها من خادمك."
 
 #. Button that retries fetching the home screen settings from the server.
 #. An imperative verb phrase.
@@ -7008,35 +6994,31 @@ msgid ""
 "Off by default: the show's artwork is used instead, because an episode image "
 "can spoil the episode you have not watched yet."
 msgstr ""
+"مغلق افتراضيا: الاعمال الفنية للمسلسل مستخدمة, لأن صورة الحلقة يمكن أن تفسد "
+"الحلقة التي لا يجب ان تشاهدها بعد."
 
 #. Status message when the home screen settings would not come back from
 #. the server.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/home.py
-#, fuzzy
-#| msgid "Could not load the home screen layout."
 msgid "Could not load the home screen settings."
-msgstr "تعذر تحميل تخطيط الصفحة الرئيسية."
+msgstr "تعذر تحميل إعدادات تخطيط الصفحة الرئيسية."
 
 #. Status message confirming the home screen settings reached the server.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/home.py
-#, fuzzy
-#| msgid "The change could not be applied."
 msgid "Home screen settings saved."
-msgstr "تعذر تطبيق التغييرات."
+msgstr "تم حفظ إعدادات الصفحة الرئيسية."
 
 #. Status message when the home screen settings could not be written to the
 #. server.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/home.py
-#, fuzzy
-#| msgid "Could not save the home screen layout."
 msgid "Could not save the home screen settings."
-msgstr "تعذر حفظ تخطيط الصفحة الرئيسية."
+msgstr "تعذر حفظ إعدادات تخطيط الصفحة الرئيسية."
 
 #. Status message confirming the order of the home screen rows reached the
 #. server.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/home.py
 msgid "Home screen layout saved."
-msgstr ""
+msgstr "تم حفظ مخطط شاشة الصفحة الرئيسية."
 
 #. Status message when the order of the home screen rows could not be
 #. written to the server.
@@ -7073,10 +7055,8 @@ msgstr "سجلات"
 
 #. Placeholder in the empty field that searches the settings.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/__init__.py
-#, fuzzy
-#| msgid "Search…"
 msgid "Search settings…"
-msgstr "بحث…"
+msgstr "‌بحث في الإعدادات…"
 
 # seeded from jellyfin-web: Copy
 #. Button on the Logs tab that puts the log on the clipboard. An imperative
@@ -7088,19 +7068,19 @@ msgstr "نسخ"
 #. Shown on the Logs tab when nothing has been logged.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/logs.py
 msgid "No log output captured yet."
-msgstr ""
+msgstr "لا توجد مخرجات سجلات لالتقاط بعد."
 
 #. Status message when Copy was pressed on an empty log.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/logs.py
 msgid "There is nothing to copy yet."
-msgstr ""
+msgstr "لا يوجد شيء للنسخ بعد."
 
 #. Status message confirming the log reached the clipboard. %d is how many
 #. lines.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/logs.py
 #, python-format
 msgid "Copied %d log lines."
-msgstr ""
+msgstr "تم نسخ سطور السجل %d."
 
 #. State beside a server in Settings: the application can reach it.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
@@ -7112,7 +7092,7 @@ msgstr "متصل"
 #. other two states are "Connected" and "Offline".
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "Signed out"
-msgstr ""
+msgstr "تم تسجيل خروج"
 
 #. State beside a server in Settings: the application cannot reach it.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
@@ -7129,10 +7109,8 @@ msgstr "اسم مستخدم جديد…"
 #. Button in the Users settings that creates a new local profile. An
 #. imperative verb phrase.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
-#, fuzzy
-#| msgid "Add Server"
 msgid "Add User"
-msgstr "إضافة خادم"
+msgstr "إضافة مستخدم"
 
 #. Shown in the Servers settings when this profile has signed in to
 #. nothing.
@@ -7223,7 +7201,7 @@ msgstr "تحميل تلقائي"
 #. was already connecting to it.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "Already reconnecting."
-msgstr ""
+msgstr "معاد الاتصل بالفعل."
 
 #. Status message after a manual retry succeeded. %s is the server's name.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
@@ -7246,6 +7224,8 @@ msgid ""
 "%s answered, but it no longer accepts the saved login. Signing in again "
 "keeps its downloads and settings."
 msgstr ""
+"%s يجيب لكنه لم يعد يقبل سجلات الدخول المحفوظة. أعد تسجيل الدخول للمحافظة على "
+"ملفاته المحملة و اعداداته."
 
 #. Body of the same dialog, for a server that did not respond at all. %s is
 #. the server's name.
@@ -7255,6 +7235,8 @@ msgid ""
 "%s did not answer. It may be switched off, or this machine may not be able "
 "to reach it right now."
 msgstr ""
+"%s لم يجب. قد يكون مغلقا. أو هذا الجهاز قد لا يكون قادرا على الوصول إليه "
+"حاليا."
 
 #. Title of that dialog. %s is the server's name.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
@@ -7404,7 +7386,7 @@ msgstr "بحث"
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
 #, python-format
 msgid "%s (needs reconnect)"
-msgstr ""
+msgstr "%s (يحتاج إعادة توصيل)"
 
 #. Tooltip of the window button that hides the window to the taskbar.
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
@@ -7440,8 +7422,6 @@ msgstr "صفحة رئيسية"
 #. downloaded to this computer, without a server. A place to go, not the
 #. state of a server (compare the Settings status word "Offline").
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
-#, fuzzy
-#| msgid "Offline"
 msgctxt "server switcher entry"
 msgid "Offline"
 msgstr "غير متصل"
