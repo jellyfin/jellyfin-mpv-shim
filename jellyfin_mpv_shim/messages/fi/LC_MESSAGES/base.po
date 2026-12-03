@@ -7,7 +7,7 @@ msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-10-24 02:13-0400\n"
-"PO-Revision-Date: 2026-12-03 11:45+0000\n"
+"PO-Revision-Date: 2026-12-03 15:35+0000\n"
 "Last-Translator: Eki Payday <jellyfin.payday493@passmail.net>\n"
 "Language-Team: Finnish <https://translate.jellyfin.org/projects/jellyfin/"
 "jellyfin-mpv-shim/fi/>\n"
@@ -234,10 +234,8 @@ msgstr "Esikatselu Ohitettiin"
 #. Prompt drawn over the video offering to jump past a preview, shown when
 #. the viewer seeks into it.
 #: jellyfin_mpv_shim/media.py
-#, fuzzy
-#| msgid "Seek to Skip Credits"
 msgid "Seek to Skip Preview"
-msgstr "Vaihda toistokohtaa lopputekstien ohittamiseksi"
+msgstr "Vaihda toistokohtaa esikatselun ohittamiseksi"
 
 #. Button drawn over the video during a "previously on" recap. Pressing it
 #. jumps past it. An imperative verb phrase.
@@ -248,26 +246,20 @@ msgstr "Ohita kertaus"
 #. Confirmation drawn over the video after a recap was jumped past. Past
 #. tense.
 #: jellyfin_mpv_shim/media.py
-#, fuzzy
-#| msgid "Skipped Credits"
 msgid "Skipped Recap"
-msgstr "Lopputekstit ohitettiin"
+msgstr "Kertaus ohitettiin"
 
 #. Prompt drawn over the video offering to jump past a recap, shown when
 #. the viewer seeks into it.
 #: jellyfin_mpv_shim/media.py
-#, fuzzy
-#| msgid "Seek to Skip Credits"
 msgid "Seek to Skip Recap"
-msgstr "Vaihda toistokohtaa lopputekstien ohittamiseksi"
+msgstr "Vaihda toistokohtaa kertauksen ohittamiseksi"
 
 #. Button drawn over the video while an episode's opening titles play.
 #. Pressing it jumps past them. An imperative verb phrase.
 #: jellyfin_mpv_shim/media.py
-#, fuzzy
-#| msgid "Skipped Intro"
 msgid "Skip Intro"
-msgstr "Intro ohitettiin"
+msgstr "Ohita Intro"
 
 #. Confirmation drawn over the video after the opening titles were jumped
 #. past. Past tense.
@@ -724,47 +716,38 @@ msgstr "Discord Rich Presence"
 #. A toggle on the in-player Player Preferences menu and a dropdown under
 #. Settings > Playback > Skip Intro / Credits.
 #: jellyfin_mpv_shim/menu.py jellyfin_mpv_shim/mpvtk_browser/config.py
-#, fuzzy
-#| msgid "Skipped Intro"
 msgid "Skip Intros"
-msgstr "Intro ohitettiin"
+msgstr "Ohita Introt"
 
 #. Toggle on the in-player Player Preferences menu, and a settings
 #. dropdown: what to do when an episode's closing credits start. Set to
 #. Never, Ask or Always. Carries a context because "Skip Credits" is also
 #. the name of a button on the video itself.
 #: jellyfin_mpv_shim/menu.py jellyfin_mpv_shim/mpvtk_browser/config.py
-#, fuzzy
-#| msgid "Skipped Credits"
 msgctxt "setting"
 msgid "Skip Credits"
-msgstr "Lopputekstit ohitettiin"
+msgstr "Ohita lopputekstit"
 
 #. What to do at an advertisement break: Never, Ask or Always. A toggle on
 #. the in-player Player Preferences menu and a dropdown under Settings >
 #. Playback > Skip Intro / Credits.
 #: jellyfin_mpv_shim/menu.py jellyfin_mpv_shim/mpvtk_browser/config.py
-#, fuzzy
 msgid "Skip Commercials"
-msgstr "Erikoisjaksot"
+msgstr "Ohita mainokset"
 
 #. What to do at a preview of a coming episode: Never, Ask or Always. A
 #. toggle on the in-player Player Preferences menu and a dropdown under
 #. Settings > Playback > Skip Intro / Credits.
 #: jellyfin_mpv_shim/menu.py jellyfin_mpv_shim/mpvtk_browser/config.py
-#, fuzzy
-#| msgid "Skipped Credits"
 msgid "Skip Previews"
-msgstr "Lopputekstit ohitettiin"
+msgstr "Ohita esikatselut"
 
 #. What to do at a "previously on" recap: Never, Ask or Always. A toggle on
 #. the in-player Player Preferences menu and a dropdown under Settings >
 #. Playback > Skip Intro / Credits.
 #: jellyfin_mpv_shim/menu.py jellyfin_mpv_shim/mpvtk_browser/config.py
-#, fuzzy
-#| msgid "Skipped Credits"
 msgid "Skip Recaps"
-msgstr "Lopputekstit ohitettiin"
+msgstr "Ohita yhteenvedot"
 
 #. Toggle on the in-player Player Preferences menu: show a preview frame
 #. while seeking.
@@ -821,10 +804,8 @@ msgstr "Ensimmäinen sivu"
 #: jellyfin_mpv_shim/mpvtk_browser/app.py
 #: jellyfin_mpv_shim/mpvtk_browser/pages/comic.py
 #: jellyfin_mpv_shim/mpvtk_browser/pages/reader.py
-#, fuzzy
-#| msgid "Successfully added server."
 msgid "Previous page"
-msgstr "Palvelin lisättiin onnistuneesti."
+msgstr "Edellinen sivu"
 
 #. Tooltip of the button that goes forward one page: in a library grid, and
 #. in the book and comic readers.
@@ -880,13 +861,13 @@ msgstr "Ladataan…"
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
 #: jellyfin_mpv_shim/mpvtk_browser/load_feedback.py
 msgid "Playback could not be started."
-msgstr "Toistoa ei voitu aloittaa"
+msgstr "Toistoa ei voitu aloittaa."
 
 #. Status line after picking Offline in the top bar's server picker when
 #. there are no downloads to browse.
 #: jellyfin_mpv_shim/mpvtk_browser/app.py
 msgid "Nothing is downloaded to browse offline."
-msgstr ""
+msgstr "Ei ladattua offline-sisältöä."
 
 #. Tooltip of the button on the now-playing bar that opens the list of what
 #. is queued to play. A noun.
@@ -915,7 +896,7 @@ msgid ""
 "changes."
 msgstr ""
 "Ei voitu käynnistää uudelleen automaattisesti - lopeta ja käynnistä sovellus "
-"uudelleen tallentaaksesi muutokset"
+"uudelleen tallentaaksesi muutokset."
 
 #. Status message when a retry after a connection failure also failed.
 #: jellyfin_mpv_shim/mpvtk_browser/app.py
@@ -958,21 +939,20 @@ msgstr "Peruuta"
 #: jellyfin_mpv_shim/mpvtk_browser/auth.py
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "Switch"
-msgstr ""
+msgstr "Vaihda"
 
 #. Error shown when the passcode typed to switch user or unlock does not
 #. match.
 #: jellyfin_mpv_shim/mpvtk_browser/auth.py
 msgid "Incorrect PIN."
-msgstr "Virheellinen PIN-koodi"
+msgstr "Virheellinen PIN-koodi."
 
 #. Title of the dialog that gives a user a numeric passcode. %s is that
 #. user's name.
 #: jellyfin_mpv_shim/mpvtk_browser/auth.py
-#, fuzzy, python-format
-#| msgid "Server:"
+#, python-format
 msgid "Set PIN for %s"
-msgstr "Palvelin:"
+msgstr "Aseta PIN-koodi käyttäjälle %s"
 
 #. Label of the field asking for the passcode already in use, in the Set
 #. PIN dialog.
@@ -1018,18 +998,18 @@ msgstr "Tallenna"
 #. wrongly.
 #: jellyfin_mpv_shim/mpvtk_browser/auth.py
 msgid "Current PIN is incorrect."
-msgstr "Virheellinen PIN-koodi"
+msgstr "Syötetty PIN-koodi on väärä."
 
 #. Error in the Set PIN dialog when the new-passcode field was left empty.
 #: jellyfin_mpv_shim/mpvtk_browser/auth.py
 msgid "Enter a new PIN."
-msgstr "Syötä uusi PIN-koodi"
+msgstr "Syötä uusi PIN-koodi."
 
 #. Error in the Set PIN dialog when the passcode and its confirmation
 #. differ.
 #: jellyfin_mpv_shim/mpvtk_browser/auth.py
 msgid "The PINs don't match."
-msgstr "PIN-koodit eivät vastaa toisiaan"
+msgstr "PIN-koodit eivät vastaa toisiaan."
 
 #. Error in the Set PIN dialog when the server refused to take the passcode
 #. off.
@@ -1112,19 +1092,19 @@ msgstr "Noudetaan…"
 #. address is typed.
 #: jellyfin_mpv_shim/mpvtk_browser/auth.py
 msgid "Server URL"
-msgstr "Palvelimen URL-osoite:"
+msgstr "Palvelimen URL-osoite"
 
 #. Label of the field on the sign-in page where the Jellyfin account name
 #. is typed.
 #: jellyfin_mpv_shim/mpvtk_browser/auth.py
 msgid "Username"
-msgstr "Käyttäjätunnus:"
+msgstr "Käyttäjätunnus"
 
 #. Label of the field on the sign-in page where the Jellyfin account
 #. password is typed.
 #: jellyfin_mpv_shim/mpvtk_browser/auth.py
 msgid "Password"
-msgstr "Salasana:"
+msgstr "Salasana"
 
 # seeded from jellyfin-web: ButtonUseQuickConnect
 #. Button on the sign-in page that signs in with a code instead of a
@@ -1159,18 +1139,18 @@ msgstr "Lähiverkossa sijaitsevat palvelimet"
 #. address left empty.
 #: jellyfin_mpv_shim/mpvtk_browser/auth.py
 msgid "Enter the server URL first."
-msgstr "Lisää ensin palvelimen URL-osoite"
+msgstr "Lisää ensin palvelimen URL-osoite."
 
 #. Status shown while the Quick Connect code is being requested.
 #: jellyfin_mpv_shim/mpvtk_browser/auth.py
 msgid "Contacting the server…"
-msgstr "Yhdistetään palvelimeen…"
+msgstr "Otetaan yhteyttä palvelimeen…"
 
 #. Status shown while Quick Connect waits for someone to accept the code in
 #. another Jellyfin app.
 #: jellyfin_mpv_shim/mpvtk_browser/auth.py
 msgid "Waiting for approval…"
-msgstr "Odotetaan hyväksyntää.."
+msgstr "Odotetaan hyväksyntää…"
 
 #. Error shown when the Quick Connect code expired or was refused.
 #: jellyfin_mpv_shim/mpvtk_browser/auth.py
@@ -1267,10 +1247,8 @@ msgstr "Valmis suoratoistoon"
 
 #. Instruction under the idle cast screen's heading.
 #: jellyfin_mpv_shim/mpvtk_browser/cast.py
-#, fuzzy
-#| msgid "Select your media in Jellyfin and play it here"
 msgid "Select your media in Jellyfin and play it here."
-msgstr "Valitse mediasi Jellyfinissä ja toista se tässä"
+msgstr "Valitse mediasi Jellyfinissä ja toista se tässä."
 
 # seeded from jellyfin-web: HeaderCastAndCrew
 #. Heading over the actors and film-makers on an item's page. Jellyfin Web
@@ -1376,7 +1354,7 @@ msgstr "Esittely"
 #: jellyfin_mpv_shim/mpvtk_browser/components/labels.py
 msgctxt "kind of special feature"
 msgid "Behind the Scenes"
-msgstr ""
+msgstr "Kulissien Takana"
 
 # seeded from jellyfin-web: DeleteUser
 #. Caption under a special feature's tile on a film's or show's page, naming
@@ -2860,15 +2838,13 @@ msgstr ""
 #. General > This Device).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Show What You're Watching in Discord"
-msgstr ""
+msgstr "Näytä Discordissa mitä katsot"
 
 #. Label of the checkbox for the "mpris" setting (Settings > General > This
 #. Device). Turns on control by the desktop's media keys and media widgets.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
-#, fuzzy
-#| msgid "Ask to Skip Intros"
 msgid "Desktop Media Controls"
-msgstr "Ehdota introjen ohitusta"
+msgstr "Työpöydän mediaohjaimet"
 
 #. Label of the dropdown for the "ui_scale" setting (Settings > Browse >
 #. Theme).
@@ -2887,7 +2863,7 @@ msgstr "Tekstin koko"
 #. Theme).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Minimum Text Size"
-msgstr ""
+msgstr "Pienin tekstin koko"
 
 #. Label of the dropdown for the "poster_scale" setting (Settings > Browse
 #. > Theme).
@@ -2906,7 +2882,7 @@ msgstr ""
 #. Library Browser).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "12-Hour Clock"
-msgstr ""
+msgstr "12:n tunnin kello"
 
 #. Label of the dropdown for the "grid_fill" setting (Settings > Browse >
 #. Library Browser).
@@ -2944,7 +2920,7 @@ msgstr "Tyyppi"
 #. > Reading).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Page Colour"
-msgstr ""
+msgstr "Sivun väri"
 
 #. Label of the checkbox for the "reader_justify" setting (Settings >
 #. Browse > Reading).
@@ -8129,24 +8105,24 @@ msgstr ""
 #. Terminal menu entry that creates a local profile of this application.
 #: jellyfin_mpv_shim/users.py
 msgid "New User"
-msgstr ""
+msgstr "Uusi Käyttäjä"
 
 #. Printed in the terminal when the profile asked to be deleted is the one
 #. in use.
 #: jellyfin_mpv_shim/users.py
 msgid "Switch to another user before deleting this one."
-msgstr ""
+msgstr "Vaihda toiseen käyttäjään ennen tämän poistamista."
 
 #. Printed in the terminal when deleting the last remaining local profile
 #. was refused.
 #: jellyfin_mpv_shim/users.py
 msgid "At least one user is required."
-msgstr ""
+msgstr "Ainakin yksi käyttäjä tarvitaan."
 
 #. Printed in the terminal when the named local profile does not exist.
 #: jellyfin_mpv_shim/users.py
 msgid "User not found."
-msgstr ""
+msgstr "Käyttäjää ei ole."
 
 #. Stands in for a track's language when the file does not say.
 #. Deliberately clipped to four characters, because it sits inside a track
@@ -8227,27 +8203,26 @@ msgstr ""
 #. narrower is set.
 #: jellyfin_mpv_shim/video_profile.py
 msgid "Default (all media)"
-msgstr ""
+msgstr "Oletus (kaikki media)"
 
 #. Name of a video-profile scope: the profile applies to everything in the
 #. library being viewed.
 #: jellyfin_mpv_shim/video_profile.py
 msgid "This Library"
-msgstr ""
+msgstr "Tämä Kirjasto"
 
 # seeded from jellyfin-web: Series
 #. Name of a video-profile scope: the profile applies to every episode of
 #. this series.
 #: jellyfin_mpv_shim/video_profile.py
-#, fuzzy
 msgid "This Series"
-msgstr "Sarjat"
+msgstr "Tämä Sarja"
 
 #. Shown for a video-profile scope that has no profile of its own, so it
 #. follows a wider one.
 #: jellyfin_mpv_shim/video_profile.py
 msgid "Not set"
-msgstr ""
+msgstr "Ei asetettu"
 
 #. Marks which video-profile scope is actually deciding right now. {0} is
 #. that scope's name; the arrow is drawn from plain characters and should
@@ -8260,10 +8235,8 @@ msgstr ""
 #. Title of the in-player screen that chooses a video profile per scope. A
 #. video profile is a saved set of MPV shader and rendering options.
 #: jellyfin_mpv_shim/video_profile.py
-#, fuzzy
-#| msgid "Video Playback Profiles"
 msgid "Video Playback Profile"
-msgstr "Video toistoprofiilit"
+msgstr "Videon toistoprofiilit"
 
 #. Title of the in-player submenu listing the shader profiles that can be
 #. applied.
