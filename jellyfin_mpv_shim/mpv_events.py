@@ -97,6 +97,15 @@ def wait_property(
     The residual race, and the full argument for each parameter:
     docs/mpv-backends.md section 9.
     """
+    # mpv names a property with dashes and only accepts that spelling
+    # ("playback_time" is "property not found"), so the observer gets ``name``
+    # as given. The *attribute* both bindings expose uses underscores, and
+    # python-mpv-jsonipc only answers that one: its ``__getattr__`` looks the
+    # name up in the underscored property-list, so ``"playback-time"`` is a
+    # plain AttributeError on every read. Polling under the dashed spelling
+    # would quietly leave the wait to the observer alone, which is the one
+    # path this poll exists to back up.
+    attr = name.replace("-", "_")
     event = Event()
     # Set only by a genuine cond() match, so the abort and timeout paths both
     # report failure without needing to re-check the property afterwards.
@@ -108,7 +117,7 @@ def wait_property(
     stale_value = None
     if skip_initial:
         try:
-            stale_value = getattr(instance, name)
+            stale_value = getattr(instance, attr)
             skip = cond(stale_value)
         except Exception:
             skip = False
@@ -155,7 +164,7 @@ def wait_property(
                 event.set()
                 return
             try:
-                value = getattr(instance, name)
+                value = getattr(instance, attr)
             except Exception:
                 continue  # property unavailable / player busy; keep polling
             # A polled value equal to the stale sample may simply be the old

@@ -242,6 +242,10 @@ else:
 # See docs/mpv-backends.md section 1.
 IPC_TEARDOWN_TIMEOUT = 5
 
+#: How long the resume seek waits for mpv to start playback before trying the
+#: seek anyway. See PlayerManager._apply_resume_offset.
+RESUME_READY_TIMEOUT = 10
+
 def bound_ipc_replies(seconds=IPC_TEARDOWN_TIMEOUT):
     """Stop waiting minutes for replies from an mpv that is going away.
 
@@ -2575,6 +2579,24 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         Pinned by `TestAFailedResumeStillReportsItsPosition`.
         """
         self.last_seek = offset
+        # **Wait for playback to start first.** This runs once `duration` is
+        # known, but mpv only takes `playback-time` after "Starting
+        # playback...", and before that the set is refused as "property
+        # unavailable" (`Set property: playback-time=136.928 -> -1` in mpv's
+        # log) -- which the `except` below swallows, so the file plays from
+        # the start. A local file (direct path, or a share mounted locally)
+        # reports its duration while mpv is still loading the external
+        # subtitles beside it: measured ~0.6s early on mpv 0.42, which lost
+        # the resume every time. The start is still held paused here, so the
+        # seek lands before the first frame is shown. A timeout falls through
+        # to the set, which is what happened before the wait existed.
+        if not wait_property(self._player, "playback-time",
+                             lambda x: x is not None, RESUME_READY_TIMEOUT,
+                             abort=self._load_failed):
+            log.warning("mpv did not start playback within %ss; trying the "
+                        "resume seek anyway.", RESUME_READY_TIMEOUT)
+        # After the wait: a slow start must not age this past the 2s window
+        # `_on_seeking` uses to tell our seek from a user's intro skip.
         self._last_ui_seek_time = time.time()
         # A command, not `self._player.playback_time = offset`: a property
         # write python-mpv cannot deliver is caught by its own `__setattr__`
@@ -2599,7 +2621,8 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
             # tail of _play_media -- a resume that could not be applied is the
             # old position, which the next timeline tick corrects, where a
             # half-finished start skips send_timeline_initial and the rest.
-            log.debug("Could not apply the resume offset.", exc_info=True)
+            # Warning, not debug: the user sees a resume that did not happen.
+            log.warning("Could not apply the resume offset.", exc_info=True)
 
     def timeline_handle(self):
         if self.timeline_trigger:
