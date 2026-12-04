@@ -42,7 +42,7 @@ real mpv windows.
 | `pyi_rth_macos.py` | PyInstaller runtime hook. Preloads the bundled FriBiDi, which must be named `libfribidi.dylib` because that is the bare name Pillow dlopens. Fails `import mpv` with `OSError`, so the app takes its existing external mpv path. |
 | `jellyfin.icon` | The app icon for macOS 26, from the official Jellyfin SVG. macOS 26 shows `jellyfin.icns` on a gray platter because its corners are not Apple's shape. Compiling it needs Xcode 26, otherwise the build warns and keeps `jellyfin.icns`. |
 | `dmg_settings.py` | The DMG window for [dmgbuild](https://github.com/dmgbuild/dmgbuild): size, icon positions and disk icon. |
-| `systray.png` | The menu bar icon: the tray artwork in white, scaled to native menu bar size, since pystray stretches the image to the full bar height. Shipped in place of `jellyfin_mpv_shim/systray.png`. |
+| `systray.png` | The menu bar icon: the tray artwork in white, on transparency. Shipped in place of `jellyfin_mpv_shim/systray.png`. The tray draws it as a template image at 1x/2x/3x (`docs/architecture.md` section 3.1), so only its alpha is used. |
 | `background.png`, `background@2x.png` | The DMG window background. Its arrow must line up with the icon positions in `dmg_settings.py`. It is light because Finder draws icon labels black in light mode. |
 
 The libmpv binding is excluded from the bundle because PyInstaller would
