@@ -7,7 +7,7 @@ msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-10-24 02:13-0400\n"
-"PO-Revision-Date: 2026-12-02 00:12+0000\n"
+"PO-Revision-Date: 2026-12-07 11:32+0000\n"
 "Last-Translator: ErikNLM <erik2980@pm.me>\n"
 "Language-Team: Danish <https://translate.jellyfin.org/projects/jellyfin/"
 "jellyfin-mpv-shim/da/>\n"
@@ -23,7 +23,7 @@ msgstr ""
 #. is. Shown where EPUB or PDF would otherwise appear.
 #: jellyfin_mpv_shim/books.py
 msgid "Unknown format"
-msgstr "ukendt format"
+msgstr "Ukendt format"
 
 #. Position in a book or comic, shown in the reader's bottom bar and in the
 #. Reading Progress dialog. Both placeholders are page numbers.
@@ -135,7 +135,7 @@ msgstr "Kontoen eksisterer allerede. Opdaterer legitimationsoplysninger."
 #. Printed in the terminal after a saved login was replaced.
 #: jellyfin_mpv_shim/clients.py
 msgid "Successfully updated server credentials."
-msgstr "Serverens akkreditiver blev succesfuldt opdateret."
+msgstr "Serverens akkreditiver blev opdateret."
 
 #. Printed in the terminal when replacing a saved login failed.
 #: jellyfin_mpv_shim/clients.py
@@ -197,13 +197,13 @@ msgstr "Sprang rulleteksten over"
 #. shown when the viewer seeks into them.
 #: jellyfin_mpv_shim/media.py
 msgid "Seek to Skip Credits"
-msgstr "Spol til Spring over rulletekster"
+msgstr "Spol til Skip rulletekster"
 
 #. Button drawn over the video during an advertisement break. Pressing it
 #. jumps past it. An imperative verb phrase.
 #: jellyfin_mpv_shim/media.py
 msgid "Skip Commercial"
-msgstr "Spring reklamer over"
+msgstr "Skip reklamer"
 
 #. Confirmation drawn over the video after an advertisement break was
 #. jumped past. Past tense.
@@ -215,13 +215,13 @@ msgstr "Sprang reklamer over"
 #. break, shown when the viewer seeks into it.
 #: jellyfin_mpv_shim/media.py
 msgid "Seek to Skip Commercial"
-msgstr "Spol for at springe reklamer over"
+msgstr "Spol for at skippe reklamer"
 
 #. Button drawn over the video during a preview of a coming episode.
 #. Pressing it jumps past it. An imperative verb phrase.
 #: jellyfin_mpv_shim/media.py
 msgid "Skip Preview"
-msgstr "Spring forhåndsvisning over"
+msgstr "Skip forhåndsvisning"
 
 #. Confirmation drawn over the video after a preview was jumped past. Past
 #. tense.
@@ -233,13 +233,13 @@ msgstr "Sprang forhåndsvisning over"
 #. the viewer seeks into it.
 #: jellyfin_mpv_shim/media.py
 msgid "Seek to Skip Preview"
-msgstr "Spol for at springe forhåndsvisning over"
+msgstr "Spol for at skippe forhåndsvisning"
 
 #. Button drawn over the video during a "previously on" recap. Pressing it
 #. jumps past it. An imperative verb phrase.
 #: jellyfin_mpv_shim/media.py
 msgid "Skip Recap"
-msgstr "Spring resumé over"
+msgstr "Skip resumé"
 
 #. Confirmation drawn over the video after a recap was jumped past. Past
 #. tense.
@@ -251,13 +251,13 @@ msgstr "Sprang resumé over"
 #. the viewer seeks into it.
 #: jellyfin_mpv_shim/media.py
 msgid "Seek to Skip Recap"
-msgstr "Spol for at springe resumé over"
+msgstr "Spol for at skippe resumé"
 
 #. Button drawn over the video while an episode's opening titles play.
 #. Pressing it jumps past them. An imperative verb phrase.
 #: jellyfin_mpv_shim/media.py
 msgid "Skip Intro"
-msgstr "Spring introduktion over"
+msgstr "Skip introduktion"
 
 #. Confirmation drawn over the video after the opening titles were jumped
 #. past. Past tense.
@@ -270,7 +270,7 @@ msgstr "Sprang introer over"
 #. playback position.
 #: jellyfin_mpv_shim/media.py
 msgid "Seek to Skip Intro"
-msgstr "Spol til Spring over intro"
+msgstr "Spol til Skip intro"
 
 #. Appended to a quality option's name when choosing it would make the
 #. server re-encode the video. The leading space separates it from the name
@@ -301,7 +301,7 @@ msgstr "Sort"
 #. the Subtitle Color setting.
 #: jellyfin_mpv_shim/menu.py
 msgid "Cyan"
-msgstr "Turkis"
+msgstr "Cyan"
 
 #. Subtitle colour, on the in-player menu MPV draws over the video. Also
 #. the Subtitle Color setting.
@@ -363,7 +363,7 @@ msgstr "Stor"
 #. Largest of Tiny, Small, Normal, Large, Huge.
 #: jellyfin_mpv_shim/menu.py
 msgid "Huge"
-msgstr "Kæmpe"
+msgstr "Enorm"
 
 #. Title of the in-player menu MPV draws over the video, reached by
 #. pressing M during playback.
@@ -408,7 +408,7 @@ msgstr "SyncPlay"
 #: jellyfin_mpv_shim/menu.py
 #, python-brace-format
 msgid "MPV Shim v{0} Release Info/Download"
-msgstr "MPV Shim v{0} Udgivelses information/Hent"
+msgstr "MPV Shim v{0} Udgivelsesinformation/Hent"
 
 #. Opens the video profile chooser. A video profile is a saved set of MPV
 #. shader and rendering options. On the in-player menu and on the settings
@@ -424,7 +424,7 @@ msgstr "Skift videoafspilningsprofil"
 #: jellyfin_mpv_shim/menu.py jellyfin_mpv_shim/mpvtk_browser/hud.py
 #: jellyfin_mpv_shim/osc_bridge.py
 msgid "Quit and Mark Unplayed"
-msgstr "Afslut og marker som uset"
+msgstr "Afslut og markér som uset"
 
 #. Saves a still of the current frame. On the in-player menu and on the
 #. settings menu of the playback controls. An imperative verb here.
@@ -511,7 +511,7 @@ msgstr "Vælg lyd/undertekster til serien"
 #. language is.
 #: jellyfin_mpv_shim/menu.py
 msgid "English Audio"
-msgstr "Engelsk lyd"
+msgstr "Engelsk tale"
 
 #. Entry in the series track menu: prefer the original Japanese audio with
 #. English subtitles for every episode. "w/" abbreviates "with". Names the
@@ -519,7 +519,7 @@ msgstr "Engelsk lyd"
 #. language is.
 #: jellyfin_mpv_shim/menu.py
 msgid "Japanese Audio w/ English Subtitles"
-msgstr "Japansk lyd med engelske undertekster"
+msgstr "Japansk tale med engelske undertekster"
 
 #. Entry in the series track menu: pick tracks by their position in the
 #. file rather than by language. Less reliable because episodes need not
@@ -574,7 +574,7 @@ msgstr "Vælg størrelse på undertekster"
 #. drawn.
 #: jellyfin_mpv_shim/menu.py
 msgid "Select Subtitle Position"
-msgstr "Vælg placering for undertekster"
+msgstr "Vælg placering af undertekster"
 
 #. Where subtitles are drawn on screen, on the in-player menu and in the
 #. Subtitle Position setting. A position in the picture. Split from the
@@ -681,19 +681,19 @@ msgstr "Automatisk fuldskærm"
 #. media keys skip within a video rather than between items.
 #: jellyfin_mpv_shim/menu.py
 msgid "Media Key Seek"
-msgstr "Medie nøgle søger"
+msgstr "Medie-nøglesøgning"
 
 #. Toggle on the in-player Player Preferences menu: take the skip-forward
 #. and skip-back amounts from the server's web client settings. "Pref"
 #. abbreviates "preference".
 #: jellyfin_mpv_shim/menu.py
 msgid "Use Web Seek Pref"
-msgstr "Brug web søge prefærencer"
+msgstr "Brug websøgningspreferencer"
 
 #. Toggle on the in-player Player Preferences menu.
 #: jellyfin_mpv_shim/menu.py
 msgid "Write Logs to File"
-msgstr "Skriv logfiler til fil"
+msgstr "Skriv logninger i fil"
 
 #. Toggle on the in-player Player Preferences menu: look for a newer
 #. release of this application.
@@ -713,7 +713,7 @@ msgstr "Discord Rich Presence"
 #. Settings > Playback > Skip Intro / Credits.
 #: jellyfin_mpv_shim/menu.py jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Skip Intros"
-msgstr "Spring introduktioner over"
+msgstr "Skip introduktioner"
 
 #. Toggle on the in-player Player Preferences menu, and a settings
 #. dropdown: what to do when an episode's closing credits start. Set to
@@ -722,28 +722,28 @@ msgstr "Spring introduktioner over"
 #: jellyfin_mpv_shim/menu.py jellyfin_mpv_shim/mpvtk_browser/config.py
 msgctxt "setting"
 msgid "Skip Credits"
-msgstr "Spring rulletekster over"
+msgstr "Skip rulletekster"
 
 #. What to do at an advertisement break: Never, Ask or Always. A toggle on
 #. the in-player Player Preferences menu and a dropdown under Settings >
 #. Playback > Skip Intro / Credits.
 #: jellyfin_mpv_shim/menu.py jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Skip Commercials"
-msgstr "Spring reklamer over"
+msgstr "Skip reklamer"
 
 #. What to do at a preview of a coming episode: Never, Ask or Always. A
 #. toggle on the in-player Player Preferences menu and a dropdown under
 #. Settings > Playback > Skip Intro / Credits.
 #: jellyfin_mpv_shim/menu.py jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Skip Previews"
-msgstr "­Spring forhåndsvisninger over"
+msgstr "Skip forhåndsvisninger"
 
 #. What to do at a "previously on" recap: Never, Ask or Always. A toggle on
 #. the in-player Player Preferences menu and a dropdown under Settings >
 #. Playback > Skip Intro / Credits.
 #: jellyfin_mpv_shim/menu.py jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Skip Recaps"
-msgstr "Spring resuméer over"
+msgstr "Skip resuméer"
 
 #. Toggle on the in-player Player Preferences menu: show a preview frame
 #. while seeking.
@@ -758,7 +758,7 @@ msgstr "Aktivér forhåndsvisning af miniaturer"
 #: jellyfin_mpv_shim/menu.py jellyfin_mpv_shim/mpvtk_browser/config.py
 #: jellyfin_mpv_shim/mpvtk_browser/hud.py
 msgid "Night Mode (Auto Volume Adj)"
-msgstr "Nattilstand (Automatisk lydstyrkejustering)"
+msgstr "Nattilstand (automatisk lydstyrkejustering)"
 
 #. Title of the screen shown when the application is locked behind a
 #. passcode.
@@ -823,7 +823,7 @@ msgstr "Sidste side"
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
 #: jellyfin_mpv_shim/mpvtk_browser/tiles.py
 msgid "The change could not be applied."
-msgstr "Ændringen kunne ikke påføres."
+msgstr "Ændringen kunne ikke gemmes."
 
 # seeded from jellyfin-web: LiveTV
 #. Name of the broadcast television area of Jellyfin, used as a library
@@ -863,7 +863,7 @@ msgstr "Afspilning kunne ikke startes."
 #. there are no downloads to browse.
 #: jellyfin_mpv_shim/mpvtk_browser/app.py
 msgid "Nothing is downloaded to browse offline."
-msgstr "Intet er downloadet som kan gennemses offline."
+msgstr "Intet downloadet til offlinegennemsyn."
 
 #. Tooltip of the button on the now-playing bar that opens the list of what
 #. is queued to play. A noun.
@@ -942,7 +942,7 @@ msgstr "Forkert PIN."
 #: jellyfin_mpv_shim/mpvtk_browser/auth.py
 #, python-format
 msgid "Set PIN for %s"
-msgstr "Bestem PIN for %s"
+msgstr "Bestem PIN til %s"
 
 #. Label of the field asking for the passcode already in use, in the Set
 #. PIN dialog.
@@ -999,13 +999,13 @@ msgstr "Angiv en ny PIN-kode."
 #. differ.
 #: jellyfin_mpv_shim/mpvtk_browser/auth.py
 msgid "The PINs don't match."
-msgstr "PIN-koderne passer ikke."
+msgstr "PIN-koderne matcher ikke."
 
 #. Error in the Set PIN dialog when the server refused to take the passcode
 #. off.
 #: jellyfin_mpv_shim/mpvtk_browser/auth.py
 msgid "The PIN could not be removed."
-msgstr "PIN kunne ikke fjernes."
+msgstr "PIN-koden kunne ikke fjernes."
 
 #. Error in the Set PIN dialog when the server refused to store the
 #. passcode.
@@ -1020,7 +1020,7 @@ msgstr "PIN kunne ikke gemmes."
 #: jellyfin_mpv_shim/mpvtk_browser/auth.py
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "Sign In Again"
-msgstr "Log Ind Igen"
+msgstr "Log ind igen"
 
 #. Title of the page that connects this application to a Jellyfin server.
 #: jellyfin_mpv_shim/mpvtk_browser/auth.py
@@ -1038,7 +1038,7 @@ msgid ""
 "downloads and settings."
 msgstr ""
 "Dit gemte login for %s accepteres ikke længere. Fornyet indlogning beholder "
-"dets downloads og indstillinger."
+"dets downloads og dets indstillinger."
 
 #. Main heading of the sign-in page. "Jellyfin" is the product name; leave
 #. it as-is.
