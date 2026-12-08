@@ -1016,6 +1016,26 @@ class WindowMixin:
         except Exception:
             log.debug("could not un-minimize the player window", exc_info=True)
 
+    def _snapshot_background_pristine(self):
+        """Remember ``background`` and ``background-color`` as this mpv
+        started with them -- mpv's defaults plus the user's ``mpv.conf`` --
+        so ``browse_yield`` can hand those back rather than mpv's defaults.
+
+        Called from ``_init_mpv`` for every new mpv, before anything paints
+        the browse window: read later, "the user's value" would be the
+        browser's colour. A property this mpv cannot report is left out and
+        ``browse_yield`` falls back to mpv's default for it.
+        """
+        self._background_pristine = {}
+        if getattr(self, "_player", None) is None:
+            return
+        for prop in ("background", "background_color"):
+            try:
+                self._background_pristine[prop] = getattr(self._player, prop)
+            except Exception:
+                wlog.debug("this mpv has no %s to remember", prop,
+                           exc_info=True)
+
     def browse_yield(self):
         """Hand the window from the in-window browser back to playback.
 
@@ -1039,8 +1059,15 @@ class WindowMixin:
                 # instead of mpv's black for the rest of the process's life.
                 # Audio keeps the browser up and never reaches browse_yield,
                 # so music still gets the UI-matching background.
-                self._player.background = MPV_DEFAULT_BACKGROUND
-                self._player.background_color = MPV_DEFAULT_BACKGROUND_HEX
+                #
+                # Back to what this mpv started with, not to mpv's defaults:
+                # those are the user's own mpv.conf values, and with
+                # mpv_ext_no_ovr they are deliberately theirs (#886).
+                pristine = getattr(self, "_background_pristine", None) or {}
+                self._player.background = pristine.get(
+                    "background", MPV_DEFAULT_BACKGROUND)
+                self._player.background_color = pristine.get(
+                    "background_color", MPV_DEFAULT_BACKGROUND_HEX)
             except Exception:
                 pass  # older mpv where background is the color option
         except _mpv_errors:
