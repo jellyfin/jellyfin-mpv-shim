@@ -5493,6 +5493,27 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
 
     def get_osd_settings(self):
         if not self._mpv_alive:
+            # OSDMenu is constructed inside _init_mpv, before _publish_mpv,
+            # and this is where it gets the values hide_menu restores. The
+            # hardcoded defaults here meant closing the menu once left
+            # osd-font-size at 55 over the user's own mpv.conf until that mpv
+            # exited. The handle being built already answers, so ask it; the
+            # defaults are for when there is no mpv at all.
+            building = self._mpv_building
+            if building is not None:
+                try:
+                    try:
+                        border_style = building.osd_border_style
+                    except Exception:
+                        border_style = None
+                    return (
+                        building.osd_back_color or self._default_osd_back_color,
+                        building.osd_font_size or self._default_osd_font_size,
+                        border_style,
+                    )
+                except Exception:
+                    log.debug("Reading the OSD settings of the mpv being "
+                              "built failed.", exc_info=True)
             return self._default_osd_back_color, self._default_osd_font_size, None
         try:
             # osd-border-style was added in mpv ~0.34. Tolerate it being absent.
