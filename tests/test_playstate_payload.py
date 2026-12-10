@@ -18,12 +18,16 @@ if __name__ == "__main__":
         os.path.dirname(os.path.abspath(__file__))))
 
 import sys
+import threading
+import time
 import unittest
 from unittest import mock
 
 sys.argv = ["test"]      # the app parses argv on first config-dir resolution
 
 from jellyfin_mpv_shim.conf import settings  # noqa: E402
+from jellyfin_mpv_shim import mpv_events  # noqa: E402
+from jellyfin_mpv_shim import player as player_module  # noqa: E402
 from jellyfin_mpv_shim.player import PlayerManager  # noqa: E402
 
 
@@ -64,6 +68,14 @@ class _Player:
     def show_text(self, text, *a, **kw):
         """An automatic skip announces itself on the OSD."""
         self.texts.append(text)
+
+    # The resume waits for `playback-time` (see _apply_resume_offset); it is
+    # already set here, so that wait reads it and returns.
+    def observe_property(self, name, handler):
+        pass
+
+    def unobserve_property(self, name, handler):
+        pass
 
 
 class _EmptyQueue:
@@ -120,8 +132,18 @@ class _RefusingPlayer:
     `_apply_resume_offset` catches `Exception` rather than `_mpv_errors`.
     """
 
+    #: Playback has started, so the resume's wait for it returns at once and
+    #: these tests are about the seek itself.
+    playback_time = 0.0
+
     def __init__(self):
         self.commands = []
+
+    def observe_property(self, name, handler):
+        pass
+
+    def unobserve_property(self, name, handler):
+        pass
 
     def command(self, *args):
         self.commands.append(args)
@@ -158,6 +180,7 @@ class TestAFailedResumeStillReportsItsPosition(unittest.TestCase):
         pm._start_in_progress = False
         pm.last_seek = None
         pm._last_ui_seek_time = 0.0
+        pm._load_failed = threading.Event()
         pm._player = player
         PlayerManager._apply_resume_offset(pm, self.RESUME)
         return pm
@@ -181,6 +204,113 @@ class TestAFailedResumeStillReportsItsPosition(unittest.TestCase):
     def test_a_seek_that_lands_records_it_too(self):
         pm = self._apply(_AcceptingPlayer())
 
+        self.assertEqual(self.RESUME, pm.last_seek)
+
+
+class _StartingPlayer:
+    """An mpv between "file opened" and "Starting playback...".
+
+    `duration` is already known, which is what lets `_play_media` call the
+    resume, but `playback-time` is unavailable and a `set` of it is refused
+    until `start()` -- the window a local file opens in while mpv is still
+    loading the subtitles beside it. Shaped like python-mpv-jsonipc: the
+    observer is registered under mpv's dashed name and the property is read
+    back as the underscored attribute.
+    """
+
+    def __init__(self):
+        self.playback_time = None
+        self.commands = []
+        self._observers = {}
+
+    def bind_property_observer(self, name, handler):
+        oid = len(self._observers) + 1
+        self._observers[oid] = (name, handler)
+        return oid
+
+    def unbind_property_observer(self, oid):
+        self._observers.pop(oid, None)
+
+    def start(self):
+        self.playback_time = 0.0
+        for name, handler in list(self._observers.values()):
+            if name == "playback-time":
+                handler(name, self.playback_time)
+
+    def command(self, *args):
+        self.commands.append(args)
+        if args[:2] == ("set", "playback-time"):
+            if self.playback_time is None:
+                raise SystemError("property unavailable")
+            self.playback_time = float(args[2])
+
+
+class TestTheResumeWaitsForPlaybackToStart(unittest.TestCase):
+    """mpv reports `duration` before it takes `playback-time`, and the seek
+    used to go out in between: refused, swallowed, and the file played from
+    the start (and the first timeline tick then reported that position)."""
+
+    RESUME = 136.9
+
+    def setUp(self):
+        for target, name, value in (
+                (player_module, "RESUME_READY_TIMEOUT", 2),
+                (mpv_events, "POLL_INTERVAL_SECS", 0.01)):
+            patcher = mock.patch.object(target, name, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def _apply(self, player, start_after=None, load_failed=False):
+        pm = PlayerManager.__new__(PlayerManager)
+        pm.last_seek = None
+        pm._last_ui_seek_time = 0.0
+        pm._load_failed = threading.Event()
+        if load_failed:
+            pm._load_failed.set()
+        pm._player = player
+        if start_after is not None:
+            threading.Timer(start_after, player.start).start()
+        t0 = time.monotonic()
+        PlayerManager._apply_resume_offset(pm, self.RESUME)
+        return pm, time.monotonic() - t0
+
+    def test_the_seek_waits_for_playback_and_lands(self):
+        player = _StartingPlayer()
+        pm, _ = self._apply(player, start_after=0.2)
+
+        self.assertEqual(self.RESUME, player.playback_time)
+        self.assertEqual([("set", "playback-time", str(self.RESUME))],
+                         player.commands)
+        self.assertEqual(self.RESUME, pm.last_seek)
+
+    def test_the_poll_finds_it_when_the_event_is_lost(self):
+        """The external backend has been seen to drop property-change
+        events; the wait's poll reads the attribute instead."""
+        player = _StartingPlayer()
+        player.start = lambda: setattr(player, "playback_time", 0.0)
+        _, took = self._apply(player, start_after=0.2)
+
+        self.assertEqual(self.RESUME, player.playback_time)
+        # Found by the poll, not by running out the wait and seeking anyway.
+        self.assertLess(took, 1)
+
+    def test_a_failed_load_does_not_wait(self):
+        player = _StartingPlayer()
+        pm, took = self._apply(player, load_failed=True)
+
+        self.assertLess(took, 1)
+        # Still tried, as before the wait existed; still the resume position.
+        self.assertEqual([("set", "playback-time", str(self.RESUME))],
+                         player.commands)
+        self.assertEqual(self.RESUME, pm.last_seek)
+
+    def test_a_timeout_still_tries_the_seek(self):
+        player = _StartingPlayer()
+        pm, took = self._apply(player)
+
+        self.assertGreaterEqual(took, 2)
+        self.assertEqual([("set", "playback-time", str(self.RESUME))],
+                         player.commands)
         self.assertEqual(self.RESUME, pm.last_seek)
 
 
@@ -977,6 +1107,7 @@ class ResumingIntoAnIntroDoesNotSkipItTest(unittest.TestCase):
         pm.playback_time_before_seek = None
         pm.last_seek = None
         pm._last_ui_seek_time = 0.0
+        pm._load_failed = threading.Event()
         pm.skips = []
         pm.skip_intro = lambda: pm.skips.append(1)
         pm.syncplay = type("S", (), {"is_enabled": staticmethod(
@@ -1043,6 +1174,13 @@ class _ShadowingPlayer:
         object.__setattr__(self, "loaded", False)
         object.__setattr__(self, "commands", [])
 
+    # On the class, so neither goes through __getattr__ as a property read.
+    def observe_property(self, name, handler):
+        pass
+
+    def unobserve_property(self, name, handler):
+        pass
+
     def __setattr__(self, name, value):
         try:
             if not self.loaded:
@@ -1094,13 +1232,26 @@ class AResumeThatCannotSeekLeavesNoShadowTest(unittest.TestCase):
     themselves; the logs blamed the server.
     """
 
+    def setUp(self):
+        # The dead file never starts playback, so the resume's wait for it
+        # runs to its timeout before trying the seek; keep that short.
+        for target, name, value in (
+                (player_module, "RESUME_READY_TIMEOUT", 0.2),
+                (mpv_events, "POLL_INTERVAL_SECS", 0.01)):
+            patcher = mock.patch.object(target, name, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
     def _pm(self, loaded):
         pm = PlayerManager.__new__(PlayerManager)
         pm._start_in_progress = False
         pm._player = _ShadowingPlayer()
         object.__setattr__(pm._player, "loaded", loaded)
+        if loaded:
+            pm._player._mpv["playback-time"] = 0.0   # playback has started
         pm.last_seek = None
         pm._last_ui_seek_time = 0.0
+        pm._load_failed = threading.Event()
         return pm
 
     def test_a_resume_onto_a_dead_file_does_not_pin_the_position(self):
