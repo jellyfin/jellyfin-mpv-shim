@@ -7,7 +7,7 @@ msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-10-24 02:13-0400\n"
-"PO-Revision-Date: 2026-12-06 18:33+0000\n"
+"PO-Revision-Date: 2026-12-10 15:49+0000\n"
 "Last-Translator: Translation expert <eleceng4ever@hotmail.com>\n"
 "Language-Team: Arabic <https://translate.jellyfin.org/projects/jellyfin/"
 "jellyfin-mpv-shim/ar/>\n"
@@ -3984,7 +3984,7 @@ msgstr "لم يعد هناك شيء لتنزيله."
 #. Error shown when the Download modal's button failed to queue anything.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 msgid "The download could not be started."
-msgstr ""
+msgstr "تعذر البدء بالتحميل."
 
 #. Shown in place of the filter controls when the server offers nothing to
 #. filter this library by.
@@ -6670,24 +6670,24 @@ msgstr "قوائم تشغيل"
 #: jellyfin_mpv_shim/mpvtk_browser/repository.py
 #, python-format
 msgid "%(name)s (%(server)s)"
-msgstr ""
+msgstr "%(name)s (%(server)s)"
 
 #. Heading of the offline home-screen row listing films on this device.
 #: jellyfin_mpv_shim/mpvtk_browser/repository.py
 msgid "Downloaded Movies"
-msgstr ""
+msgstr "الافلام المحملة"
 
 #. Heading of the offline home-screen row listing standalone videos on this
 #. device.
 #: jellyfin_mpv_shim/mpvtk_browser/repository.py
 msgid "Downloaded Videos"
-msgstr ""
+msgstr "الفيديوهات المحملة"
 
 #. Heading of the offline home-screen row listing television series on this
 #. device.
 #: jellyfin_mpv_shim/mpvtk_browser/repository.py
 msgid "Downloaded Shows"
-msgstr ""
+msgstr "البرامج المحملة"
 
 #. Heading of the offline home-screen row listing books on this device.
 #: jellyfin_mpv_shim/mpvtk_browser/repository.py
@@ -6701,33 +6701,33 @@ msgstr "تحميلات"
 #: jellyfin_mpv_shim/mpvtk_browser/repository.py
 #, python-format
 msgid "Season %d"
-msgstr ""
+msgstr "موسم %d"
 
 #. Status message confirming a setting was written. %s is that setting's
 #. name.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/base.py
 #, python-format
 msgid "Saved: %s"
-msgstr ""
+msgstr "تم حفظ: %s"
 
 #. Status message when what was typed into a settings field was not
 #. accepted. %s is that setting's name.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/base.py
 #, python-format
 msgid "Invalid value: %s"
-msgstr ""
+msgstr "قيمة خاطئة: %s"
 
 #. Status message when saving one setting forced another off. Both
 #. placeholders are settings' names.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/base.py
 #, python-format
 msgid "Saved: %(key)s (also turned off \"%(other)s\")"
-msgstr ""
+msgstr "تم حفظ: %(key)s (كما تم اغلاق \"%(other)s\")"
 
 #. Shown on the Downloads page when nothing is on this device.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/downloads.py
 msgid "Nothing downloaded yet."
-msgstr ""
+msgstr "لم يتم تحميل شيء بعد."
 
 #. Button beside a downloads group that deletes the items in it already
 #. watched. An imperative verb phrase.
@@ -6758,7 +6758,7 @@ msgstr "حذف الملفات المشاهدة المنزلة في %s؟"
 #. that language and is not translated.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/general.py
 msgid "Use the system language"
-msgstr ""
+msgstr "استخدم لغة النظام"
 
 # seeded from jellyfin-web: ShowAdvancedSettings
 #. Checkbox at the top of Settings that reveals the rows not sorted into a
@@ -6786,6 +6786,9 @@ msgid ""
 "Hardware Decoding is the exception: set hwdec there and this app leaves it "
 "alone."
 msgstr ""
+"خيارات MPV المتقدمة تذهب إلى mpv.conf, في هذا المجلد. MPV يقرأها عند البدء "
+"بالتشغيل و يتم تطبيق هذه الاعدادات بعدها, لذا أغلبها يتخطاها. فك الترميز "
+"المعد هو الاستثناء: يتم تحديد hwdec هناك ثم هذا التطبيق يدعها بمفردها."
 
 #. Caption under a settings row whose change does nothing until the
 #. application is started again.
