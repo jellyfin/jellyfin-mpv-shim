@@ -356,23 +356,17 @@ class ConfigDirTest(SettingsCase):
 
 
 class TlsTest(SettingsCase):
-    def test_a_cert_needs_its_key_to_take_effect(self):
-        self.set(tls_client_cert="c.pem", tls_client_key=None,
-                 tls_server_ca=None)
-        self.assertNotIn("tls_cert_file", self.build("default"))
+    """mpv is never started with TLS files: they are global options, so
+    set here they reached every host mpv opened. The player sets them per
+    load, for server URLs only (tests/test_mpv_tls.py)."""
 
-    def test_a_pair_is_passed_through(self):
+    def test_no_tls_options_at_startup(self):
         self.set(tls_client_cert="c.pem", tls_client_key="k.pem",
-                 tls_server_ca=None)
-        opts = self.build("default")
-        self.assertEqual(opts["tls_cert_file"], "c.pem")
-        self.assertEqual(opts["tls_key_file"], "k.pem")
-        self.assertNotIn("tls_ca_file", opts)
-
-    def test_a_ca_is_only_read_alongside_a_pair(self):
-        self.set(tls_client_cert=None, tls_client_key=None,
                  tls_server_ca="ca.pem")
-        self.assertNotIn("tls_ca_file", self.build("default"))
+        opts = self.build("default")
+        for name in ("tls_cert_file", "tls_key_file", "tls_ca_file",
+                     "tls_verify"):
+            self.assertNotIn(name, opts)
 
 
 class AudioDeviceTest(SettingsCase):

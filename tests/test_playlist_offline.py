@@ -974,9 +974,11 @@ class TestPlaylistArtDownload(TmpTest):
             fetched.append(url)
             return FakeResp()
 
-        real, mgr.requests = mgr.requests, type(
-            "R", (), {"get": staticmethod(fake_get)})
-        self.addCleanup(lambda: setattr(mgr, "requests", real))
+        # requests.get itself, not the module name in manager.py: downloads
+        # go through certificates.get, which calls requests.get.
+        patcher = mock.patch.object(mgr.requests, "get", fake_get)
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
         jf = FakeJellyfin([])
         # include_apikey mirrors the apiclient signature; the sync manager

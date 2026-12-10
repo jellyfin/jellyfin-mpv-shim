@@ -28,10 +28,9 @@ from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor
 from typing import Optional
 
-import requests
 from PIL import Image
 
-from .. import imageutil
+from .. import certificates, imageutil
 
 try:
     import pillow_jxl
@@ -205,6 +204,19 @@ def _fit_into(image, box):
     return scale_to_cover(image, bw, bh)
 
 
+def _origin_url(origin):
+    """``https://host:port`` back from a ``(scheme, host, port)`` key as
+    ``_headers_for`` reads them (port None when the url had none)."""
+    try:
+        scheme, host, port = origin
+    except (TypeError, ValueError):
+        return None
+    if not (scheme and host):
+        return None
+    shown = "[%s]" % host if ":" in host else host
+    return "%s://%s%s" % (scheme, shown, ":%d" % port if port else "")
+
+
 def _image_bytes(image):
     """Approximate resident size of a decoded PIL image."""
     try:
@@ -244,30 +256,32 @@ class ThumbnailStore:
     #: go back to seasonally warm. docs/artwork-pipeline.md section 10.2.
     MAX_AGE_SECS = 30 * 24 * 60 * 60
 
-    def __init__(self, cache_dir, verify_ssl=True, max_mem_mb=DEFAULT_MEM_MB,
+    def __init__(self, cache_dir, max_mem_mb=DEFAULT_MEM_MB,
                  max_disk_mb=DEFAULT_DISK_MB, workers=6, notify=None):
         self.cache_dir = cache_dir
         os.makedirs(cache_dir, exist_ok=True)
-        self.verify_ssl = verify_ssl
         self.max_disk_bytes = max_disk_mb * 1024 * 1024
         # Called (thread-safe, no args) when a result is enqueued, so the
         # owner can wake its render loop; it then drains via pump().
         # Use set_notify() to attach one after construction.
         self._notify = notify
 
-        self._session = requests.Session()
         # Size the pool to the worker count and BLOCK on exhaustion.
         # urllib3's pool_block=False default does not queue an over-limit
         # request: it opens a fresh connection and discards it, which is a
         # churn of one-shot TLS handshakes exactly while mpv is opening the
         # stream. docs/artwork-pipeline.md section 10.6.
-        adapter = requests.adapters.HTTPAdapter(
+        self._adapter_kwargs = dict(
             pool_connections=THUMB_POOL_HOSTS,
             pool_maxsize=workers,
             pool_block=True,
         )
-        self._session.mount("http://", adapter)
-        self._session.mount("https://", adapter)
+        # Rebuilt by set_auth when the set of servers changes: each server's
+        # origin gets its own CA and client certificate, and every other
+        # host (a third-party image) gets neither. See certificates.py.
+        self._session_origins: "frozenset[tuple]" = frozenset()
+        self._session = certificates.servers_session(
+            [], **self._adapter_kwargs)
         # origin -> Authorization header, registered by the source when its
         # connections are built. Images are by far the highest-volume
         # first-party requests this app makes, and putting the token in the
@@ -550,6 +564,25 @@ class ThumbnailStore:
         signed out of must stop receiving its old token.
         """
         self._auth = dict(origins or {})
+        self._update_session(self._auth)
+
+    def _update_session(self, origins):
+        """A new session when the servers change, so each one's origin gets
+        its own TLS material. Not on every call: a token refresh for the
+        same servers keeps the warm connection pool.
+
+        The old session is not closed -- a worker may be mid-request on it
+        -- and goes when the last of those finishes."""
+        kwargs = getattr(self, "_adapter_kwargs", None)
+        if kwargs is None:
+            return  # built without __init__ (tests of the header map)
+        wanted = frozenset(origins)
+        if wanted == self._session_origins:
+            return
+        addresses = [_origin_url(o) for o in wanted]
+        self._session = certificates.servers_session(
+            [a for a in addresses if a], **kwargs)
+        self._session_origins = wanted
 
     def _headers_for(self, url):
         """Headers for an artwork request: our user agent always, and the
@@ -601,7 +634,8 @@ class ThumbnailStore:
             pass
 
     def _fetch(self, url):
-        resp = self._session.get(url, timeout=(5, 20), verify=self.verify_ssl,
+        # No verify= here: the session's adapters decide it per origin.
+        resp = self._session.get(url, timeout=(5, 20),
                                  headers=self._headers_for(url))
         resp.raise_for_status()
         return resp.content

@@ -8,6 +8,7 @@ import logging
 
 from ...conf import settings
 from ...constants import OFFLINE_SERVER_UUID
+from ...i18n import _
 from . import deps
 from .base import GatewayCore
 
@@ -241,6 +242,107 @@ class ServersMixin(GatewayCore):
             log.error("mpvtk quick connect reauth failed", exc_info=True)
             return False, None
 
+    # ---- per-server certificates (certificates.py) ----------------------
+
+    def normalize_server_address(self, address):
+        """The address as a sign-in would use it, or "" for nothing typed."""
+        address = (address or "").strip()
+        if not address:
+            return ""
+        try:
+            return deps.clientManager._normalize_server(address)
+        except Exception:
+            log.debug("could not normalise %r", address, exc_info=True)
+            return address
+
+    def certificate_summary(self, address):
+        """What is installed for ``address``: ``{"https": bool, "ca": [...],
+        "client": {...} or None}``. See certificates.summary."""
+        from ... import certificates
+        info = {"https": certificates.tls_origin(address) is not None,
+                "ca": [], "client": None}
+        if info["https"]:
+            try:
+                info.update(certificates.summary(address))
+            except Exception:
+                log.debug("certificate summary failed", exc_info=True)
+        return info
+
+    def install_certificates(self, address, ca_path=None, client_path=None,
+                             ca_password=None,
+                             client_password=None, trust_contained_ca=None,
+                             use_contained_client=None):
+        """Check and keep new files for ``address``. Returns the fields of
+        certificates.InstallResult as a dict -- a password to ask for, or
+        a question about a file that holds both a CA and a client
+        certificate, come back that way. Never raises."""
+        import dataclasses
+        from ... import certificates
+        try:
+            result = certificates.install(
+                address, ca_path=ca_path, client_path=client_path,
+                ca_password=ca_password,
+                client_password=client_password,
+                trust_contained_ca=trust_contained_ca,
+                use_contained_client=use_contained_client)
+        except Exception:
+            log.error("installing certificates failed", exc_info=True)
+            return {"ok": False, "needs_password": False,
+                    "message": _("The certificates could not be saved.")}
+        return dataclasses.asdict(result)
+
+    def open_certificate_file(self, which, path, password=None,
+                              address=None):
+        """Read a file just picked for the ``which`` field ("ca" or
+        "client") of ``address``: the fields of certificates.InstallResult
+        as a dict, so its password, and what to do with the other half of
+        a file that holds both, can be asked at once. Never raises."""
+        import dataclasses
+        from ... import certificates
+        try:
+            result = certificates.open_file(which, path, password, address)
+        except Exception:
+            log.error("reading a certificate file failed", exc_info=True)
+            return {"ok": False, "needs_password": False,
+                    "message": _("The file could not be read.")}
+        return dataclasses.asdict(result)
+
+    def can_pick_files(self):
+        from ... import file_picker
+        try:
+            return file_picker.available()
+        except Exception:
+            return False
+
+    def pick_certificate_file(self, title, initial_dir=None):
+        """A path chosen in the desktop's open-file window, or None.
+        Blocks until it is closed: call it off the UI thread."""
+        from ... import file_picker
+        return file_picker.pick_file(title, initial_dir=initial_dir)
+
+    def remove_certificates(self, address, ca=False, client=False):
+        from ... import certificates
+        try:
+            certificates.remove(address, ca=ca, client=client)
+            return True
+        except Exception:
+            log.error("removing certificates failed", exc_info=True)
+            return False
+
+    def tls_problem(self, address):
+        """Why ``address`` cannot be reached over TLS, or None. For the
+        sign-in form, after a connect failed: a missing CA or client
+        certificate is worth naming, "check your details" is not."""
+        from ... import certificates
+        address = self.normalize_server_address(address)
+        if certificates.tls_origin(address) is None:
+            return None
+        try:
+            return certificates.check_connection(address, timeout=8)
+        except Exception:
+            log.debug("tls probe failed", exc_info=True)
+            return None
+
     def remove_server(self, uuid):
         try:
             deps.clientManager.remove_client(uuid)
@@ -304,6 +406,9 @@ class ServersMixin(GatewayCore):
             return False
 
     def add_server(self, server, username, password, owner_id=None):
+        # A pasted address often has a space or newline around it; the
+        # certificates dialog trims it, so sign-in must too.
+        server = (server or "").strip()
         try:
             return bool(deps.clientManager.login(server, username, password,
                                                  owner_id=owner_id))

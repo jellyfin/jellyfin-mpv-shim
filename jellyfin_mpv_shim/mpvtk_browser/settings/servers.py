@@ -164,6 +164,15 @@ class ServersTabMixin:
             buttons += ([reauth, retry]
                         if sv.get("problem") == CONNECT_SIGNED_OUT
                         else [retry, reauth])
+        # This server's own CA and client certificate. Saving reconnects,
+        # because a connected client holds the files it was built with.
+        buttons.append(
+            Button(_("Certificates"), id="sv-certs-%d" % i, icon="lock",
+                   size="small",
+                   on_click=lambda s=sv: self.open_certificates(
+                       s.get("address"), name=s.get("name"),
+                       on_saved=lambda u=s.get("uuid"):
+                           self.reconnect_server(u, switch=False))))
         buttons.append(
             Button(_("Remove"), id="sv-rm-%d" % i, icon="delete",
                    size="small",

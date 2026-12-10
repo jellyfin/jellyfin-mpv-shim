@@ -495,17 +495,75 @@ settings**.
 
 ### Server connection
 
-- `ignore_ssl_cert` - Don't verify the server's TLS certificate. Default: `false`
+- `ignore_ssl_cert` - Don't verify the Jellyfin server's TLS certificate. Other hosts are
+  always verified. Default: `false`
   - Consider a free Let's Encrypt certificate instead.
-- `tls_client_cert` - Client certificate for a server behind mutual TLS. Default: `null`.
+- `tls_client_cert` - Client certificate (PEM) for Jellyfin servers behind mutual TLS that
+  have no certificate of their own (see [Server certificates](#server-certificates)).
+  Default: `null`. Requires restart.
+- `tls_client_key` - Its private key (PEM, not encrypted). Default: `null`. Requires restart.
+- `tls_server_ca` - CA file (PEM) to verify those servers with. Default: `null`.
   Requires restart.
-- `tls_client_key` - Its private key. Default: `null`. Requires restart.
-- `tls_server_ca` - CA bundle to verify the server with. Default: `null`. Requires restart.
 - `path_substitutions` - With `direct_paths`, rewrite the server's file paths into ones this
   machine can open. Default: `[]`
   - For a server in Docker reporting `/media/...` when you need `Z:\media\...`:
     `[["/media", "Z:\\media"], ["/mnt/media", "\\\\TRUENAS\\Media"]]`
   - `~` and environment variables (`$HOME`, `%USERPROFILE%`) are expanded.
+
+#### Server certificates
+
+Each server can have its own CA certificate (for a server with a private CA) and its own
+client certificate (for a server behind a proxy that requires one, such as nginx with
+`ssl_verify_client on`). They are stored in the config folder under `certs/`, one folder per
+server address (`https_<host>_<port>`):
+
+- `ca.custom.pem` - the CA certificates as imported.
+- `ca.pem` - the file actually used: the custom CA plus the usual public roots.
+- `client.crt.pem` and `client.key.pem` - the client certificate and its private key.
+
+Add them with the **Certificates** button: on a server in Settings > Servers, or on the sign-in
+form for a server you are adding. Choose the files with **Browse…** (the system's open-file
+window: on Linux this needs `zenity` or `kdialog`), or type or paste the paths (quotes are
+fine). Accepted files: PEM, DER or PKCS#12 (`.p12`/`.pfx`) for a CA. A client certificate
+must come as **one file with its private key**: PKCS#12, or a PEM file holding both the
+certificate and the key. A separate key file is not accepted; to join a PEM certificate and
+key, put them in one file (for example `cat client.crt client.key > client.pem`).
+
+- **Passwords** are asked for when a file has one, naming the file: right after it is chosen
+  with Browse, or at Save for a typed path. A wrong password says so and asks again. A
+  password typed for one file is tried for the other too. A file chosen with Browse that
+  cannot be used (no key with a client certificate, not a certificate at all) says so at once.
+- **One file with both**: a `.p12` (or a PEM bundle) often holds the client certificate and
+  the CA that issued it. Picked as the client certificate, you are asked whether to trust the
+  CA in it for this server (only needed when that CA also issued the server's certificate).
+  Picked as the CA certificate, you are asked whether to use the client certificate in it.
+  The question comes right after the file is chosen with Browse (at Save for a typed path),
+  and only while the other field is empty. Yes puts the same file in the other field, so the
+  form shows what will be saved; the same file in both fields uses both. The client
+  certificate itself is never trusted as a CA.
+
+Before anything is kept, the server is checked with the new files; if that fails, nothing
+changes and the reason is shown. If the server needs both, give both at once.
+
+The key is stored **without** a password, readable only by your user, because mpv and FFmpeg
+cannot use an encrypted key.
+
+Reading new files needs the Python package `cryptography`. It comes with the Windows and
+Flatpak builds and with `pip install jellyfin-mpv-shim[all]` (or `[certificates]`). Without
+it, a file cannot be added and the screen says why; certificates already kept still work.
+
+**These certificates are only used for that server** (same scheme, host and port): the API,
+the websocket, images, downloads and playback. Any other host, including one the server
+redirects to, a trailer, or another server, gets the normal checks and no client certificate.
+A server with no certificates of its own uses the `tls_*` settings above.
+
+Known issues:
+
+- FFmpeg built with GnuTLS older than 3.8.13 may not send the client certificate, so
+  playback fails with "A TLS fatal alert has been received". FFmpeg built with OpenSSL is
+  not affected.
+- mpv holds one set of TLS files at a time. If a server stream redirects to another host,
+  or a subtitle comes from another host, mpv keeps using the server's files for it.
 
 ### Playback behaviour
 

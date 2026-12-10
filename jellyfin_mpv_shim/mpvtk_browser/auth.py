@@ -405,6 +405,11 @@ class AuthMixin:
                     Button(_("Use Quick Connect"), id="login-qc",
                            icon="phonelink_lock",
                            on_click=lambda: self._start_quick_connect(route)),
+                    # For a server with a private CA, or one that asks for a
+                    # client certificate: it cannot be reached without them,
+                    # so they have to be given before Connect, here.
+                    Button(_("Certificates"), id="login-certs", icon="lock",
+                           on_click=self._open_login_certificates),
                     Spacer(),
                     # Only offer Cancel when there's something to go back to;
                     # on a first run there is no library behind this screen.
@@ -615,7 +620,7 @@ class AuthMixin:
         before = self._known_server_uuids()
         owner = self._switch_from
 
-        def work():
+        def attempt():
             if reauth:
                 return self.controller.reauthenticate(
                     reauth["uuid"], info["user"], info["pass"],
@@ -629,8 +634,23 @@ class AuthMixin:
             return self.controller.add_server(
                 info["server"], info["user"], info["pass"]), None
 
+        def work():
+            ok, reason = attempt()
+            tls = None
+            if not ok and reason is None:
+                # No better reason known: ask whether TLS was the problem
+                # (an untrusted CA, a missing client certificate). One
+                # extra request, only on a failure.
+                probe = getattr(self.controller, "tls_problem", None)
+                if probe is not None:
+                    try:
+                        tls = probe(info["server"])
+                    except Exception:
+                        tls = None
+            return ok, reason, tls
+
         def done(result):
-            ok, reason = result
+            ok, reason, tls = result
             if ok:
                 self._login_error = None
                 # A password outlives nothing it was typed for (B8).
@@ -647,8 +667,17 @@ class AuthMixin:
                     _("Could not sign in. Please check your details.")
                     if reauth else
                     _("Could not connect. Please check your details."))
+                if tls:
+                    # A TLS reason beats "check your details": no username
+                    # or password fixes an untrusted CA.
+                    generic = tls
                 self._login_error = self._login_failure(reason, generic)
         self.run_async(work, done, ep)
+
+    def _open_login_certificates(self):
+        """The Certificates dialog for the address in the form. Reads the
+        `server` field only -- never the password."""
+        self.open_certificates(self._login.get("server"))
 
     def _known_server_uuids(self):
         """The servers the current source has, before a login adds one."""
