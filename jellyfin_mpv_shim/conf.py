@@ -153,6 +153,10 @@ class Settings(SettingsBase):
     # process, this is what makes a minimized app cost almost nothing.
     mpv_idle_quit: bool = True
     mpv_idle_quit_secs: int = 300
+    # How long mpv gets to quit as the app exits, its scripts' shutdown work
+    # included. Then an external mpv of ours is killed, and the app ends
+    # either way. Read through player.mpv_quit_wait.
+    mpv_quit_wait_secs: int = 5
     direct_paths: bool = False
     remote_direct_paths: bool = False
     path_substitutions: list = []

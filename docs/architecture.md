@@ -394,7 +394,9 @@ new copy that finds the lock held hands off to the dying process and exits.
 failure it guards against is a step that never returns, and anything placed after
 such a step is unreachable by definition. `SHUTDOWN_DEADLINE` is 20 s, generous
 because a step legitimately waiting out a socket timeout must not be cut off and
-blamed for it. `GRACE_SECONDS` is 3.0 and is a budget for **all** stragglers
+blamed for it. `main` adds to it whatever `mpv_quit_wait_secs` gives mpv beyond its
+default 5 s (`mpv_shim.shutdown_deadline`): that is the user's choice, not a wedged
+step, and `exit_watchdog` itself knows no settings. `GRACE_SECONDS` is 3.0 and is a budget for **all** stragglers
 together, not each: most are a socket read about to time out, and waiting lets them
 end normally and keeps the log quiet.
 

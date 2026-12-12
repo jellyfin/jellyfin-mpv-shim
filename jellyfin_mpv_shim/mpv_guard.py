@@ -135,7 +135,8 @@ def _state(handle):
     if st is None:
         st = d.setdefault("_jms_life", {
             "cond": threading.Condition(), "closed": False,
-            "freeing": False, "freed": False, "in": 0, "in_ec": 0,
+            "freeing": False, "freed": False, "ours": False,
+            "in": 0, "in_ec": 0,
             "refuse_with": BrokenPipeError, "on_shutdown": None})
     return st
 
@@ -379,7 +380,10 @@ def _make(base):
             themselves too (python-mpv's ``__del__``, jsonipc's socket
             closing), and every one of them goes through the drain. One that
             finds a free under way returns at once: jsonipc's is its reader
-            thread, which the free is joining."""
+            thread, which the free is joining. So does one after
+            `only_close_frees`."""
+            if _state(self)["ours"]:
+                return
             _close(self, DRAIN_WAIT, free_on_timeout, base.terminate,
                    args, kwargs)
 
@@ -489,6 +493,15 @@ def close(handle, timeout=DRAIN_WAIT):
         handle.terminate()
         return True
     return handle._jms_close(timeout)
+
+
+def only_close_frees(handle):
+    """From here a library's own ``terminate()`` does nothing, and the
+    caller owes the `close`. For quitting an external mpv and giving it time:
+    mpv drops its socket as it begins to quit, and jsonipc's answer to that
+    is to terminate the process, scripts' shutdown work and all."""
+    if hasattr(type(handle), "_jms_armed"):
+        _state(handle)["ours"] = True
 
 
 def mark_closed(handle):

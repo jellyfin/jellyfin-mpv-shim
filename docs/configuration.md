@@ -501,6 +501,10 @@ settings**.
   play or when the library is reopened. Never while the library is on screen, and never an mpv
   you started yourself (`mpv_ext` with `mpv_ext_start: false`). Default: `true`
 - `mpv_idle_quit_secs` - Idle seconds before that happens. Default: `300`
+- `mpv_quit_wait_secs` - Seconds mpv gets to quit when the app closes, your own mpv scripts'
+  shutdown work included. Default: `5`, and never less than 1.
+  - An external mpv that the app started (`mpv_ext`) is killed when the time is up. One you
+    started yourself is left running.
 
 ### Server connection
 

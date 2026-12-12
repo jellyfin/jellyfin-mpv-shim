@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: jellyfin-mpv-shim\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-08 00:28-0500\n"
+"POT-Creation-Date: 2026-12-12 18:29-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2883,6 +2883,13 @@ msgstr ""
 msgid "Hide the Player Controls After (seconds)"
 msgstr ""
 
+#. Label of the number field for the "mpv_quit_wait_secs" setting (Settings >
+#. General, among the advanced settings): how long the video player, MPV, gets
+#. to shut down when the app closes. MPV is a product name.
+#: jellyfin_mpv_shim/mpvtk_browser/config.py
+msgid "Time for MPV to Quit (seconds)"
+msgstr ""
+
 #. Label of the number field for the "hud_wake_deadzone" setting (Settings >
 #. Playback > Player Controls): how many pixels the mouse must move before the
 #. hidden playback controls appear.
@@ -3475,6 +3482,17 @@ msgid ""
 "Narrowing the window shrinks the controls until the smallest button reaches "
 "the accessibility minimum, instead of dropping buttons sooner. Off keeps the "
 "older, larger floor."
+msgstr ""
+
+#. Explanation shown under the "Time for MPV to Quit (seconds)" setting
+#. (Settings > General, among the advanced settings). "Scripts" are add-ons
+#. the user installed for MPV; "external" means a separate MPV program rather
+#. than the built-in one.
+#: jellyfin_mpv_shim/mpvtk_browser/config.py
+msgid ""
+"How long MPV may take to quit when the app closes. Your own MPV scripts can "
+"finish their work in that time. An external MPV that the app started is "
+"ended by force after it."
 msgstr ""
 
 #. Explanation shown under the "Mouse Back/Forward Buttons Skip Chapters"

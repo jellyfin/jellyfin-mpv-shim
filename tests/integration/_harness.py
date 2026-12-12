@@ -958,6 +958,28 @@ class FakeMPVLibmpv(FakeMPV):
             self._journal.record("mpv", "event-client-freed")
 
 
+class _FakeMPVProcess:
+    """python-mpv-jsonipc's `MPVProcess`, as far as the shim reaches: the
+    `Popen` under it, which ends on a quit, a terminate or a kill."""
+
+    class Popen:
+        def __init__(self):
+            self.ended = threading.Event()
+            self.killed = False
+
+        def wait(self, timeout=None):
+            if not self.ended.wait(timeout):
+                raise subprocess.TimeoutExpired("mpv", timeout)
+            return 0
+
+        def kill(self):
+            self.killed = True
+            self.ended.set()
+
+    def __init__(self):
+        self.process = self.Popen()
+
+
 class FakeMPVJsonIPC(FakeMPV):
     """python-mpv-jsonipc's surface: observers registered by id.
 
@@ -978,6 +1000,16 @@ class FakeMPVJsonIPC(FakeMPV):
         # player._on_ipc_closed), because mpv's "shutdown" event is not
         # guaranteed to reach an IPC client first.
         self.quit_callback = None
+        # None for an mpv it only attached to; `start_mpv` defaults to True
+        # there. What tells the shim whose mpv this is.
+        self.mpv_process = (_FakeMPVProcess()
+                            if options.get("start_mpv", True) else None)
+
+    def command(self, *args):
+        result = super().command(*args)
+        if args[:1] == ("quit",) and self.mpv_process is not None:
+            self.mpv_process.process.ended.set()
+        return result
 
     @property
     def event_bindings(self):

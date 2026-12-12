@@ -691,6 +691,20 @@ builds a second mpv that nobody owns (#828).
   can still start a render loop as the exit quits mpv; its first call
   after the shutdown is refused by the handle (below) and the loop ends.
 
+- **The exit gives mpv `mpv_quit_wait_secs` to quit** (5 by default), and
+  `exit_watchdog`'s deadline grows by whatever is added to that. It is what
+  mpv's scripts have for their own "shutdown" work (#866), on either backend.
+  When it runs out the app ends anyway, and **an external mpv the app started
+  is killed first**: the library's own terminate-then-kill is still seconds
+  away, and that process would outlive the app. The library has to be kept
+  from ending it too early as well: mpv drops its IPC socket as it *begins* to
+  quit, and jsonipc's reader answers with a SIGTERM at once, so the exit
+  claims the free first (`mpv_guard.only_close_frees`). "Started by us" is the
+  handle's answer (`_started_by_us`, its `mpv_process`), never
+  `settings.mpv_ext_start`, which is about the next launch; an mpv the user
+  started is never quit and never killed. `idle_quit` is not an exit: there
+  the library's own bounds apply.
+
 `_lock` is an RLock, so the builder's own thread is the one caller that would
 get past it; `_reopen_mpv` refuses that call rather than build recursively.
 

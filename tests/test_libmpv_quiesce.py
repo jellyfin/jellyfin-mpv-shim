@@ -18,8 +18,11 @@ if __name__ == "__main__":
         os.path.dirname(os.path.abspath(__file__))))
 
 import os
+import shutil
+import signal
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import unittest
@@ -288,7 +291,8 @@ class QuitAtExitTest(unittest.TestCase):
                     pm._terminate_thread = threading.Thread(
                         target=release.wait, args=(5,), daemon=True)
                     pm._terminate_thread.start()
-                with mock.patch.object(player_module, "MPV_QUIT_WAIT", -1.9), \
+                with mock.patch.object(player_module, "mpv_quit_wait",
+                                       lambda: 0.1), \
                         self.assertLogs("player", "WARNING") as logs:
                     self.exit(pm)
                 self.assertIn("did not finish", "\n".join(logs.output))
@@ -522,6 +526,130 @@ class TwoClosersTest(unittest.TestCase):
         self.assertLess(time.monotonic() - started, 0.5)
 
 
+#: An mpv script that works at "shutdown" for as long as it is told and then
+#: leaves a mark. mpv does not end by itself before its scripts have.
+_SLOW_SCRIPT = """
+mp.register_event("shutdown", function()
+    local till = mp.get_time() + %s
+    while mp.get_time() < till do end
+    local f = io.open(%r, "w"); f:write("done"); f:close()
+end)
+"""
+
+
+class AtTheExitMpvGetsItsTimeTest(unittest.TestCase):
+    """`mpv_quit_wait_secs`, against a real mpv whose script is busy when the
+    app exits. One second and six around a script that needs three: the
+    default's shape, without its ten seconds."""
+
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.dir, True)
+        self.mark = os.path.join(self.dir, "mark").replace("\\", "/")
+        self.script = os.path.join(self.dir, "slow.lua")
+
+    def write_script(self, seconds):
+        with open(self.script, "w", encoding="utf-8") as fh:
+            fh.write(_SLOW_SCRIPT % (seconds, self.mark))
+
+    def external(self, **kwargs):
+        try:
+            import python_mpv_jsonipc
+        except Exception as error:
+            self.skipTest("python-mpv-jsonipc is not importable: %s" % error)
+        if shutil.which("mpv") is None:
+            self.skipTest("no mpv binary")
+        patch = mock.patch.object(python_mpv_jsonipc, "TIMEOUT", 5)
+        patch.start()       # what `bound_ipc_replies` does at the exit
+        self.addCleanup(patch.stop)
+        handle = mpv_guard.guarded(python_mpv_jsonipc.MPV)(
+            vo="null", ao="null", idle="yes", config="no",
+            script=self.script, discard_output=True, **kwargs)
+        mpv_guard.arm(handle)
+        return handle
+
+    def exit(self, handle, wait):
+        pm = PlayerManager.__new__(PlayerManager)
+        pm._player = handle
+        pm._mpv_alive = True
+        pm._lock = threading.RLock()
+        pm._terminate_thread = None
+        pm.on_mpv_terminated = pm.on_mpv_gone = None
+        with mock.patch.object(player_module, "is_using_ext_mpv", True), \
+                mock.patch.object(player_module.settings,
+                                  "mpv_quit_wait_secs", wait), \
+                mock.patch.object(player_module.settings, "mpv_ext_start",
+                                  handle.mpv_process is None):
+            started = time.monotonic()
+            pm._quit_mpv_at_exit(*pm._take_mpv_for_exit())
+            return time.monotonic() - started
+
+    def test_an_mpv_that_will_not_quit_is_gone_when_the_app_is(self):
+        self.write_script(60)
+        handle = self.external()
+        process = handle.mpv_process.process
+        self.addCleanup(process.kill)
+        if os.name == "posix":      # ... nor hears a SIGTERM
+            process.send_signal(signal.SIGSTOP)
+        took = self.exit(handle, 1)
+        self.assertIsNotNone(process.poll(), "left running behind the app")
+        self.assertLess(took, 4)
+
+    def test_a_script_is_cut_off_at_the_wait_and_finishes_within_it(self):
+        self.write_script(3)
+        for wait, finishes in ((1, False), (6, True)):
+            with self.subTest(wait=wait):
+                handle = self.external()
+                process = handle.mpv_process.process
+                self.addCleanup(process.kill)
+                self.exit(handle, wait)
+                self.assertIsNotNone(process.poll())
+                self.assertEqual(finishes, os.path.exists(self.mark))
+
+    def test_an_mpv_the_user_started_survives(self):
+        self.write_script(0)
+        name = ("jms-test-%d" % os.getpid() if os.name == "nt"
+                else os.path.join(self.dir, "ipc"))
+        mpv_bin = shutil.which("mpv")
+        if mpv_bin is None:
+            self.skipTest("no mpv binary")
+        process = subprocess.Popen(
+            [mpv_bin, "--idle", "--no-config", "--vo=null", "--ao=null",
+             "--terminal=no", "--input-ipc-server=" + name],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self.addCleanup(process.wait, 10)
+        self.addCleanup(process.kill)
+        deadline = time.monotonic() + 10
+        while time.monotonic() < deadline and os.name != "nt" \
+                and not os.path.exists(name):
+            time.sleep(0.05)
+        handle = self.external(start_mpv=False, ipc_socket=name)
+        self.assertIsNone(handle.mpv_process)
+        self.exit(handle, 1)
+        time.sleep(0.5)
+        self.assertIsNone(process.poll(), "an mpv of the user's was ended")
+
+    @unittest.skipUnless(hasattr(player_module.mpv, "ShutdownError"),
+                         "libmpv backend not loaded")
+    def test_the_same_wait_for_the_in_process_mpv(self):
+        """Nothing to kill there, and the same cut-off: the process ends."""
+        self.write_script(3)
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        for wait, finishes in ((1, False), (6, True)):
+            with self.subTest(wait=wait):
+                body = """
+p.command("load-script", %r); time.sleep(0.7)
+player.settings.mpv_quit_wait_secs = %d
+pm._lock, pm._terminate_thread, pm.on_mpv_gone = threading.RLock(), None, None
+pm._quit_mpv_at_exit(*pm._take_mpv_for_exit())
+""" % (self.script.replace("\\", "/"), wait)
+                child = subprocess.run(
+                    [sys.executable, "-c", _REAL % body, root],
+                    capture_output=True, text=True, timeout=60)
+                self.assertEqual(0, child.returncode, child.stderr[-800:])
+                self.assertEqual(finishes, os.path.exists(self.mark))
+
+
 class QuitExtMpvTest(unittest.TestCase):
     def test_a_broken_pipe_on_quit_still_waits_for_the_process(self):
         # The quit may have landed: mpv can exit before its reply is written.
@@ -529,7 +657,24 @@ class QuitExtMpvTest(unittest.TestCase):
         player.command.side_effect = BrokenPipeError
         PlayerManager._quit_ext_mpv(player)
         player.mpv_process.process.wait.assert_called_once_with(
-            player_module.MPV_QUIT_WAIT)
+            player_module.mpv_quit_wait())
+
+    def test_the_wait_is_the_setting_and_never_below_a_second(self):
+        for setting, wait in ((5, 5), (12, 12), (1, 1), (0, 1), (-3, 1)):
+            with mock.patch.object(player_module.settings,
+                                   "mpv_quit_wait_secs", setting):
+                self.assertEqual(wait, player_module.mpv_quit_wait())
+
+    def test_the_watchdog_allows_for_a_longer_wait(self):
+        """`arm` covers the whole shutdown: at the default it is untouched,
+        and a longer wait for mpv is not a wedged step."""
+        from jellyfin_mpv_shim import exit_watchdog, mpv_shim
+
+        for setting, extra in ((5, 0), (1, 0), (60, 55)):
+            with mock.patch.object(player_module.settings,
+                                   "mpv_quit_wait_secs", setting):
+                self.assertEqual(exit_watchdog.SHUTDOWN_DEADLINE + extra,
+                                 mpv_shim.shutdown_deadline())
 
 
 if __name__ == "__main__":

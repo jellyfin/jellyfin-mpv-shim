@@ -742,6 +742,7 @@ LABEL_OVERRIDES = {
     "hud_scrim": _("Shading Behind the Player Controls"),
     "hud_autohide": _("When the Player Controls Hide"),
     "hud_hide_secs": _("Hide the Player Controls After (seconds)"),
+    "mpv_quit_wait_secs": _("Time for MPV to Quit (seconds)"),
     "hud_wake_deadzone": _("Mouse Movement to Show the Player Controls (pixels)"),
     "hud_auto_scale": _("Shrink the Player Controls on a Narrow Window"),
     "mouse_chapter_nav": _("Mouse Back/Forward Buttons Skip Chapters"),
@@ -1119,6 +1120,10 @@ NOTES = {
                         "the smallest button reaches the accessibility "
                         "minimum, instead of dropping buttons sooner. "
                         "Off keeps the older, larger floor."),
+    "mpv_quit_wait_secs": _(
+        "How long MPV may take to quit when the app closes. Your own MPV "
+        "scripts can finish their work in that time. An external MPV that "
+        "the app started is ended by force after it."),
     "mouse_chapter_nav": _(
         "During playback only; in the library those buttons stay Back and "
         "Forward. Off by default because they are easy to hit by accident on "

@@ -109,6 +109,7 @@ picked was the wrong one or whether the control does nothing.
 | `theme` | colours only — see below |
 | `reader_font_size`, `reader_theme`, `reader_justify` | re-read every frame by the reader |
 | `comic_fit` | read per call |
+| `mpv_quit_wait_secs` | read as the app exits |
 
 ### Applies to the next thing you play
 

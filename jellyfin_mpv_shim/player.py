@@ -695,6 +695,18 @@ def _outgoing(handle):
         "_jms_outgoing", {"arranged": Event(), "until": None})
 
 
+def _started_by_us(handle):
+    """Whether this mpv is a process the app started. An mpv the user runs
+    (`mpv_ext_start: false`) is never quit or killed. The handle's own
+    answer, not the setting's: that one is about the next launch."""
+    return getattr(handle, "__dict__", {}).get("mpv_process") is not None
+
+
+def mpv_quit_wait():
+    """Seconds mpv gets to quit at the app's exit (`mpv_quit_wait_secs`)."""
+    return max(1, settings.mpv_quit_wait_secs)
+
+
 #: How long a libmpv quit may take before the handle is destroyed anyway.
 MPV_QUIT_WAIT = 3.0
 #: How long re-opens wait, in all, for the previous mpv to be gone.
@@ -5396,7 +5408,7 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
             # this is cleared when the browser minimizes, so a minimized app
             # *does* idle-quit — which is most of the point of minimizing.
             return
-        if is_using_ext_mpv and not settings.mpv_ext_start:
+        if is_using_ext_mpv and not _started_by_us(self._player):
             # Never kill an mpv the user launched themselves.
             return
         wlog.info("QUIT: %s (video=%d mpvtk=%d)", reason,
@@ -5494,7 +5506,7 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         _mark_own_close(player)
         if not is_using_ext_mpv:
             _quiesce_libmpv(player)
-        elif at_exit and settings.mpv_ext_start:
+        elif at_exit and _started_by_us(player):
             # Never quit an mpv the user started; terminate below only
             # drops our connection to it.
             self._quit_ext_mpv(player)
@@ -5514,7 +5526,9 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
 
     @staticmethod
     def _quit_ext_mpv(player):
-        """Ask the external mpv to quit and wait for it to exit, bounded."""
+        """Ask the external mpv to quit and wait for it to exit, bounded.
+        The close that follows is what ends one that did not."""
+        mpv_guard.only_close_frees(player)
         proc = getattr(getattr(player, "mpv_process", None), "process", None)
         try:
             player.command("quit")
@@ -5524,7 +5538,7 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         if proc is None:
             return
         try:
-            proc.wait(MPV_QUIT_WAIT)
+            proc.wait(mpv_quit_wait())
         except Exception:
             log.debug("mpv did not quit before terminate", exc_info=True)
 
@@ -5534,7 +5548,7 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         nothing to do but let a terminate in flight finish."""
         term = self._terminate_thread
         if term is not None and term.is_alive():
-            self._join_terminate_for_exit(term)
+            self._join_terminate_for_exit(term, player)
         if not was_alive:
             return
         # Gone BEFORE the terminate starts, unlike idle_quit: here the browser
@@ -5545,14 +5559,26 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         # A thread of its own: _quiesce_libmpv must never run on mpv's event
         # thread.
         self._join_terminate_for_exit(
-            self._begin_terminate(player, at_exit=True))
+            self._begin_terminate(player, at_exit=True), player)
 
     @staticmethod
-    def _join_terminate_for_exit(term):
-        term.join(timeout=MPV_QUIT_WAIT + 2)
-        if term.is_alive():
+    def _join_terminate_for_exit(term, player):
+        wait = mpv_quit_wait()
+        term.join(wait)
+        if not term.is_alive():
+            return
+        if not _started_by_us(player):
             log.warning("mpv terminate did not finish within %.0fs; exiting "
-                        "anyway", MPV_QUIT_WAIT + 2)
+                        "anyway", wait)
+            return
+        # The app is about to end, and the library's own kill is further off
+        # than that: left alone this mpv would outlive it.
+        log.warning("mpv did not quit within %.0fs; killing it", wait)
+        try:
+            player.mpv_process.process.kill()
+        except Exception:
+            log.debug("could not kill mpv", exc_info=True)
+        term.join(2)            # the terminate reaps it
 
     def _take_mpv_for_exit(self):
         """main's first shutdown step takes mpv: from here mpv counts as

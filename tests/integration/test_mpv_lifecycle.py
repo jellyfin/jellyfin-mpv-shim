@@ -190,13 +190,11 @@ class _IdleMixin:
         self.assertFalse(player.terminated, "idle_quit terminated the player")
 
     def _assert_gated_noop(self, pm):
-        # Force the user-launched-external backend gate open (mpv_ext_start True)
-        # so the *specific* gate the sub-test set (video / menu / syncplay /
-        # webview) is what makes idle_quit no-op — not the backend gate. Works on
-        # both fake legs (on jsonipc the harness sets mpv_ext_start False, which
-        # would otherwise block).
-        with mock.patch.object(player_module.settings, "mpv_ext_start", True):
-            self._assert_noop(pm)
+        # An mpv of ours on both legs, so the *specific* gate the sub-test set
+        # (video / menu / syncplay / webview) is what makes idle_quit no-op —
+        # not the one for an mpv the user launched.
+        pm._player.__dict__["mpv_process"] = h._FakeMPVProcess()
+        self._assert_noop(pm)
 
     def _assert_fires(self, pm):
         tp = pm.trickplay
@@ -217,7 +215,7 @@ class IdleQuitGatingTest(_IdleMixin, unittest.TestCase):
     external mpv (the re-open re-creates the player and drains the outgoing
     instance's stale tasks), but never while a video, an open menu, an active
     SyncPlay group, an on-screen in-window UI, or a *user-launched* external
-    mpv (``mpv_ext_start`` False) is in play. Backend globals are patched so both
+    mpv (no process of ours behind the handle) is in play. Backend globals are patched so both
     fake legs exercise both branches deterministically (no real spawn)."""
 
     def test_noop_when_mpv_not_alive(self):
@@ -251,12 +249,17 @@ class IdleQuitGatingTest(_IdleMixin, unittest.TestCase):
         self._assert_gated_noop(pm)
 
     def test_noop_for_user_launched_external_mpv(self):
-        # External mpv the user started themselves (mpv_ext_start False) must
-        # never be killed.
-        pm = self._idle_player()
-        with mock.patch.object(player_module, "is_using_ext_mpv", True), \
-                mock.patch.object(player_module.settings, "mpv_ext_start", False):
-            self._assert_noop(pm)
+        # An external mpv the user started themselves must never be killed,
+        # whatever the setting says by now: that one is about the next launch.
+        for setting in (False, True):
+            with self.subTest(mpv_ext_start=setting), \
+                    mock.patch.object(player_module, "is_using_ext_mpv",
+                                      True), \
+                    mock.patch.object(player_module.settings,
+                                      "mpv_ext_start", setting):
+                pm = self._idle_player()
+                pm._player.__dict__["mpv_process"] = None
+                self._assert_noop(pm)
 
     def test_fires_on_in_process_libmpv(self):
         # In-process libmpv re-creates fine (the reopen wedge was stale queued
@@ -268,12 +271,17 @@ class IdleQuitGatingTest(_IdleMixin, unittest.TestCase):
             self._assert_fires(pm)
 
     def test_fires_on_managed_external_mpv(self):
-        # A managed external mpv (mpv_ext_start True): idle_quit terminates it;
-        # the re-open spawns a fresh process.
-        pm = self._idle_player(with_trickplay=True)
-        with mock.patch.object(player_module, "is_using_ext_mpv", True), \
-                mock.patch.object(player_module.settings, "mpv_ext_start", True):
-            self._assert_fires(pm)
+        # A managed external mpv: idle_quit terminates it, the setting
+        # flipped since or not; the re-open spawns a fresh process.
+        for setting in (True, False):
+            with self.subTest(mpv_ext_start=setting), \
+                    mock.patch.object(player_module, "is_using_ext_mpv",
+                                      True), \
+                    mock.patch.object(player_module.settings,
+                                      "mpv_ext_start", setting):
+                pm = self._idle_player(with_trickplay=True)
+                pm._player.__dict__["mpv_process"] = h._FakeMPVProcess()
+                self._assert_fires(pm)
 
 
 class ShutdownGuardTest(unittest.TestCase):
@@ -285,7 +293,8 @@ class ShutdownGuardTest(unittest.TestCase):
         # Register the real shutdown handler on a FakeMPV by driving _init_mpv.
         pm = h.build_player(player_module, test=self)
         pm._mpv_alive = False
-        pm._ensure_mpv()   # runs _init_mpv -> registers the shutdown callback
+        with mock.patch.object(player_module.settings, "mpv_ext_start", True):
+            pm._ensure_mpv()   # runs _init_mpv -> registers the callback
         pm._video = None
         # Drop any tasks _init_mpv might have queued (there are none today).
         with pm.evt_queue.mutex:
@@ -300,9 +309,7 @@ class ShutdownGuardTest(unittest.TestCase):
         pm.mpvtk_active = False
         stop_cmds = []
         with mock.patch.object(player_module.PlayerManager, "exec_stop_cmd",
-                               staticmethod(lambda: stop_cmds.append(True))), \
-                mock.patch.object(player_module.settings, "mpv_ext_start",
-                                  True):
+                               staticmethod(lambda: stop_cmds.append(True))):
             pm.idle_quit()
             self.assertFalse(pm._mpv_alive, "idle_quit did not fire")
             pm._terminate_thread.join(10)

@@ -214,16 +214,21 @@ class PlayerTerminateTest(unittest.TestCase):
         if not player.is_using_ext_mpv:
             self.skipTest("external-mpv backend only")
         for started_by_us in (True, False):
-            with self.subTest(mpv_ext_start=started_by_us), \
-                    mock.patch.object(player.settings, "mpv_ext_start",
-                                      started_by_us):
-                pm = h.build_player(player, test=self)
-                pm.stop = lambda: None
-                pm.trickplay = None
-                handle = pm._player
-                pm.terminate()
-                self.assertEqual(started_by_us,
-                                 ("quit",) in handle.commands)
+            # Flipped in Settings since: it is about the next launch.
+            for setting in (started_by_us, not started_by_us):
+                with self.subTest(started_by_us=started_by_us,
+                                  mpv_ext_start=setting), \
+                        mock.patch.object(player.settings, "mpv_ext_start",
+                                          setting):
+                    pm = h.build_player(player, test=self)
+                    pm.stop = lambda: None
+                    pm.trickplay = None
+                    handle = pm._player
+                    if not started_by_us:
+                        handle.__dict__["mpv_process"] = None
+                    pm.terminate()
+                    self.assertEqual(started_by_us,
+                                     ("quit",) in handle.commands)
 
 
 class ExitTakesMpvTest(unittest.TestCase):
