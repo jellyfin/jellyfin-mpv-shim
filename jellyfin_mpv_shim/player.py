@@ -685,8 +685,20 @@ def _mark_own_close(handle):
         _set_shutdown_seen(handle)
 
 
+def _outgoing(handle):
+    """The teardown an mpv owes, recorded when it is marked dead and read by
+    the re-open that replaces it: ``arranged`` is set once it has a running
+    thread and nothing of mpv's end is still to land, ``until`` is when the
+    re-opens waiting for it give up. On the handle, so it cannot be another
+    one's, and through `__dict__` for the reason `_shutdown_seen` gives."""
+    return handle.__dict__.setdefault(
+        "_jms_outgoing", {"arranged": Event(), "until": None})
+
+
 #: How long a libmpv quit may take before the handle is destroyed anyway.
 MPV_QUIT_WAIT = 3.0
+#: How long re-opens wait, in all, for the previous mpv to be gone.
+OUTGOING_WAIT = 10.0
 
 
 def _quiesce_libmpv(handle):
@@ -1043,11 +1055,7 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         # Wait for a previous instance's terminate to finish before a re-open
         # builds a new one — see _terminate_thread. Joining (not polling) also
         # avoids the libmpv segfault from touching a handle mid-teardown.
-        term = self._terminate_thread
-        if term is not None and term.is_alive():
-            term.join(timeout=10)
-            if term.is_alive():
-                log.warning("Previous mpv terminate did not finish in time.")
+        self._await_outgoing()
         self._terminate_thread = None
 
         # Discard tasks the outgoing instance queued while tearing down. Its
@@ -1055,7 +1063,7 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         # finished_callbacks onto evt_queue; if they survive into the re-opened
         # session the pump runs them against the NEW video — _handle_mpv_shutdown
         # nulls self._video, after which the new player's eof is ignored and
-        # auto-advance silently stops. Unless the join above timed out, the
+        # auto-advance silently stops. Unless the wait above ran out, the
         # old event thread is dead and nothing re-queues after this drain;
         # a timeout is given up on (docs/do-not-fix.md F53).
         while True:
@@ -1073,6 +1081,48 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
             except Exception:
                 log.debug("Stopping previous trickplay failed", exc_info=True)
             self.trickplay = None
+
+    def _begin_terminate(self, handle, at_exit=False):
+        """The one way a terminate starts. Started before it is published:
+        a re-open joins what it finds, and `join` on a thread that has not
+        started raises.
+
+        Last in whatever ends an mpv: from here a re-open may go ahead, so
+        anything the old one's end does to shared state -- dropping the
+        video, queueing a task -- has to have happened."""
+        term = Thread(target=self._terminate_mpv, args=(handle,),
+                      kwargs={"at_exit": at_exit}, daemon=True)
+        term.start()
+        self._terminate_thread = term
+        _outgoing(handle)["arranged"].set()
+        return term
+
+    def _await_outgoing(self):
+        """Before building on top of a dead mpv: wait until its teardown is
+        arranged, then for it to finish. mpv counts as dead from the instant
+        it says so, a moment before its teardown exists, and a re-open in
+        that moment found nothing to join and lost the new video to the old
+        one's shutdown. `OUTGOING_WAIT` covers both waits, and both of a
+        re-open's calls here; then it is given up on (do-not-fix F53)."""
+        handle = getattr(self, "_player", None)
+        if self._mpv_alive or self._mpv_exiting:
+            return
+        outgoing = getattr(handle, "__dict__", {}).get("_jms_outgoing")
+        if outgoing is None:        # none yet, or one still being built
+            return
+        if outgoing["until"] is None:
+            outgoing["until"] = time.monotonic() + OUTGOING_WAIT
+
+        def left():
+            return max(0.0, outgoing["until"] - time.monotonic())
+
+        arranged = outgoing["arranged"].wait(left())
+        term = self._terminate_thread
+        if term is not None and term is not threading.current_thread():
+            term.join(left())
+            arranged = arranged and not term.is_alive()
+        if not arranged:
+            log.warning("Previous mpv terminate did not finish in time.")
 
     def _effective_osc_style(self):
         """The OSC style this mpv should be built with.
@@ -1292,10 +1342,7 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
             _set_shutdown_seen(player)
             self._mpv_building = None
         self._mark_mpv_dead()
-        self._terminate_thread = Thread(
-            target=self._terminate_mpv, args=(player,), daemon=True
-        )
-        self._terminate_thread.start()
+        self._begin_terminate(player)
 
     def _configure_new_mpv(self, osc_style):
         """Everything `_init_mpv` does to a handle once it exists."""
@@ -1480,16 +1527,19 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         """The one place `_mpv_alive` goes True. A handle that shut down
         while it was being built is a failed build, not a live mpv."""
         with _LIFECYCLE_LOCK:
-            if _shutdown_seen(player):
+            # From here mpv's "shutdown" closes the handle and marks it dead
+            # in one step (`_mark_mpv_dead`); before it, mid-build, the
+            # guard only closes it and the check below fails the build.
+            # Installed BEFORE the check: the guard may have closed the
+            # handle with the player's handler still to run, and one that
+            # closes it after the check finds this hook.
+            mpv_guard.on_shutdown(player, functools.partial(
+                self._mark_mpv_dead, player, close=True))
+            if _shutdown_seen(player) or mpv_guard.is_closed(player):
                 raise MpvShutDownDuringBuild(
                     "mpv shut down before its build finished")
             self._mpv_building = None
             self._mpv_alive = True
-            # From here mpv's "shutdown" closes the handle and marks it dead
-            # in one step (`_mark_mpv_dead`); before it, mid-build, the
-            # guard only closes it and the publish above fails the build.
-            mpv_guard.on_shutdown(player, functools.partial(
-                self._mark_mpv_dead, player, close=True))
 
     def _mark_mpv_dead(self, player=None, close=False):
         """The one place `_mpv_alive` goes False. With `player`, only while
@@ -1506,6 +1556,8 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
             if player is not None and player is not self._player:
                 return False
             was_alive = self._mpv_alive
+            if was_alive:
+                _outgoing(self._player)     # before anyone can see it dead
             self._mpv_alive = False
             return was_alive
 
@@ -1521,12 +1573,9 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         caller = player_window._caller()
         failures = self._mpv_build_failures
         # The previous mpv's terminate, outside `_lock`, so nothing else that
-        # takes it waits on a dying mpv too. `_teardown_player` joins it again,
+        # takes it waits on a dying mpv too. `_teardown_player` waits again,
         # which is then instant. A play arrives here holding `_lock` already.
-        term = self._terminate_thread
-        if (term is not None and term is not threading.current_thread()
-                and not self._mpv_alive):
-            term.join(timeout=10)
+        self._await_outgoing()
         with self._lock:
             if self._mpv_alive:
                 return True
@@ -2181,13 +2230,11 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         # the action thread under _lock, serialized against stop()/play().
         self.should_send_timeline = False
         self.put_task(self._handle_mpv_shutdown)
-        # The next re-open joins this (see _teardown_player), so a cast
-        # landing right after a user-close can't build the new instance
-        # while this one is still tearing down.
-        self._terminate_thread = Thread(
-            target=self._terminate_mpv, args=(handle,), daemon=True
-        )
-        self._terminate_thread.start()
+        # The next re-open waits for this, so a cast landing right after a
+        # user-close can't build the new instance while this one is still
+        # tearing down -- and after the task above, which that re-open drops
+        # with the rest of the queue (_teardown_player).
+        self._begin_terminate(handle)
 
     #: What makes the shim's seek different from mpv's, and so what is worth
     #: claiming a key for. Only ``use_web_seek`` is left: the six seek
@@ -5359,10 +5406,7 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         player = self._player
         self._teardown_player()
         self._mark_mpv_dead()
-        self._terminate_thread = Thread(
-            target=self._terminate_mpv, args=(player,), daemon=True
-        )
-        self._terminate_thread.start()
+        self._begin_terminate(player)
         # The handle is no longer ours: let attached UIs stop pushing to it.
         # NOT the point at which they may free buffers mpv reads by address —
         # terminate is still running on the thread above. That is
@@ -5413,12 +5457,9 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
             self.put_task(self.exec_stop_cmd)
         # If we spawned this (now unresponsive) mpv, make sure it's gone —
         # otherwise the next play() starts a second instance on top of a
-        # possibly still-running one. The next re-open joins this thread (see
-        # _teardown_player) so the new instance isn't built concurrently.
-        self._terminate_thread = Thread(
-            target=self._terminate_mpv, args=(self._player,), daemon=True
-        )
-        self._terminate_thread.start()
+        # possibly still-running one. The next re-open waits for this, so it
+        # comes after the video has been dropped above.
+        self._begin_terminate(self._player)
         self._notify_mpv_gone()
         if video:
             # The server still thinks we're playing; report the stop with the
@@ -5503,12 +5544,8 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         self._notify_mpv_gone()
         # A thread of its own: _quiesce_libmpv must never run on mpv's event
         # thread.
-        term = self._terminate_thread = Thread(
-            target=self._terminate_mpv, args=(player,),
-            kwargs={"at_exit": True}, daemon=True
-        )
-        term.start()
-        self._join_terminate_for_exit(term)
+        self._join_terminate_for_exit(
+            self._begin_terminate(player, at_exit=True))
 
     @staticmethod
     def _join_terminate_for_exit(term):

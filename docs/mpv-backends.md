@@ -653,8 +653,8 @@ builds a second mpv that nobody owns (#828).
   the handlers are bound it arrives as `CLOSE_WIN`, which is queued and runs
   after the build; mpv does not shut down.
 - **A handle that shuts down mid-build is a failed build**, and its
-  terminate is the builder's: the shutdown handler only marks it, the
-  publish (`_publish_mpv`) finds the mark and raises, and `_abandon_build`
+  terminate is the builder's: the shutdown handler only marks it and the
+  guard's only closes it, the publish (`_publish_mpv`) finds either and raises, and `_abandon_build`
   terminates it once nothing is writing to it any more. The handler is bound
   to its own handle, so a replaced mpv's late shutdown cannot mark its
   successor. The mark, the "still being built" handle and `_mpv_alive` sit
@@ -665,10 +665,25 @@ builds a second mpv that nobody owns (#828).
   (`tests/test_source_invariants.py:TestMpvAliveHasOneWriter`). This holds
   for every re-open, the tray's and the menu's as well as a play's. One gap:
   the instant before the handler is bound (do-not-fix F54).
-- **The previous mpv's terminate is joined before `_lock` is taken** on the
-  tray and menu paths. A play reaches `_reopen_mpv` already holding `_lock`
-  (`_play_media` is `@synchronous`), so its join happens under it, as it
-  always has.
+- **A re-open waits for the previous mpv's end** (`_await_outgoing`). mpv
+  counts as dead the instant it says so, which is before its teardown exists,
+  so a re-open first waits until that teardown is *arranged* and then joins
+  it. `_begin_terminate` is the one place a terminate starts: it starts the
+  thread, publishes it, and says "arranged", on the handle rather than the
+  player, since on jsonipc the player's handler can run before the guard has
+  marked mpv dead.
+  - **Begin the terminate last.** From "arranged" on a re-open may go ahead,
+    so whatever else the old mpv's end does to shared state (dropping the
+    video, queueing `_handle_mpv_shutdown`) comes before it, or it lands on
+    the new one's.
+  - One budget, `OUTGOING_WAIT`, covers both waits and both of a re-open's
+    calls. What a play can feel is the join: normally short, about 3 s when a
+    call is stuck inside the old mpv (its terminate gives up unfreed, and the
+    new one is built beside it), and never more than the budget, after which
+    it builds anyway (do-not-fix F53).
+  - On the tray and menu paths it waits before `_lock` is taken. A play
+    reaches `_reopen_mpv` already holding it (`_play_media` is
+    `@synchronous`), so its wait happens under it, as it always has.
 - **The app's exit waits for a build in flight**, on `_lock`, then takes
   and quits the mpv it built (`_take_mpv_for_exit`). A re-open after the
   take finds `_mpv_exiting` and builds nothing. The browser's

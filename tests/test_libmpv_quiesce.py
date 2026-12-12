@@ -347,6 +347,9 @@ mpv_guard.arm(p, refuse_with=mpv.ShutdownError)
 for what, at in log:
     print("%%-22s %%.6f" %% (what, at))
 sys.stdout.flush()
+# As the app ends (exit_watchdog). Python's own teardown with a live mpv in
+# the process crashes by itself, 138 of 192 with nothing but the import.
+os._exit(0)
 """
 
 #: A call held inside `observe_property`, the player's and the browser's

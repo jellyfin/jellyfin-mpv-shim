@@ -419,7 +419,11 @@ class AStuckCallAsTheWindowClosesTest(unittest.TestCase):
         inside, release = threading.Event(), threading.Event()
         self.addCleanup(release.set)
 
+        real = h.FakeMPVLibmpv.observe_property
+
         def held(fake, name, handler):
+            if fake is not handle:
+                return real(fake, name, handler)
             inside.set()
             release.wait(20)
             pm.journal.mark("call returned")
@@ -444,9 +448,142 @@ class AStuckCallAsTheWindowClosesTest(unittest.TestCase):
             self.assertEqual([], told)
             pm.journal.never("mpv.event-client-freed")
             pm.journal.never("mpv.terminate")
+            # A play does not wait for the call either: it builds beside it.
+            pm._ensure_mpv()
+            self.assertTrue(pm._mpv_alive)
+            self.assertIsNot(pm._player, handle)
+            pm.journal.never("mpv.terminate")
             release.set()
             events.join(5)
         pm.journal.order("test:call returned", "mpv.event-client-freed")
+
+
+class AReopenWaitsForTheOldOnesEndTest(unittest.TestCase):
+    """mpv counts as dead the instant it says so, which is before anything
+    has been arranged for it. A play landing in between joined nothing, and
+    then the old mpv's own end dropped the new video."""
+
+    def setUp(self):
+        # The handlers as bound, so "dead" comes before "arranged" on both.
+        order = mock.patch.dict("os.environ",
+                                JMS_FAKE_EVENT_ORDER="registered")
+        order.start()
+        self.addCleanup(order.stop)
+        self.pm = h.build_player(player_module, test=self)
+        self.pm._mpv_alive = False
+        self.go = threading.Event()
+        self.held = threading.Event()
+        self.addCleanup(self.go.set)
+
+    def hold(self, cls, name):
+        """Park the next caller of ``cls.name`` until `go`, then run it."""
+        real = getattr(cls, name)
+
+        def parked(*args, **kwargs):
+            self.held.set()
+            self.go.wait(20)
+            return real(*args, **kwargs)
+
+        patch = mock.patch.object(cls, name, parked)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def play(self):
+        """The play path's re-open, under `_lock` as `_play_media` has it,
+        and the video it then sets. Returns the thread and its error."""
+        from tests.integration.test_player_state_machine import FakeVideo
+
+        pm, box = self.pm, {}
+
+        def run():
+            try:
+                with pm._lock:
+                    pm._ensure_mpv()
+                    pm._video = box["video"] = FakeVideo(item_id="new")
+            except Exception as error:
+                box["error"] = error
+
+        thread = threading.Thread(target=run, daemon=True)
+        thread.start()
+        return thread, box
+
+    def assert_the_play_won(self, old, thread, box):
+        thread.join(5)
+        self.assertFalse(thread.is_alive())
+        self.assertNotIn("error", box, box)
+        pm = self.pm
+        self.assertIsNot(pm._player, old)
+        for _ in range(3):
+            pm.update()
+            self.assertIs(box["video"], pm._video,
+                          "the old mpv's end dropped the new video")
+        pm._await_outgoing()
+        self.assertEqual(1, pm.journal.count("mpv.terminate"))
+        self.assertTrue(old.terminated)
+        self.assertFalse(pm._player.terminated)
+
+    def closing(self):
+        pm = self.pm
+        old = pm._player
+        threading.Thread(target=old.fire_event, args=("shutdown",),
+                         daemon=True).start()
+        self.assertTrue(self.held.wait(5))
+        self.assertFalse(pm._mpv_alive)
+        thread, box = self.play()
+        thread.join(0.3)
+        self.assertNotIn("video", box, "the play did not wait")
+        self.go.set()
+        return old, thread, box
+
+    def test_a_play_between_dead_and_arranged(self):
+        self.hold(player_module.PlayerManager, "_on_shutdown_event")
+        self.pm._ensure_mpv()
+        self.assert_the_play_won(*self.closing())
+
+    def test_a_play_while_the_terminate_is_not_running_yet(self):
+        """The thread was published before it was started: `join` raises."""
+        self.pm._ensure_mpv()
+
+        class Parked(threading.Thread):
+            """A class of its own: `hold` on Thread parks the test's too."""
+
+        self.hold(Parked, "start")
+        patch = mock.patch.object(player_module, "Thread", Parked)
+        patch.start()
+        self.addCleanup(patch.stop)
+        self.assert_the_play_won(*self.closing())
+
+    def test_a_play_while_a_lost_connection_is_handled(self):
+        """The other way an mpv ends. Its video is dropped before the
+        re-open may go ahead."""
+        pm = self.pm
+        pm._ensure_mpv()
+        old = pm._player
+        self.hold(player_module.PlayerManager, "_end_playback")
+        threading.Thread(target=pm._handle_mpv_disconnect,
+                         daemon=True).start()
+        self.assertTrue(self.held.wait(5))
+        thread, box = self.play()
+        thread.join(0.3)
+        self.assertNotIn("video", box, "the play did not wait")
+        self.go.set()
+        self.assert_the_play_won(old, thread, box)
+
+    def test_a_teardown_that_never_comes_is_given_up_on_once(self):
+        """One budget for the whole re-open, which asks twice."""
+        pm = self.pm
+        pm._ensure_mpv()
+        for _ in range(3):
+            pm._mark_mpv_dead()         # and nobody arranges anything
+            with mock.patch.object(player_module, "OUTGOING_WAIT", 0.4), \
+                    self.assertLogs("player", "WARNING") as logs:
+                started = time.monotonic()
+                pm._ensure_mpv()
+                took = time.monotonic() - started
+            self.assertIn("did not finish in time", "".join(logs.output))
+            self.assertTrue(pm._mpv_alive)
+            self.assertGreaterEqual(took, 0.4)
+            self.assertLess(took, 0.75, "each wait got a budget of its own")
 
 
 class SocketCloseIsAShutdownTest(unittest.TestCase):

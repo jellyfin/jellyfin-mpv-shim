@@ -723,6 +723,45 @@ class ShutdownMidBuildTest(_ReopenCase):
                          "terminates of the half-built handle, True = while "
                          "the build was still configuring it: %r" % mine)
 
+    def test_closed_by_the_guard_before_the_players_handler_ran(self):
+        """The guard's handler is the first to hear, and on its own it only
+        closes the handle: the build published a closed mpv as alive."""
+        from jellyfin_mpv_shim import mpv_guard
+
+        pm = self.pm
+        real_bind = pm._bind_mpv_handlers
+
+        def bind():
+            real_bind()
+            mpv_guard._on_shutdown_event(pm._player)
+
+        pm._bind_mpv_handlers = bind
+        builder = self.spawn(pm._ensure_mpv)
+        self.join_all(20)
+        self.assertIsInstance(
+            builder.box.get("error"), player_module.MpvShutDownDuringBuild)
+        self.assertFalse(pm._mpv_alive)
+
+    def test_closed_by_the_guard_as_the_build_publishes_it(self):
+        """The guard's handler had looked for a hook just before the publish
+        installed one: one of the two has to see the other."""
+        from jellyfin_mpv_shim import mpv_guard
+
+        pm = self.pm
+        real = mpv_guard.mark_closed
+        pm._ensure_mpv()
+        handle = pm._player
+        mpv_guard.on_shutdown(handle, None)     # not published yet
+
+        def closing(h_):
+            mpv_guard.on_shutdown(h_, lambda: pm._mark_mpv_dead(
+                h_, close=True))                # ...and now it is
+            real(h_)
+
+        with mock.patch.object(mpv_guard, "mark_closed", closing):
+            mpv_guard._on_shutdown_event(handle)
+        self.assertFalse(pm._mpv_alive, "closed, and still counted as alive")
+
     def test_a_window_close_mid_build_is_a_close(self):
         """Not a failed build: once bound, CLOSE_WIN is a key, queued for
         after the build, and mpv does not shut down."""

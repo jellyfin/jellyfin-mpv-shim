@@ -637,5 +637,32 @@ class TestMpvAliveHasOneWriter(unittest.TestCase):
                          "_mpv_alive written outside the lifecycle methods")
 
 
+
+class TestATerminateHasOneStart(unittest.TestCase):
+    """Five sites built and published the terminate thread by hand, each
+    with its own order. `_begin_terminate` starts it, publishes it, and says
+    that the teardown is arranged, which is what a re-open waits for."""
+
+    def test_only_begin_terminate_publishes_the_thread(self):
+        offenders = []
+        for rel, tree in _parsed():
+            for fn in ast.walk(tree):
+                if not isinstance(fn, (ast.FunctionDef,
+                                       ast.AsyncFunctionDef)):
+                    continue
+                for node in ast.walk(fn):
+                    if not isinstance(node, ast.Assign):
+                        continue
+                    if isinstance(node.value, ast.Constant):
+                        continue            # dropping it, with None
+                    if any(isinstance(t, ast.Attribute)
+                           and t.attr == "_terminate_thread"
+                           for t in node.targets) \
+                            and fn.name != "_begin_terminate":
+                        offenders.append("%s:%d in %s()"
+                                         % (rel, node.lineno, fn.name))
+        self.assertEqual(offenders, [])
+
+
 if __name__ == "__main__":
     unittest.main()

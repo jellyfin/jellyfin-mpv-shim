@@ -419,6 +419,11 @@ def _on_shutdown_event(handle, *_event):
     keep from noticing that the window closed. jsonipc frees nothing there."""
     st = _state(handle)
     hook = st["on_shutdown"]
+    if hook is None:
+        mark_closed(handle)
+        # Asked again: the publish installs its hook and then looks whether
+        # the handle is closed, so one of the two always sees the other.
+        hook = st["on_shutdown"]
     if hook is not None:
         try:
             hook()
