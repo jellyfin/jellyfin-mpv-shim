@@ -265,8 +265,8 @@ class TwinMergeTest(unittest.TestCase):
     def test_three_loads_agree_and_the_map_is_kept(self):
         tmp = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
-        self._users_file(tmp, [self.A, self.B])
-        seen = []
+        path = self._users_file(tmp, [self.A, self.B])
+        seen, on_disk = [], []
         with mock.patch("jellyfin_mpv_shim.users.conffile.get",
                         side_effect=lambda app, f, create=False:
                         os.path.join(tmp, f)):
@@ -276,7 +276,13 @@ class TwinMergeTest(unittest.TestCase):
                 creds = um.credentials_for_active()
                 seen.append(([c["uuid"] for c in creds],
                              um.merged_logins(), um.get_last_server()))
+                with open(path, encoding="utf-8") as f:
+                    user = json.load(f)["users"][0]
+                on_disk.append(([c["uuid"] for c in user["credentials"]],
+                                user.get("merged_logins"), user["last_server"]))
         self.assertEqual([(["a"], {"b": "a"}, "a")] * 3, seen)
+        # Merging the same pair afresh at every launch looks the same above.
+        self.assertEqual(seen, on_disk)
 
 
 class ConnectRoutesTest(unittest.TestCase):
@@ -521,6 +527,15 @@ class LocalAddressDialogTest(unittest.TestCase):
         h["la-ok"]["click"]()
         self.assertEqual([("u1", "http://192.168.1.10:8096", True)],
                          self.calls)
+
+    def test_ticking_the_box_repaints_it(self):
+        """mpvtk does not move a Checkbox by itself, and a test that builds
+        the next scene anyway cannot see that nobody asked for one."""
+        _nodes, h = self._open("https://jf.example.com")
+        for _ in range(3):
+            with mock.patch.object(self.b, "invalidate") as invalidate:
+                h["la-insecure"]["click"]()
+            invalidate.assert_called()
 
     def test_an_http_server_has_no_consent_to_give(self):
         from tests._shell_harness import ids

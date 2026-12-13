@@ -26,6 +26,7 @@ from unittest import mock
 sys.argv = [sys.argv[0]]
 
 import jellyfin_mpv_shim.clients as clients  # noqa: E402
+from tests._fake_jellyfin import FakeJellyfin, client_manager  # noqa: E402
 
 
 class _Client:
@@ -96,6 +97,88 @@ class CredentialClientTest(unittest.TestCase):
         self.assertIsNone(self.cm.credential_client("NOPE", "alice"))
         self.assertEqual(1, len(self.made),
                          "a client was built for a person with no credential")
+
+
+class ItSignsInLikeAConnectTest(unittest.TestCase):
+    """A login with spare tokens or two addresses, against a server that
+    answers (`_fake_jellyfin`). Bob's profile is not the active one."""
+
+    def setUp(self):
+        self.srv = FakeJellyfin()
+        self.addCleanup(self.srv.close)
+        self.home = self.srv.door()
+        self.remote = self.srv.door("localhost")
+        self.token = self.srv.issue("bob", "dev-p1")
+
+    def manager(self, active="p0", **kw):
+        login = dict({"uuid": "bobs", "Id": "SRV", "UserId": "id-bob",
+                      "username": "bob", "Name": "Home",
+                      "address": self.remote, "AccessToken": self.token},
+                     **kw)
+        profiles = {"p0": [], "p1": [login]}
+        if active == "p1":
+            profiles = {"p1": [login], "p0": []}
+        self.cm, self.um = client_manager(self, profiles)
+        return self.cm
+
+    def client(self):
+        uuid, client = self.cm.credential_client("SRV", "id-bob")
+        self.addCleanup(self.cm._abandon, client)
+        self.assertEqual("bobs", uuid)
+        self.assertEqual({}, self.cm.clients)
+        return client
+
+    def fetches(self, client):
+        return client.jellyfin.get_item("i1")
+
+    def test_a_spare_token_that_works_is_used_and_saved(self):
+        for active in ("p0", "p1"):
+            with self.subTest(active=active):
+                self.manager(active, AccessToken="dead",
+                             _alt_tokens=["dead too", self.token])
+                for _ in range(3):
+                    self.assertTrue(self.fetches(self.client()))
+                    saved = self.um.credentials_of("p1")[0]
+                    self.assertEqual(self.token, saved["AccessToken"])
+                    self.assertNotIn("_alt_tokens", saved)
+                    # ...and whatever saves next does not undo it.
+                    self.cm.save_credentials()
+                self.assertEqual([], self.um.credentials_of("p0"))
+
+    def test_the_second_address_when_the_first_fails_after_answering(self):
+        """Answers who it is, and then fails every request that matters."""
+        self.manager(local_address=self.home)
+        home = int(self.home.rsplit(":", 1)[1])
+        self.srv.broken, self.srv.broken_door = 502, home
+        client = self.client()
+        self.assertTrue(self.fetches(client))
+        self.assertEqual(self.remote, client.config.data["auth.server"])
+
+    def test_the_home_address_is_probed_once(self):
+        self.manager(local_address=self.home)
+        self.client()
+        home = int(self.home.rsplit(":", 1)[1])
+        self.assertEqual(1, [(door, path) for door, path, token
+                             in self.srv.seen if token is None].count(
+                                 (home, "/system/info/public")) - 1,
+                         "one probe, and the sign-in's own question")
+
+    def test_one_token_and_one_address_asks_nothing_first(self):
+        self.manager()
+        self.client()
+        self.assertEqual([], self.srv.seen)
+
+    def test_a_server_that_is_down_is_not_a_login_that_is_gone(self):
+        """None would list the download as waiting for a sign-in."""
+        self.manager(address="http://localhost:1", _alt_tokens=["other"])
+        for _ in range(3):
+            client = self.client()
+            with self.assertRaises(Exception):
+                client.jellyfin.sessions(timeout=1, retry=1)
+        self.assertEqual(
+            (self.token, ["other"]),
+            tuple(self.um.credentials_of("p1")[0][k]
+                  for k in ("AccessToken", "_alt_tokens")))
 
 
 if __name__ == "__main__":

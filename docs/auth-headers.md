@@ -158,7 +158,15 @@ A redirect cannot carry the token off a route: `requests` strips `Authorization`
 redirect, and the apiclient follows redirects itself only on the unauthenticated connect probe.
 
 Profiles saved with two logins for one account are merged on load (`users.merge_twin_credentials`).
-The folded uuid → kept uuid map stays in `users.json`. The catalog and `shader_profiles.json` apply it
-on every open, so a catalog restored from its `.bak` is remapped too.
+The first keeps its uuid; the addresses and the token come from the most recently used
+(`DateLastAccessed`; list order where one of them has none). **A login keeps one public address**: a
+second one replaces it, with no fallback between the two, and two profiles signed in as the same
+person keep both, since each profile has its own device id (owner, 2026-12-12). A login whose `UserId`
+was blanked with a refused token, which v3.3.0 could save, is merged by server and user name.
+The folded uuid → kept uuid map stays in `users.json`. The catalog applies it on every open, so one
+restored from its `.bak` is remapped too. `shader_profiles.json` needs none: its keys name the server.
+
+`credential_client`, which downloads for a profile that is not active, signs in over the same routes
+and spare tokens as a connect does, and saves a spare that works to the login's own profile.
 
 `tests/test_server_addresses.py` pins all of this.

@@ -592,6 +592,12 @@ class ClientManager(object):
         just a credential"). It is not registered in `self.clients`, so
         nothing else in the app sees it or speaks through it.
 
+        A login with spare tokens, or more than one address to try, is signed
+        in over them like a connect. If none of them takes it, the client for
+        the first is handed back all the same: its requests then fail the way
+        an unreachable server's do, which the caller retries, where None would
+        say that there is no such login.
+
         Returns ``(uuid, client)`` or None when no such credential exists.
         The caller owns the client and must `stop()` it.
         """
@@ -607,6 +613,17 @@ class ClientManager(object):
                 address = routes[0] if routes else None
                 if not (token and address):
                     continue
+                if len(routes) > 1 or cred.get("_alt_tokens"):
+                    login = dict(cred)
+                    client, failed, repaired, _tried = \
+                        self._authenticate_routes(login, routes, user["id"])
+                    if client is not None:
+                        if repaired:
+                            self._keep_token(user["id"], cred["uuid"], token,
+                                             login["AccessToken"])
+                        client.start(websocket=False)
+                        return cred.get("uuid"), client
+                    self._abandon(failed)
                 client = self._client_for(user["id"])
                 client.config.auth(address, user_id, token,
                                    not settings.ignore_ssl_cert)

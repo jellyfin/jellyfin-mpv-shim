@@ -88,7 +88,9 @@ class OneAccountAtTwoAddressesTest(unittest.TestCase):
         self.assertIsNotNone(line, "the child did not report:\n%s\n%s"
                              % (proc.stdout[-2000:], proc.stderr[-4000:]))
         out = json.loads(line[len("RESULT "):])
-        self.assertEqual([True, True], out["logins"])
+        self.assertTrue(out["logins"][0])
+        self.assertEqual(out["logins"][0], out["logins"][1],
+                         "the second address is not the same login")
         self.assertEqual(1, len(out["creds"]),
                          "the second address was saved as a second login: %r"
                          % out["creds"])
@@ -103,11 +105,21 @@ class OneAccountAtTwoAddressesTest(unittest.TestCase):
         the other's login. Arranged so the merged login's leading token is
         the DEAD one and the live one is the spare -- the case where only a
         real connect can say which works."""
+        self._upgrade("plain")
+
+    def test_so_is_one_whose_dead_login_lost_its_user_id(self):
+        """v3.3.0 could save a login after the server refused its token, with
+        the `UserId` blanked too. First in the list here, so it is the one
+        the live login is folded into."""
+        self._upgrade("blanked")
+
+    def _upgrade(self, shape):
         config = tempfile.mkdtemp(prefix="jms-e2e-873u-")
         self.addCleanup(shutil.rmtree, config, ignore_errors=True)
         proc = subprocess.run(
             [sys.executable, "-c", _UPGRADE % {"here": HERE}, config,
-             self.base, self.door, _e2e.DEVICE_PREFIX + "qa-user-873u"],
+             self.base, self.door, _e2e.DEVICE_PREFIX + "qa-user-873u",
+             shape],
             cwd=REPO, capture_output=True, text=True, timeout=180)
         line = next((ln for ln in proc.stdout.splitlines()
                      if ln.startswith("RESULT ")), None)
@@ -128,7 +140,7 @@ class OneAccountAtTwoAddressesTest(unittest.TestCase):
 #: client manager on it the way a launch does.
 _UPGRADE = r'''
 import json, os, sys, urllib.request, urllib.error
-config, first, second, device = sys.argv[1:5]
+config, first, second, device, shape = sys.argv[1:6]
 # --config FIRST, before anything imports the app: importing it parses
 # sys.argv once, and without this users.json is the developer's real one.
 sys.argv = [sys.argv[0], "--config", config]
@@ -156,11 +168,21 @@ with urllib.request.urlopen(first + "/System/Info/Public", timeout=10) as r:
     server_id = json.load(r)["Id"]
 cred = {"Id": server_id, "UserId": user_id, "Name": "QA",
         "username": "qa-user"}
+logins = [dict(cred, uuid="kept", address=first, AccessToken=live_token),
+          dict(cred, uuid="folded", address=second, AccessToken=dead_token)]
+if shape == "blanked":
+    from jellyfin_mpv_shim.clients import clientManager as cm
+    # The real refusal, by the real apiclient, of the token that died.
+    client = cm.client_factory()
+    client.authenticate({"Servers": [dict(logins[1], uuid="kept")]},
+                        discover=False)
+    dead = client.auth.credentials.get_credentials()["Servers"][0]
+    cm._abandon(client)
+    assert (dead["UserId"], dead["AccessToken"]) == (None, None), dead
+    logins = [dict(dead, username="QA-User"), dict(logins[0], uuid="folded")]
 users = {"active": "p0", "users": [{
     "id": "p0", "name": "(default)", "device_id": device, "default": True,
-    "last_server": "folded", "credentials": [
-        dict(cred, uuid="kept", address=first, AccessToken=live_token),
-        dict(cred, uuid="folded", address=second, AccessToken=dead_token)]}]}
+    "last_server": "folded", "credentials": logins}]}
 os.makedirs(config, exist_ok=True)
 with open(os.path.join(config, "users.json"), "w") as fh:
     json.dump(users, fh)

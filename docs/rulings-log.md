@@ -83,6 +83,15 @@ unnecessary, so it is deferred.
 *Carried into that work:* the revised rule permits two accounts on one server, but `_connect_all`
 chains by server `Id` alone and stops at the first address that answers, so the second account would
 never connect.
+*Narrowed, 2026-12-12 (#873):* a login keeps **one public address**. Asked about a person with two
+public https addresses for one server, who wanted both as "alternative connection routes":
+
+> "That's a very odd thing to ask for, does creating two user profiles signed in as the same user
+> close this?"
+
+It does (measured: one account on two device ids keeps both tokens). So: no fallback between two
+public addresses, the most recently used one is kept on upgrade, and two profiles for someone who
+wants both. "yes, put it in the plan that way".
 
 ### R5 — treat behaviour that never reached master as never having happened
 

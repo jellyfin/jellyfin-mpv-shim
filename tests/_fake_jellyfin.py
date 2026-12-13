@@ -29,6 +29,8 @@ class FakeJellyfin:
         self.broken = None
         #: ...or only the requests carrying this one.
         self.broken_token = None
+        #: ...or only at this door (its port).
+        self.broken_door = None
         #: A server that does not cancel the old token.
         self.keeps_tokens = False
         #: {"before"|"after": Event}: hold a sign-in, before or after the
@@ -127,7 +129,9 @@ class FakeJellyfin:
                 if token and "connect" in server.hold:
                     server.held.set()
                     server.hold["connect"].wait(10)
-                if server.broken and server.broken_token in (None, token):
+                if server.broken and server.broken_token in (None, token) \
+                        and server.broken_door in (
+                            None, self.server.server_port):
                     return self._send(server.broken)
                 if token not in server.tokens:
                     return self._send(401)
