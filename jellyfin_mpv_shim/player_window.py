@@ -559,6 +559,11 @@ class WindowMixin:
             # size jumped [iw]. Same call, same reason: see
             # _sync_window_geometry for why arming beats clearing.
             self._sync_window_geometry()
+            # The page's server gets its TLS files; a local page puts mpv's
+            # own values back. Same global-option reason as the stream.
+            apply_tls = getattr(self, "_apply_mpv_tls", None)
+            if apply_tls is not None:
+                apply_tls(path)
             self._player.command("loadfile", path, "replace")
             self._showing_browse_bg = False
         except _mpv_errors:

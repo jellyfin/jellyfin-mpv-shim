@@ -316,7 +316,6 @@ class UserInterface:
         thumb_dir, thumb_mb = disk_cache()
         thumbs = ThumbnailStore(
             thumb_dir,
-            verify_ssl=not settings.ignore_ssl_cert,
             max_mem_mb=settings.library_image_cache_mb,
             max_disk_mb=thumb_mb,
         )

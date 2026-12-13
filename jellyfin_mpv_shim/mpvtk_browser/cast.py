@@ -166,12 +166,12 @@ def _fetch_image(url: Optional[str], timeout: int = 10):
         return None
     from io import BytesIO
 
-    import requests
-
-    from .. import imageutil
+    from .. import certificates, imageutil
 
     try:
-        r = requests.get(url, timeout=timeout)
+        # The server's CA and client certificate if this is the server's
+        # image; nothing of ours for any other host.
+        r = certificates.get(url, timeout=timeout)
         r.raise_for_status()
         # These URLs carry no maxWidth, so the pixel bound is all there is.
         return imageutil.decode(BytesIO(r.content)).convert("RGBA")

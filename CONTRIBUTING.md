@@ -52,6 +52,7 @@ Current Dependencies:
  - `pywin32` - Allows window management on Windows. (Optional)
  - `pystray` - Provides the systray icon. (Optional, `[systray]`)
  - `pypresence` - Used for Discord Rich Presence integration. (Optional)
+ - `cryptography` - Reads the CA and client certificate files a server can be given. (Optional, `[certificates]`)
 
 ## Project Overview
 

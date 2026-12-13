@@ -10,6 +10,7 @@ from .constants import (CAPABILITIES, CLIENT_VERSION, USER_APP_NAME,
                         REAUTH_WRONG_SERVER)
 from .utils import answering_server, resolved_host_is_private
 from .i18n import _
+from . import certificates
 
 import os.path
 import json
@@ -420,13 +421,19 @@ class ClientManager(object):
         )
         client.config.data["http.user_agent"] = USER_AGENT
         client.config.data["auth.ssl"] = not settings.ignore_ssl_cert
+        # TLS material is per server, so it is applied by `_server_client`
+        # once the address is known, not here.
+        return client
 
-        if settings.tls_client_cert:
-            client.config.data["auth.tls_client_cert"] = settings.tls_client_cert
-            client.config.data["auth.tls_client_key"] = settings.tls_client_key
-            client.config.data["auth.tls_server_ca"] = settings.tls_server_ca
-            client.auth.create_session_with_client_auth()
+    def _server_client(self, address, material=None):
+        """`client_factory` plus the CA and client certificate for
+        ``address``, used for that server's origin only.
 
+        ``material`` is for staged files under test (a connection check
+        before they are kept). Kept apart from `client_factory` so tests
+        that replace the factory keep working."""
+        client = self.client_factory()
+        certificates.apply_to_client(client, address, material)
         return client
 
     def credential_client(self, server_id, user_id):
@@ -454,7 +461,7 @@ class ClientManager(object):
                 address = cred.get("address")
                 if not (token and address):
                     continue
-                client = self.client_factory()
+                client = self._server_client(address)
                 client.config.auth(address, user_id, token,
                                    not settings.ignore_ssl_cert)
                 client.logged_in = True
@@ -822,7 +829,7 @@ class ClientManager(object):
         server = self._normalize_server(server)
         owner_id = owner_id or userManager.active_id
 
-        client = self.client_factory()
+        client = self._server_client(server)
         try:
             client.auth.connect_to_address(server)
             result = client.auth.login(server, username, password)
@@ -844,7 +851,7 @@ class ClientManager(object):
         Connect disabled.
         """
         server = self._normalize_server(server)
-        client = self.client_factory()
+        client = self._server_client(server)
         try:
             client.auth.connect_to_address(server)
             servers = client.auth.credentials.get_credentials().get("Servers")
@@ -1294,7 +1301,7 @@ class ClientManager(object):
             return False, None
         address = self._normalize_server(address or existing.get("address"))
         owner_id = userManager.active_id
-        client = self.client_factory()
+        client = self._server_client(address)
         try:
             client.auth.connect_to_address(address)
             # Before the password goes out. The connect has already asked the
@@ -1428,7 +1435,7 @@ class ClientManager(object):
             generation = self._user_generation
 
         try:
-            client = self.client_factory()
+            client = self._server_client(server.get("address"))
             state = client.authenticate({"Servers": [server]}, discover=False)
             server["connected"] = state["State"] == CONNECTION_STATE["SignedIn"]
             if not server["connected"]:

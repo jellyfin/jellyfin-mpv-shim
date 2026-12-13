@@ -203,6 +203,9 @@ OWNED = [
                 # _do_login's completion: clears `pass` once a sign-in has
                 # succeeded (B8).
                 "mpvtk_browser/auth.py:done",
+                # Reads `server` only, to open the Certificates dialog for
+                # the address being typed.
+                "mpvtk_browser/auth.py:_open_login_certificates",
                 "mpvtk_browser/auth.py:show_login"),
         why="The Add Server form's three fields, `pass` among them, in "
             "cleartext. They used to live for the whole process, so the "

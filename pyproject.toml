@@ -45,9 +45,15 @@ systray = ["pystray"]
 # unknown extra is only a warning — the install would silently lack the tray.
 gui = ["pystray"]
 discord = ["pypresence"]
+# Reads the CA and client certificates a server can be given (PEM, DER,
+# PKCS#12) and turns them into the PEM files requests and mpv need. Optional:
+# without it a file cannot be added, and files already kept keep working.
+# >=39 for x509.load_pem_x509_certificates; >=42 for not_valid_after_utc.
+certificates = ["cryptography>=42"]
 all = [
     "pystray",
     "pypresence",
+    "cryptography>=42",
     "pywin32; sys_platform == 'win32'",
 ]
 

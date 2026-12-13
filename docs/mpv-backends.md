@@ -441,7 +441,8 @@ The governing rule is *stop intercepting keys whose meaning we did not change*.
 
 mpv is **not** re-created between queue items, so any global, persistent option
 written for one item is still set for the next — including a next item the shim
-deliberately *refuses* to set it for. Three cases, all of which have bitten:
+deliberately *refuses* to set it for. Three cases, all of which have bitten, and
+`tls-*`, which is written the same way so that it cannot:
 
 ### `http-header-fields`
 
@@ -547,6 +548,23 @@ Owned by `set_browse_window` (off, so the library window resizes freely instead
 of snapping to the last video's shape) and `browse_yield` (on). The comic reader
 only *borrows* it. See `docs/artwork-pipeline.md` and `player_window.py` for the
 handoff ordering, which is the expensive half.
+
+### `tls-ca-file`, `tls-cert-file`, `tls-key-file`, `tls-verify`
+
+A server's own CA and client certificate (`certificates.py`). They used to be
+mpv options from startup, which gave the client certificate to every host mpv
+opened — a trailer, a direct link to another server.
+
+`PlayerManager._apply_mpv_tls(url)` now runs **right before every load** and sets
+**all four** every time: the server's files for that server's URLs, and mpv's
+own values back for anything else. Those values are read once per mpv instance,
+before anything of ours is written, so an `mpv.conf` setting survives. The two
+load sites are `_play_media` and `show_picture`; **a new `loadfile` of a URL
+must call it too**, or that load inherits the previous server's certificate.
+
+Over IPC it uses the `set` command, not an attribute: python-mpv-jsonipc
+forwards only names in mpv's `property-list` and keeps anything else as a Python
+attribute without a word. Pinned by `tests/test_mpv_tls.py`.
 
 ## 7. Frames in system RAM
 

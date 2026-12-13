@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: jellyfin-mpv-shim\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-01 07:52+0000\n"
+"POT-Creation-Date: 2026-11-29 19:04+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -93,6 +93,187 @@ msgstr ""
 msgid "Setting Current..."
 msgstr ""
 
+#. Error on the Certificates screen when the optional Python package is
+#. missing. "cryptography" is a package name: do not translate it.
+#: jellyfin_mpv_shim/certificates.py
+msgid ""
+"Reading certificate files needs the Python package \"cryptography\". Install "
+"it, then try again."
+msgstr ""
+
+#. Error on the Certificates screen. %s is the operating system's reason, for
+#. example "No such file or directory".
+#: jellyfin_mpv_shim/certificates.py
+#, python-format
+msgid "Could not read the file: %s"
+msgstr ""
+
+#. Error when the password typed for a .p12/.pfx certificate file does not
+#. open it.
+#: jellyfin_mpv_shim/certificates.py
+msgid "Wrong password for the certificate."
+msgstr ""
+
+#. Shown when a .p12/.pfx certificate file needs a password and none was
+#. typed.
+#: jellyfin_mpv_shim/certificates.py
+msgid "The certificate is protected by a password."
+msgstr ""
+
+#. Error when a password was typed for a PEM private key that does not have
+#. one.
+#: jellyfin_mpv_shim/certificates.py
+msgid "The private key is not protected by a password."
+msgstr ""
+
+#. Shown when a PEM private key needs a password and none was typed.
+#: jellyfin_mpv_shim/certificates.py
+msgid "The private key is protected by a password."
+msgstr ""
+
+#. Error when the password typed for a PEM private key does not open it.
+#: jellyfin_mpv_shim/certificates.py
+msgid "Wrong password for the private key."
+msgstr ""
+
+#. Error when the private key in a PEM certificate file is damaged or in a
+#. format that is not supported.
+#: jellyfin_mpv_shim/certificates.py
+msgid "The private key could not be read."
+msgstr ""
+
+#. Error on the Certificates screen when the chosen file holds no certificate
+#. that can be read.
+#: jellyfin_mpv_shim/certificates.py
+msgid "The file has no valid certificate."
+msgstr ""
+
+#. Error when the key in a client certificate file was made for a different
+#. certificate.
+#: jellyfin_mpv_shim/certificates.py
+msgid "The private key does not belong to the certificate."
+msgstr ""
+
+#. Error when the file chosen in the CA certificate field holds no
+#. certificate authority (CA) certificate.
+#: jellyfin_mpv_shim/certificates.py
+msgid "This file contains no CA certificate."
+msgstr ""
+
+#. Error when the file chosen as client certificate has no private key in it.
+#. The key must be in the same file.
+#: jellyfin_mpv_shim/certificates.py
+msgid "The file must hold both a certificate and its private key."
+msgstr ""
+
+#. Error when a certificate is marked for other uses and not for logging in
+#. to a server (client authentication).
+#: jellyfin_mpv_shim/certificates.py
+msgid "The certificate may not be used as a client certificate."
+msgstr ""
+
+#. Shown on the Certificates screen for a server whose address starts with
+#. http://, where certificates do nothing.
+#: jellyfin_mpv_shim/certificates.py
+#: jellyfin_mpv_shim/mpvtk_browser/settings/certificates.py
+msgid "Certificates can only be used with an https address."
+msgstr ""
+
+#. Printed in the terminal when the Jellyfin server could not be reached.
+#: jellyfin_mpv_shim/certificates.py jellyfin_mpv_shim/clients.py
+msgid "Could not connect to the server."
+msgstr ""
+
+#. Sign-in error: the server (usually a proxy in front of it) asks for a
+#. client certificate and none is set.
+#: jellyfin_mpv_shim/certificates.py
+msgid "The server requires a client certificate."
+msgstr ""
+
+#. Sign-in error: a client certificate was sent and the server did not accept
+#. it.
+#: jellyfin_mpv_shim/certificates.py
+msgid "The server rejected the client certificate."
+msgstr ""
+
+#. Certificates screen, password step. %s is the certificate file's name, for
+#. example "client.p12".
+#: jellyfin_mpv_shim/certificates.py
+#, python-format
+msgid "Wrong password for %s."
+msgstr ""
+
+#. Certificates screen, above the password box. %s is the certificate file's
+#. name, for example "client.p12".
+#: jellyfin_mpv_shim/certificates.py
+#: jellyfin_mpv_shim/mpvtk_browser/settings/certificates.py
+#, python-format
+msgid "Enter the password for %s."
+msgstr ""
+
+#. Error when Save is asked to keep certificates but no file was given for
+#. either field.
+#: jellyfin_mpv_shim/certificates.py
+msgid "Choose a CA certificate or a client certificate file."
+msgstr ""
+
+#. Error after the connection check with a client certificate set: the server
+#. hung up, likely refusing that certificate.
+#: jellyfin_mpv_shim/certificates.py
+msgid ""
+"The server closed the connection. It may not accept this client certificate."
+msgstr ""
+
+#. Error after the connection check without a client certificate: the server
+#. hung up, likely because it needs one.
+#: jellyfin_mpv_shim/certificates.py
+msgid "The server closed the connection. It may require a client certificate."
+msgstr ""
+
+#. Sign-in error when checking the server's TLS certificate failed for a
+#. reason not covered by a more specific message.
+#: jellyfin_mpv_shim/certificates.py
+msgid "The server's certificate could not be verified."
+msgstr ""
+
+#. Sign-in error for any other TLS problem. %s is the technical reason from
+#. the TLS library, in English.
+#: jellyfin_mpv_shim/certificates.py
+#, python-format
+msgid "Secure connection failed: %s"
+msgstr ""
+
+#. Sign-in error: the server's TLS certificate is past its end date.
+#: jellyfin_mpv_shim/certificates.py
+msgid "The server's certificate has expired."
+msgstr ""
+
+#. Sign-in error: the server's TLS certificate was issued for another host
+#. name than the one typed.
+#: jellyfin_mpv_shim/certificates.py
+msgid "The server's certificate is for a different address."
+msgstr ""
+
+#. Sign-in error for a server with a private certificate authority. Points
+#. the user to the Certificates button.
+#: jellyfin_mpv_shim/certificates.py
+msgid ""
+"The server's certificate is not trusted. Add the CA certificate that signed "
+"it."
+msgstr ""
+
+#. Sign-in error: the server does not trust the CA that issued the client
+#. certificate.
+#: jellyfin_mpv_shim/certificates.py
+msgid "The server did not accept the client certificate's issuer."
+msgstr ""
+
+#. Sign-in error when the server's TLS alert cannot tell a missing client
+#. certificate from a refused one.
+#: jellyfin_mpv_shim/certificates.py
+msgid "The server rejected the client certificate, or needs one."
+msgstr ""
+
 #. Instruction printed in the terminal when signing in without a window.
 #. The arrow is a menu path; "Quick Connect" is the Jellyfin feature name.
 #: jellyfin_mpv_shim/clients.py
@@ -159,11 +340,6 @@ msgstr ""
 #. Terminal prompt asking whether to sign in to a further server.
 #: jellyfin_mpv_shim/clients.py
 msgid "Add another server?"
-msgstr ""
-
-#. Printed in the terminal when the Jellyfin server could not be reached.
-#: jellyfin_mpv_shim/clients.py
-msgid "Could not connect to the server."
 msgstr ""
 
 #. Printed in the terminal when the server administrator has turned the
@@ -474,6 +650,7 @@ msgstr ""
 #. agrees with the word the language uses for "track", which is why the
 #. home-screen sense of "None" is a separate entry with a context on it.
 #: jellyfin_mpv_shim/menu.py jellyfin_mpv_shim/mpvtk_browser/pages/detail.py
+#: jellyfin_mpv_shim/mpvtk_browser/settings/certificates.py
 #: jellyfin_mpv_shim/osc_bridge.py
 msgid "None"
 msgstr ""
@@ -911,6 +1088,7 @@ msgstr ""
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 #: jellyfin_mpv_shim/mpvtk_browser/livetv_dialogs.py
 #: jellyfin_mpv_shim/mpvtk_browser/load_feedback.py
+#: jellyfin_mpv_shim/mpvtk_browser/settings/certificates.py
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "Cancel"
 msgstr ""
@@ -971,6 +1149,7 @@ msgstr ""
 #. verb.
 #: jellyfin_mpv_shim/mpvtk_browser/auth.py
 #: jellyfin_mpv_shim/mpvtk_browser/livetv_dialogs.py
+#: jellyfin_mpv_shim/mpvtk_browser/settings/certificates.py
 msgid "Save"
 msgstr ""
 
@@ -1042,6 +1221,7 @@ msgstr ""
 #. Button beside a remembered server on the sign-in page, choosing that
 #. server. An imperative verb.
 #: jellyfin_mpv_shim/mpvtk_browser/auth.py
+#: jellyfin_mpv_shim/mpvtk_browser/settings/certificates.py
 msgid "Use"
 msgstr ""
 
@@ -1079,6 +1259,7 @@ msgstr ""
 #. Label of the field on the sign-in page where the Jellyfin account
 #. password is typed.
 #: jellyfin_mpv_shim/mpvtk_browser/auth.py
+#: jellyfin_mpv_shim/mpvtk_browser/settings/certificates.py
 msgid "Password"
 msgstr ""
 
@@ -1087,6 +1268,14 @@ msgstr ""
 #. the entry of that name.
 #: jellyfin_mpv_shim/mpvtk_browser/auth.py
 msgid "Use Quick Connect"
+msgstr ""
+
+#. Button on the sign-in form and on each server in Settings > Servers, and
+#. the title of the screen it opens: TLS certificates.
+#: jellyfin_mpv_shim/mpvtk_browser/auth.py
+#: jellyfin_mpv_shim/mpvtk_browser/settings/certificates.py
+#: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
+msgid "Certificates"
 msgstr ""
 
 #. Button on the startup screen that opens the sign-in page. An imperative
@@ -3716,6 +3905,7 @@ msgstr ""
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 #: jellyfin_mpv_shim/mpvtk_browser/hud.py
 #: jellyfin_mpv_shim/mpvtk_browser/livetv_dialogs.py
+#: jellyfin_mpv_shim/mpvtk_browser/settings/certificates.py
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
 msgid "Close"
 msgstr ""
@@ -3773,6 +3963,7 @@ msgstr ""
 #. Button that dismisses a notice, and the default confirming button of a
 #. yes/no dialog. Also closes the Media Info modal.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
+#: jellyfin_mpv_shim/mpvtk_browser/settings/certificates.py
 msgid "OK"
 msgstr ""
 
@@ -4316,6 +4507,20 @@ msgstr ""
 msgid "Default (mpv decides)"
 msgstr ""
 
+#. Error on the Certificates screen when saving failed for an unexpected
+#. reason (see the log).
+#: jellyfin_mpv_shim/mpvtk_browser/gateway/servers.py
+#: jellyfin_mpv_shim/mpvtk_browser/settings/certificates.py
+msgid "The certificates could not be saved."
+msgstr ""
+
+#. Error on the Certificates screen when a chosen file could not be opened
+#. for an unexpected reason.
+#: jellyfin_mpv_shim/mpvtk_browser/gateway/servers.py
+#: jellyfin_mpv_shim/mpvtk_browser/settings/certificates.py
+msgid "The file could not be read."
+msgstr ""
+
 #. Shown on the Live TV Channels tab when the server offers no channels.
 #: jellyfin_mpv_shim/mpvtk_browser/guide_view.py
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
@@ -4852,6 +5057,90 @@ msgstr ""
 msgid "Downloading %s…"
 msgstr ""
 
+#. Checkbox in Guide Settings: badge programmes broadcast in high
+#. definition. American spelling of "programmes".
+#: jellyfin_mpv_shim/mpvtk_browser/live_tv.py
+msgid "HD programs"
+msgstr ""
+
+#. Checkbox in Guide Settings: badge programmes going out as they happen.
+#: jellyfin_mpv_shim/mpvtk_browser/live_tv.py
+msgid "Live broadcasts"
+msgstr ""
+
+#. Checkbox in Guide Settings: badge first-run episodes.
+#: jellyfin_mpv_shim/mpvtk_browser/live_tv.py
+msgid "New episodes"
+msgstr ""
+
+#. Checkbox in Guide Settings: badge first showings.
+#: jellyfin_mpv_shim/mpvtk_browser/live_tv.py
+msgid "Premieres"
+msgstr ""
+
+#. Checkbox in Guide Settings: badge episodes shown before.
+#: jellyfin_mpv_shim/mpvtk_browser/live_tv.py
+msgid "Repeat episodes"
+msgstr ""
+
+#. Checkbox in Guide Settings, colour coding film programmes. Also a
+#. Jellyfin library kind.
+#: jellyfin_mpv_shim/mpvtk_browser/live_tv.py
+#: jellyfin_mpv_shim/mpvtk_browser/pages/search.py
+#: jellyfin_mpv_shim/mpvtk_browser/repository.py
+msgid "Movies"
+msgstr ""
+
+#. Checkbox in Guide Settings, colour coding sports programmes.
+#: jellyfin_mpv_shim/mpvtk_browser/live_tv.py
+msgid "Sports"
+msgstr ""
+
+#. Checkbox in Guide Settings, colour coding children's programmes.
+#: jellyfin_mpv_shim/mpvtk_browser/live_tv.py
+msgid "Kids"
+msgstr ""
+
+#. Checkbox in Guide Settings, colour coding news programmes.
+#: jellyfin_mpv_shim/mpvtk_browser/live_tv.py
+msgid "News"
+msgstr ""
+
+#. Badge on a Live TV guide cell: the programme is going out as it happens
+#. rather than from a recording. Kept short; the cell is narrow.
+#: jellyfin_mpv_shim/mpvtk_browser/live_tv.py
+#: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
+msgid "Live"
+msgstr ""
+
+#. Badge on a Live TV guide cell: the first showing of this programme. Kept
+#. short; the cell is narrow.
+#: jellyfin_mpv_shim/mpvtk_browser/live_tv.py
+#: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
+msgid "Premiere"
+msgstr ""
+
+#. Badge on a Live TV guide cell: a first-run episode rather than a repeat.
+#. Kept short; the cell is narrow.
+#: jellyfin_mpv_shim/mpvtk_browser/live_tv.py
+msgid "New"
+msgstr ""
+
+#. Badge on a Live TV guide cell: this episode has been shown before. An
+#. adjective describing the programme, not an instruction to repeat
+#. anything. Must stay short; the cell is about 120 pixels wide.
+#: jellyfin_mpv_shim/mpvtk_browser/live_tv.py
+#: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
+msgctxt "guide badge"
+msgid "Repeat"
+msgstr ""
+
+#. Heading over recordings whose air date is unknown, in a list otherwise
+#. grouped by day.
+#: jellyfin_mpv_shim/mpvtk_browser/live_tv.py
+msgid "Scheduled"
+msgstr ""
+
 #. Error in the recording options dialog when the server would not return
 #. the recording rule.
 #: jellyfin_mpv_shim/mpvtk_browser/livetv_dialogs.py
@@ -5040,90 +5329,6 @@ msgstr ""
 #. Error shown when Guide Settings could not be written to the server.
 #: jellyfin_mpv_shim/mpvtk_browser/livetv_dialogs.py
 msgid "Guide settings could not be saved."
-msgstr ""
-
-#. Checkbox in Guide Settings: badge programmes broadcast in high
-#. definition. American spelling of "programmes".
-#: jellyfin_mpv_shim/mpvtk_browser/live_tv.py
-msgid "HD programs"
-msgstr ""
-
-#. Checkbox in Guide Settings: badge programmes going out as they happen.
-#: jellyfin_mpv_shim/mpvtk_browser/live_tv.py
-msgid "Live broadcasts"
-msgstr ""
-
-#. Checkbox in Guide Settings: badge first-run episodes.
-#: jellyfin_mpv_shim/mpvtk_browser/live_tv.py
-msgid "New episodes"
-msgstr ""
-
-#. Checkbox in Guide Settings: badge first showings.
-#: jellyfin_mpv_shim/mpvtk_browser/live_tv.py
-msgid "Premieres"
-msgstr ""
-
-#. Checkbox in Guide Settings: badge episodes shown before.
-#: jellyfin_mpv_shim/mpvtk_browser/live_tv.py
-msgid "Repeat episodes"
-msgstr ""
-
-#. Checkbox in Guide Settings, colour coding film programmes. Also a
-#. Jellyfin library kind.
-#: jellyfin_mpv_shim/mpvtk_browser/live_tv.py
-#: jellyfin_mpv_shim/mpvtk_browser/pages/search.py
-#: jellyfin_mpv_shim/mpvtk_browser/repository.py
-msgid "Movies"
-msgstr ""
-
-#. Checkbox in Guide Settings, colour coding sports programmes.
-#: jellyfin_mpv_shim/mpvtk_browser/live_tv.py
-msgid "Sports"
-msgstr ""
-
-#. Checkbox in Guide Settings, colour coding children's programmes.
-#: jellyfin_mpv_shim/mpvtk_browser/live_tv.py
-msgid "Kids"
-msgstr ""
-
-#. Checkbox in Guide Settings, colour coding news programmes.
-#: jellyfin_mpv_shim/mpvtk_browser/live_tv.py
-msgid "News"
-msgstr ""
-
-#. Badge on a Live TV guide cell: the programme is going out as it happens
-#. rather than from a recording. Kept short; the cell is narrow.
-#: jellyfin_mpv_shim/mpvtk_browser/live_tv.py
-#: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
-msgid "Live"
-msgstr ""
-
-#. Badge on a Live TV guide cell: the first showing of this programme. Kept
-#. short; the cell is narrow.
-#: jellyfin_mpv_shim/mpvtk_browser/live_tv.py
-#: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
-msgid "Premiere"
-msgstr ""
-
-#. Badge on a Live TV guide cell: a first-run episode rather than a repeat.
-#. Kept short; the cell is narrow.
-#: jellyfin_mpv_shim/mpvtk_browser/live_tv.py
-msgid "New"
-msgstr ""
-
-#. Badge on a Live TV guide cell: this episode has been shown before. An
-#. adjective describing the programme, not an instruction to repeat
-#. anything. Must stay short; the cell is about 120 pixels wide.
-#: jellyfin_mpv_shim/mpvtk_browser/live_tv.py
-#: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
-msgctxt "guide badge"
-msgid "Repeat"
-msgstr ""
-
-#. Heading over recordings whose air date is unknown, in a list otherwise
-#. grouped by day.
-#: jellyfin_mpv_shim/mpvtk_browser/live_tv.py
-msgid "Scheduled"
 msgstr ""
 
 #. Error shown when an item took too long to start playing.
@@ -5807,20 +6012,6 @@ msgstr ""
 msgid "Channel"
 msgstr ""
 
-#. Name of a tab on the music page, and of a search-results and library
-#. group, holding music albums.
-#: jellyfin_mpv_shim/mpvtk_browser/pages/music_detail.py
-#: jellyfin_mpv_shim/mpvtk_browser/pages/music.py
-#: jellyfin_mpv_shim/mpvtk_browser/pages/search.py
-#: jellyfin_mpv_shim/mpvtk_browser/repository.py
-msgid "Albums"
-msgstr ""
-
-#. Heading of the row of musicians similar to the one being viewed.
-#: jellyfin_mpv_shim/mpvtk_browser/pages/music_detail.py
-msgid "Similar Artists"
-msgstr ""
-
 #. Button that starts a queue of tracks like the one chosen. Jellyfin Web
 #. uses the same phrase; follow its wording in this language.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/music.py
@@ -5831,6 +6022,15 @@ msgstr ""
 #: jellyfin_mpv_shim/mpvtk_browser/pages/music.py
 #, python-format
 msgid "%d tracks"
+msgstr ""
+
+#. Name of a tab on the music page, and of a search-results and library
+#. group, holding music albums.
+#: jellyfin_mpv_shim/mpvtk_browser/pages/music_detail.py
+#: jellyfin_mpv_shim/mpvtk_browser/pages/music.py
+#: jellyfin_mpv_shim/mpvtk_browser/pages/search.py
+#: jellyfin_mpv_shim/mpvtk_browser/repository.py
+msgid "Albums"
 msgstr ""
 
 #. Name of a tab on the music page, listing the artists credited on whole
@@ -5858,6 +6058,11 @@ msgstr ""
 #. Status message when music would not start playing.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/music.py
 msgid "Could not start playback."
+msgstr ""
+
+#. Heading of the row of musicians similar to the one being viewed.
+#: jellyfin_mpv_shim/mpvtk_browser/pages/music_detail.py
+msgid "Similar Artists"
 msgstr ""
 
 #. Appended to a playlist's name in the page title, marking that the
@@ -5942,6 +6147,7 @@ msgstr ""
 #. collection, a server out of the saved list, a download off this device.
 #. An imperative verb.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/queue_edit.py
+#: jellyfin_mpv_shim/mpvtk_browser/settings/certificates.py
 #: jellyfin_mpv_shim/mpvtk_browser/settings/downloads.py
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 #: jellyfin_mpv_shim/mpvtk_browser/tiles.py
@@ -6284,6 +6490,42 @@ msgstr ""
 msgid "Season %d"
 msgstr ""
 
+#. Name of the first tab of Settings, holding what belongs to this
+#. installation rather than to browsing or watching.
+#: jellyfin_mpv_shim/mpvtk_browser/settings/__init__.py
+msgid "General"
+msgstr ""
+
+#. Name of a Settings tab, holding what governs the library browser: the
+#. theme, the grid and downloads. A verb used as a tab name.
+#: jellyfin_mpv_shim/mpvtk_browser/settings/__init__.py
+msgid "Browse"
+msgstr ""
+
+#. Name of the Settings section that chooses which rows the home screen
+#. shows.
+#: jellyfin_mpv_shim/mpvtk_browser/settings/home.py
+#: jellyfin_mpv_shim/mpvtk_browser/settings/__init__.py
+msgid "Home Screen"
+msgstr ""
+
+#. Name of a Settings tab, holding the Jellyfin servers and this
+#. application's local profiles.
+#: jellyfin_mpv_shim/mpvtk_browser/settings/__init__.py
+msgid "Servers & Users"
+msgstr ""
+
+#. Name of a Settings tab showing this application's diagnostic output.
+#: jellyfin_mpv_shim/mpvtk_browser/settings/__init__.py
+#: jellyfin_mpv_shim/mpvtk_browser/settings/logs.py
+msgid "Logs"
+msgstr ""
+
+#. Placeholder in the empty field that searches the settings.
+#: jellyfin_mpv_shim/mpvtk_browser/settings/__init__.py
+msgid "Search settings…"
+msgstr ""
+
 #. Status message confirming a setting was written. %s is that setting's
 #. name.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/base.py
@@ -6303,6 +6545,159 @@ msgstr ""
 #: jellyfin_mpv_shim/mpvtk_browser/settings/base.py
 #, python-format
 msgid "Saved: %(key)s (also turned off \"%(other)s\")"
+msgstr ""
+
+#. A kept certificate on the Certificates screen. %(name)s is its name,
+#. %(date)s its end date as YYYY-MM-DD.
+#: jellyfin_mpv_shim/mpvtk_browser/settings/certificates.py
+#, python-format
+msgid "%(name)s (expires %(date)s)"
+msgstr ""
+
+#. Question on the Certificates screen. %(file)s is a file name, %(names)s
+#. the name of one CA certificate inside it.
+#: jellyfin_mpv_shim/mpvtk_browser/settings/certificates.py
+#, python-format
+msgid ""
+"%(file)s also contains the CA certificate %(names)s. Trust it for this "
+"server?"
+msgstr ""
+
+#. Same question for several CAs. %(file)s is a file name, %(names)s a
+#. comma-separated list of CA certificate names.
+#: jellyfin_mpv_shim/mpvtk_browser/settings/certificates.py
+#, python-format
+msgid ""
+"%(file)s also contains the CA certificates %(names)s. Trust them for this "
+"server?"
+msgstr ""
+
+#. Small text under the question about trusting a CA found inside a client
+#. certificate file.
+#: jellyfin_mpv_shim/mpvtk_browser/settings/certificates.py
+msgid ""
+"Only needed when this CA also issued the server's certificate. The client "
+"certificate works without it."
+msgstr ""
+
+#. Button answering no to trusting a CA certificate found inside a client
+#. certificate file.
+#: jellyfin_mpv_shim/mpvtk_browser/settings/certificates.py
+msgid "Don't trust"
+msgstr ""
+
+#. Button answering yes to trusting a CA certificate found inside a client
+#. certificate file, for this server.
+#: jellyfin_mpv_shim/mpvtk_browser/settings/certificates.py
+msgid "Trust"
+msgstr ""
+
+#. Question on the Certificates screen. %(file)s is a file name, %(name)s the
+#. name of the client certificate inside it.
+#: jellyfin_mpv_shim/mpvtk_browser/settings/certificates.py
+#, python-format
+msgid ""
+"%(file)s also contains the client certificate %(name)s. Use it for this "
+"server?"
+msgstr ""
+
+#. Button answering no to using a client certificate found inside a CA
+#. certificate file.
+#: jellyfin_mpv_shim/mpvtk_browser/settings/certificates.py
+msgid "Don't use"
+msgstr ""
+
+#. Certificates screen opened from the sign-in form while its server address
+#. field is still empty.
+#: jellyfin_mpv_shim/mpvtk_browser/settings/certificates.py
+msgid "Type the server address first."
+msgstr ""
+
+#. Button beside a file path box on the Certificates screen. Opens the
+#. system's open-file window.
+#: jellyfin_mpv_shim/mpvtk_browser/settings/certificates.py
+msgid "Browse…"
+msgstr ""
+
+#. Shown on the Certificates screen while the new files are tested against
+#. the server, before they are kept.
+#: jellyfin_mpv_shim/mpvtk_browser/settings/certificates.py
+msgid "Checking the connection…"
+msgstr ""
+
+#. Certificates screen, above the password box after a wrong try. %s is the
+#. file's name, for example "client.p12".
+#: jellyfin_mpv_shim/mpvtk_browser/settings/certificates.py
+#, python-format
+msgid "Wrong password for %s. Try again."
+msgstr ""
+
+#. Explanation at the top of the Certificates screen. CA means certificate
+#. authority; .p12 is a file type, keep it.
+#: jellyfin_mpv_shim/mpvtk_browser/settings/certificates.py
+msgid ""
+"Only used for this server. Add a CA certificate if the server uses a private "
+"CA, and a client certificate if it asks for one. One .p12 file can hold both."
+msgstr ""
+
+#. Label on the Certificates screen for the certificate authority (CA)
+#. certificate kept for this server.
+#: jellyfin_mpv_shim/mpvtk_browser/settings/certificates.py
+msgid "CA certificate"
+msgstr ""
+
+#. Label on the Certificates screen for the client certificate kept for this
+#. server, sent when signing in.
+#: jellyfin_mpv_shim/mpvtk_browser/settings/certificates.py
+msgid "Client certificate"
+msgstr ""
+
+#. Heading on the Certificates screen above the two file fields for new
+#. certificate files.
+#: jellyfin_mpv_shim/mpvtk_browser/settings/certificates.py
+msgid "Add or replace"
+msgstr ""
+
+#. Placeholder in the CA certificate path box. The file types in brackets are
+#. extensions: keep them as they are.
+#: jellyfin_mpv_shim/mpvtk_browser/settings/certificates.py
+msgid "CA certificate file (.pem, .crt, .der, .p12)"
+msgstr ""
+
+#. Title of the system's open-file window opened by Browse next to the CA
+#. certificate field.
+#: jellyfin_mpv_shim/mpvtk_browser/settings/certificates.py
+msgid "Choose the CA certificate"
+msgstr ""
+
+#. Placeholder in the client certificate path box. The file must hold the key
+#. too. Keep the extensions as they are.
+#: jellyfin_mpv_shim/mpvtk_browser/settings/certificates.py
+msgid "Client certificate with its key (.p12, .pfx or .pem)"
+msgstr ""
+
+#. Title of the system's open-file window opened by Browse next to the client
+#. certificate field.
+#: jellyfin_mpv_shim/mpvtk_browser/settings/certificates.py
+msgid "Choose the client certificate"
+msgstr ""
+
+#. Error on the Certificates screen when Browse could not show the system's
+#. open-file window.
+#: jellyfin_mpv_shim/mpvtk_browser/settings/certificates.py
+msgid "The file window could not be opened. Type the path instead."
+msgstr ""
+
+#. Error on the Certificates screen when Remove could not delete a kept
+#. certificate file.
+#: jellyfin_mpv_shim/mpvtk_browser/settings/certificates.py
+msgid "The certificate could not be removed."
+msgstr ""
+
+#. Status message after the Certificates screen checked the server with the
+#. new files and kept them.
+#: jellyfin_mpv_shim/mpvtk_browser/settings/certificates.py
+msgid "Certificates saved."
 msgstr ""
 
 #. Shown on the Downloads page when nothing is on this device.
@@ -6483,13 +6878,6 @@ msgstr ""
 msgid "Could not reach a server."
 msgstr ""
 
-#. Name of the Settings section that chooses which rows the home screen
-#. shows.
-#: jellyfin_mpv_shim/mpvtk_browser/settings/home.py
-#: jellyfin_mpv_shim/mpvtk_browser/settings/__init__.py
-msgid "Home Screen"
-msgstr ""
-
 #. Shown in the Home Screen settings while offline, because these are
 #. stored on the server.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/home.py
@@ -6581,35 +6969,6 @@ msgstr ""
 #. written to the server.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/home.py
 msgid "Could not save the home screen layout."
-msgstr ""
-
-#. Name of the first tab of Settings, holding what belongs to this
-#. installation rather than to browsing or watching.
-#: jellyfin_mpv_shim/mpvtk_browser/settings/__init__.py
-msgid "General"
-msgstr ""
-
-#. Name of a Settings tab, holding what governs the library browser: the
-#. theme, the grid and downloads. A verb used as a tab name.
-#: jellyfin_mpv_shim/mpvtk_browser/settings/__init__.py
-msgid "Browse"
-msgstr ""
-
-#. Name of a Settings tab, holding the Jellyfin servers and this
-#. application's local profiles.
-#: jellyfin_mpv_shim/mpvtk_browser/settings/__init__.py
-msgid "Servers & Users"
-msgstr ""
-
-#. Name of a Settings tab showing this application's diagnostic output.
-#: jellyfin_mpv_shim/mpvtk_browser/settings/__init__.py
-#: jellyfin_mpv_shim/mpvtk_browser/settings/logs.py
-msgid "Logs"
-msgstr ""
-
-#. Placeholder in the empty field that searches the settings.
-#: jellyfin_mpv_shim/mpvtk_browser/settings/__init__.py
-msgid "Search settings…"
 msgstr ""
 
 #. Button on the Logs tab that puts the log on the clipboard. An imperative

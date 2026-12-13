@@ -277,6 +277,10 @@ PER_BACKEND = [
     "tests.e2e.test_window_live",
     "tests.e2e.test_profiles_live",
     "tests.e2e.test_browse_routes",
+    # The Certificates dialog at the keyboard, through a proxy that requires
+    # a client certificate (tests/e2e/_mtls_proxy.py): the open-file window,
+    # the password, the CA inside a .p12, the refusals, the sign-in after.
+    "tests.e2e.test_certificates_live",
 ]
 
 MODULES = CONTRACT + PER_BACKEND
@@ -301,6 +305,8 @@ ONE_BACKEND = [
     "tests.e2e.test_settings_live",
     # Sort persistence across a relaunch.
     "tests.e2e.test_browse_routes",
+    # A dialog and the files it keeps; playback is not its subject.
+    "tests.e2e.test_certificates_live",
 ]
 LIGHT_BACKEND = "libmpv"
 

@@ -28,7 +28,7 @@ from queue import Queue, Empty as queue_empty
 from collections import deque
 from typing import TYPE_CHECKING, Callable, Optional
 
-from . import conffile
+from . import certificates, conffile
 import threading
 
 from .utils import (same_origin, synchronous, Timer, get_resource,
@@ -361,6 +361,11 @@ mpv_log_levels: dict[str, Callable[[str], None]] = {
 # ...") arrives solely through mpv's log. deque append/clear are atomic, which
 # matters because mpv's event thread writes this while a pool worker reads it.
 _recent_mpv_errors = deque(maxlen=8)
+
+#: mpv's own defaults for the options `_apply_mpv_tls` sets, used when the
+#: backend cannot read the current value back.
+MPV_TLS_BUILTIN = {"tls-ca-file": "", "tls-cert-file": "",
+                   "tls-key-file": "", "tls-verify": False}
 
 # Whether mpv reported the current file's stream failing partway -- the only
 # evidence that tells a stream the server stopped sending (#783) from a file
@@ -3059,6 +3064,56 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         except Exception:
             log.debug("could not clear http-header-fields", exc_info=True)
 
+    def _apply_mpv_tls(self, url):
+        """Set mpv's TLS files for the file about to load.
+
+        A server URL gets that server's CA and client certificate; anything
+        else (a trailer, a direct path to another host, a local file) gets
+        mpv's own values back. ``tls-*`` are global options that outlive the
+        file, like ``http-header-fields`` (see `_apply_auth_headers`), so
+        every load sets all of them, and never only the ones it needs.
+
+        mpv's own values are read once per mpv instance, before anything of
+        ours is set, so an mpv.conf setting survives.
+
+        Never raises: a TLS option mpv will not take must not stop the load;
+        a server that needs the certificate then refuses it and the load
+        failure says so.
+        """
+        if not self._mpv_alive:
+            return
+        player = self._player
+        try:
+            if getattr(self, "_tls_defaults_for", None) is not player:
+                defaults = {}
+                for name in certificates.MPV_PROPERTIES:
+                    try:
+                        value = getattr(player, name.replace("-", "_"))
+                    except Exception:
+                        # Not readable on this backend: mpv's built-in
+                        # default, so a later reset still clears ours.
+                        value = None
+                    if value is None:
+                        value = MPV_TLS_BUILTIN[name]
+                    defaults[name] = value
+                self._tls_defaults = defaults
+                self._tls_defaults_for = player
+            wanted = dict(self._tls_defaults)
+            wanted.update(certificates.mpv_properties(url))
+        except Exception:
+            log.debug("could not work out mpv TLS options", exc_info=True)
+            return
+        for name, value in wanted.items():
+            if isinstance(value, bool):
+                value = "yes" if value else "no"
+            try:
+                # The `set` command rather than an attribute: the IPC
+                # backend only forwards attributes in mpv's property-list,
+                # and quietly keeps anything else as a Python attribute.
+                player.command("set", name, str(value))
+            except Exception:
+                log.warning("mpv would not take %s", name, exc_info=True)
+
     def _forced_hwdec(self):
         """Whether a shader profile has named the decoder it requires.
 
@@ -3337,6 +3392,9 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
                     except _mpv_errors:
                         log.debug("could not hold the load paused",
                                   exc_info=True)
+                # Right before the load, so it is this url's server whose
+                # files mpv holds, and no other host's load inherits them.
+                self._apply_mpv_tls(self.url)
                 self._player.play(self.url)
                 loaded = wait_property(
                     self._player,
