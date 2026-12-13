@@ -1526,7 +1526,7 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
 
         self._bind_mpv_handlers()
 
-        self._showing_browse_bg = False
+        self._showing_browse_bg = self._page_up = False
         if settings.enable_gui:
             # One window is shared by the browser and playback and the user
             # sizes it to suit, so mpv must not resize it on their behalf.
@@ -3248,7 +3248,8 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         self.pause_ignore = True
         self.do_not_handle_pause = True
         self.url = url
-        self._showing_browse_bg = False   # real media replaces the backdrop
+        # Real media replaces the backdrop.
+        self._showing_browse_bg = False
         # A start supersedes any browse background a previous one deferred.
         self._browse_bg_deferred = False
         # Real media wants the user's colorspace hint back, HDR passthrough
@@ -3443,6 +3444,8 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         self._sync_window_geometry()
         clear_mpv_errors()
         self._loading = True
+        # ...and a comic page, not before `_loading` (see `_page_up`).
+        self._page_up = False
         # Tell the UI a load is in flight. Until this existed the window just
         # went blank for however long the load took (up to playback_timeout),
         # with nothing to distinguish "still loading" from "silently failed".
@@ -5044,6 +5047,10 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         if self._browse_bg_deferred:
             self._browse_bg_deferred = False
             self._showing_browse_bg = True
+            # The library asked during the start and was told it was busy. A
+            # comic reader has to hear that the window is free, and its page
+            # gone.
+            self.push_playstate(stopped=True)
 
     def cancel_load(self):
         """Abandon a playback start that is still in flight.

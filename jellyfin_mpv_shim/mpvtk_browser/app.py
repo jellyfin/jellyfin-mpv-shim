@@ -2396,7 +2396,7 @@ class MpvtkBrowser(DialogsMixin, LiveTvDialogsMixin, AuthMixin, SettingsMixin,
         else:
             self._set_renderer_active(False)
 
-    def _tell_controller(self, name):
+    def _tell_controller(self, name, *args):
         """Fire one of the browse/playback transition callbacks, and survive
         it raising. Returns its result, or None if it raised.
 
@@ -2417,7 +2417,7 @@ class MpvtkBrowser(DialogsMixin, LiveTvDialogsMixin, AuthMixin, SettingsMixin,
         if fn is None:
             return
         try:
-            return fn()
+            return fn(*args)
         except Exception:
             log.exception("controller.%s failed", name)
             return None
@@ -2615,7 +2615,10 @@ class MpvtkBrowser(DialogsMixin, LiveTvDialogsMixin, AuthMixin, SettingsMixin,
         self._browsing = True
         self._minimized = False
         self.hud.shown = False
-        if self._tell_controller("on_browse_enter") is False:
+        # `_comic`, not `_showing`: another thread sets that one after the load.
+        window = self._tell_controller("on_browse_enter",
+                                       self.route.get("_comic") is not None)
+        if window is False:
             # The gateway got mpv's lock behind a video's start and left the
             # window to it -- a yield that landed before this call never
             # reached us (minimized, it was a no-op). So yield here: HUD or
@@ -2639,6 +2642,11 @@ class MpvtkBrowser(DialogsMixin, LiveTvDialogsMixin, AuthMixin, SettingsMixin,
             # A video yielded to while the controller waited for mpv: the
             # last word is the truth, as in _yield.
             return
+        if window is True and self.route.get("_showing"):
+            # The window is empty: a song, or a start that failed, replaced
+            # the comic's page without the window leaving us. The reader puts
+            # it back.
+            self.route["_showing"] = False
         # Whatever just finished may have moved the resume rows, and this is
         # the moment they are about to be looked at. go_back has re-read Home
         # for this reason all along; coming back from PLAYBACK does not go

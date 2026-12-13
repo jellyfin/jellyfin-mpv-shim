@@ -1602,7 +1602,7 @@ class PlaystatesReachTheBrowserInOrderTest(unittest.TestCase):
             time.sleep(0.2)                   # long enough to be overlapped
             inside.remove("leave")
 
-        def enter():
+        def enter(page=True):
             calls.append(("enter", len(inside)))
 
         ctl.on_browse_leave = leave

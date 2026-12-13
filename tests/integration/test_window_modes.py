@@ -137,30 +137,35 @@ class _Window:
 # "show picture" loads the page over the file being opened.
 EXPECTED = {
     ('library', 'browse on'): ['keepaspect=False', "background='color'", 'force_window=True', 'keep_open=True', "image_display_duration='inf'"],
+    ('library', 'browse on, no page'): ['keepaspect=False', "background='color'", 'force_window=True', 'keep_open=True', "image_display_duration='inf'"],
     ('library', 'browse off'): ['keepaspect=True', 'image_display_duration=1', 'keep_open=False', 'force_window=False', 'stop'],
     ('library', 'yield'): ['keepaspect=True', "background='tiles'"],
     ('library', 'show picture'): ['keepaspect=True', "image_display_duration='inf'", 'keep_open=True'],
     ('library', 'clear picture'): ['keepaspect=False', 'keepaspect=False', "background='color'", 'force_window=True', 'keep_open=True', "image_display_duration='inf'"],
     ('library', 'reset view'): ['keepaspect=False'],
     ('video', 'browse on'): ['keepaspect=False', "background='color'", 'force_window=True', 'keep_open=True', "image_display_duration='inf'"],
+    ('video', 'browse on, no page'): ['keepaspect=False', "background='color'", 'force_window=True', 'keep_open=True', "image_display_duration='inf'"],
     ('video', 'browse off'): ['keepaspect=True', 'image_display_duration=1', 'keep_open=False'],
     ('video', 'yield'): ['keepaspect=True', "background='tiles'"],
     ('video', 'show picture'): [],
     ('video', 'clear picture'): [],
     ('video', 'reset view'): [],
     ('audio', 'browse on'): ['keepaspect=False', "background='color'", 'force_window=True', 'keep_open=True', "image_display_duration='inf'"],
+    ('audio', 'browse on, no page'): ['keepaspect=False', "background='color'", 'force_window=True', 'keep_open=True', "image_display_duration='inf'"],
     ('audio', 'browse off'): ['keepaspect=True', 'image_display_duration=1', 'keep_open=False'],
     ('audio', 'yield'): ['keepaspect=True', "background='tiles'"],
     ('audio', 'show picture'): ['stop', 'keepaspect=True', "image_display_duration='inf'", 'keep_open=True'],
     ('audio', 'clear picture'): [],
     ('audio', 'reset view'): [],
-    ('picture', 'browse on'): ['keepaspect=False', "background='color'", 'force_window=True', 'keep_open=True', "image_display_duration='inf'", 'stop'],
+    ('picture', 'browse on'): ["background='color'", 'force_window=True', 'keep_open=True', "image_display_duration='inf'"],
+    ('picture', 'browse on, no page'): ['keepaspect=False', "background='color'", 'force_window=True', 'keep_open=True', "image_display_duration='inf'", 'stop'],
     ('picture', 'browse off'): ['keepaspect=True', 'image_display_duration=1', 'keep_open=False', 'force_window=False', 'stop'],
     ('picture', 'yield'): ['keepaspect=True', "background='tiles'"],
     ('picture', 'show picture'): ['keepaspect=True', "image_display_duration='inf'", 'keep_open=True'],
     ('picture', 'clear picture'): ['keepaspect=False', 'keepaspect=False', "background='color'", 'force_window=True', 'keep_open=True', "image_display_duration='inf'", 'stop'],
     ('picture', 'reset view'): ['keepaspect=False'],
     ('loading', 'browse on'): ['keepaspect=False', "background='color'", 'force_window=True', 'keep_open=True', "image_display_duration='inf'", '|', 'stop'],
+    ('loading', 'browse on, no page'): ['keepaspect=False', "background='color'", 'force_window=True', 'keep_open=True', "image_display_duration='inf'", '|', 'stop'],
     ('loading', 'browse off'): ['keepaspect=True', 'image_display_duration=1', 'keep_open=False', '|', 'stop'],
     ('loading', 'yield'): ['keepaspect=True', "background='tiles'", '|', 'stop'],
     ('loading', 'show picture'): ['keepaspect=True', "image_display_duration='inf'", 'keep_open=True', '|', 'stop'],
@@ -171,6 +176,7 @@ EXPECTED = {
 STATES = ("library", "video", "audio", "picture", "loading")
 PRIMITIVES = {
     "browse on": lambda pm: pm.set_browse_window(True),
+    "browse on, no page": lambda pm: pm.set_browse_window(True, page=False),
     "browse off": lambda pm: pm.set_browse_window(False),
     "yield": lambda pm: pm.browse_yield(),
     "show picture": lambda pm: pm.show_picture("/x.invalid/other.png"),
@@ -215,6 +221,51 @@ class EachPrimitiveFromEachStateTest(unittest.TestCase):
         for key, want in EXPECTED.items():
             with self.subTest(state=key[0], primitive=key[1]):
                 self.assertEqual(want, table[key])
+
+
+class AStartOverAPageTest(unittest.TestCase):
+
+    def test_a_cancelled_one_says_the_window_is_free(self):
+        """The reader's page went with the film that replaced it. Asking
+        during the start only gets "busy"."""
+        win = _Window(self)
+        told = []
+        win.pm.on_playstate = lambda p: told.append(bool(p.get("stopped")))
+        win.picture()
+        for _round in range(3):
+            finish = win.loading()
+            win.pm._start_in_progress = True      # play() sets it
+            self.assertIsNone(win.pm.set_browse_window(True))
+            del told[:]
+            finish(False)
+            win.pm._start_in_progress = False
+            deadline = time.monotonic() + 5
+            while not told and time.monotonic() < deadline:
+                time.sleep(0.005)
+            self.assertEqual([True], told[-1:], "nobody was told")
+            self.assertIs(True, win.pm.set_browse_window(True))
+            win.pm.show_picture("/x.invalid/page.png")
+
+    def test_the_page_is_not_lost_before_the_start_is_loading(self):
+        """A claim in that stretch would have the reader load its page over
+        the film."""
+        win = _Window(self)
+        win.picture()
+        answers = []
+        real = win.pm.resume_colorspace_hint
+
+        def between():
+            answers.append(win.pm.set_browse_window(True))
+            real()
+
+        for _round in range(3):
+            win.pm.resume_colorspace_hint = between
+            finish = win.loading()
+            finish(False)
+            win.pm.resume_colorspace_hint = real
+            win.pm.set_browse_window(True)
+            win.pm.show_picture("/x.invalid/page.png")
+        self.assertEqual([None] * 3, answers)
 
 
 if __name__ == "__main__":

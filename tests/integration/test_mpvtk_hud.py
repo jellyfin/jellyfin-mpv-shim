@@ -69,7 +69,7 @@ class FakeController:
     def use_hud(self):
         return True
 
-    def on_browse_enter(self):
+    def on_browse_enter(self, page=True):
         self.calls.append("enter")
 
     def on_browse_leave(self):

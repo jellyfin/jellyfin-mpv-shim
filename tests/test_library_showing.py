@@ -327,6 +327,7 @@ def _window_pm(video):
     # `__init__` always sets it, and set_fullscreen reads it (item 17).
     pm.mpvtk_active = True
     pm._loading = False
+    pm._runtime_force_window = True
     pm._geometry_armed = "1280x720"
     pm._showing_browse_bg = True
     pm._suspend_shaders_for_still = lambda: None
@@ -391,6 +392,93 @@ class ShowPictureTest(unittest.TestCase):
                                  "video" % label)
                 self.assertEqual(pm._player.loaded, [])
                 self.assertEqual(pm.stopped, [])
+
+
+class ThePageOutlivesALateBrowseTest(unittest.TestCase):
+    """Whatever stops has the browser claim the window again, and the
+    timeline thread says "stopped" once more up to 5 s later. Either one used
+    to stop the comic page opened in between."""
+
+    def setUp(self):
+        self.pm = _window_pm(None)
+        self.window = self.pm._player
+        self.window.file = None
+
+        def command(*args):
+            if args[0] in ("loadfile", "stop"):
+                self.window.file = args[1] if args[0] == "loadfile" else None
+        self.window.command = command
+
+    def test_browsing_again_leaves_the_page_up(self):
+        for n in range(3):
+            path = "/tmp/page%d.png" % n
+            self.assertTrue(self.pm.show_picture(path))
+            for _late in range(2):
+                self.pm.set_browse_window(True)
+                self.assertEqual(path, self.window.file)
+                self.assertTrue(self.window.keepaspect, "page stretched")
+            self.pm.clear_picture()
+            self.assertIsNone(self.window.file, "the page stayed behind "
+                                                "the library")
+            self.assertFalse(self.window.keepaspect)
+
+    def test_a_film_over_the_page_is_still_stopped(self):
+        """The page is gone once something plays, however that ends."""
+        self.pm.show_picture("/tmp/page.png")
+        self.window.file = "http://server/film"
+        self.pm.browse_yield()
+        self.pm.set_browse_window(True)
+        self.assertIsNone(self.window.file)
+        self.assertFalse(self.window.keepaspect)
+
+    def test_minimizing_takes_the_page_down(self):
+        self.pm.show_picture("/tmp/page.png")
+        self.pm.set_browse_window(False)
+        self.assertIsNone(self.window.file)
+        self.pm.set_browse_window(True)
+        self.assertFalse(self.window.keepaspect)
+
+    def test_a_page_the_browser_left_goes(self):
+        """Clearing it goes through `run_action`: it can land before the page
+        it was meant for, or be dropped."""
+        for dropped in (False, True):
+            for n in range(3):
+                if not dropped:
+                    self.pm.clear_picture()
+                self.pm.show_picture("/tmp/page%d.png" % n)
+                answer = self.pm.set_browse_window(True, page=False)
+                self.assertIsNone(self.window.file, "the page stayed behind "
+                                                    "the library")
+                self.assertFalse(self.window.keepaspect)
+                self.assertIs(True, answer)
+
+    def test_only_an_empty_window_is_called_empty(self):
+        self.assertIs(True, self.pm.set_browse_window(True))
+        self.pm.show_picture("/tmp/page.png")
+        for _late in range(3):
+            self.assertIsNone(self.pm.set_browse_window(True))
+        self.pm._loading, self.pm._page_up = True, False
+        self.assertIsNone(self.pm.set_browse_window(True))
+        self.pm._loading, self.pm._video = False, _video(MediaType="Video")
+        self.assertIsNone(self.pm.set_browse_window(True))
+
+    def test_a_late_placement_leaves_a_film_alone(self):
+        """The page was extracted after something else was started."""
+        for state in ("playing", "opening"):
+            for _round in range(3):
+                self.pm._video = (_video(MediaType="Video")
+                                  if state == "playing" else None)
+                self.pm._loading = state == "opening"
+                self.window.video_zoom = 0.0
+                self.pm.set_picture_view(zoom=2.0)
+                self.assertEqual(0.0, self.window.video_zoom, state)
+
+    def test_a_placement_ahead_of_its_page_still_counts(self):
+        """`show_picture` can be deferred and its placement not."""
+        self.window.video_zoom = 0.0
+        self.pm.set_picture_view(zoom=2.0)
+        self.pm.show_picture("/tmp/page.png")
+        self.assertEqual(2.0, self.window.video_zoom)
 
 
 class FullscreenPersistTest(unittest.TestCase):
@@ -782,8 +870,8 @@ class TheCursorNeverHidesOverTheLibraryTest(unittest.TestCase):
 
         real_tell = b._tell_controller
 
-        def overtaking(name):
-            real_tell(name)
+        def overtaking(name, *args):
+            real_tell(name, *args)
             if name == "on_browse_leave":
                 b.enter_browse()      # the song arrives mid-yield
 
@@ -834,8 +922,8 @@ class TheCursorNeverHidesOverTheLibraryTest(unittest.TestCase):
 
         real_tell = b._tell_controller
 
-        def racing(name):
-            real_tell(name)
+        def racing(name, *args):
+            real_tell(name, *args)
             if name == "on_browse_leave":
                 # What a frame that began while music was up DOES when it
                 # lands mid-yield: applies the set it computed back then.

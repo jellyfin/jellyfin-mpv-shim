@@ -1262,7 +1262,7 @@ class TestPlaybackLifecycle(unittest.TestCase):
         b.minimize()
         film = {"stopped": False, "is_audio": False, "id": "m1",
                 "position": 0, "duration": 10}
-        self.ctl.on_browse_enter = lambda: b.on_playstate(film)
+        self.ctl.on_browse_enter = lambda page: b.on_playstate(film)
         b.enter_browse()
         self.assertFalse(b._browsing)
         self.assertEqual(app.active[-1], False,
@@ -1290,7 +1290,7 @@ class TestPlaybackLifecycle(unittest.TestCase):
         b.minimize()
         b.on_playstate({"stopped": False, "is_audio": False, "id": "m1",
                         "position": 0, "duration": 10})
-        self.ctl.on_browse_enter = lambda: False
+        self.ctl.on_browse_enter = lambda page: False
         b.enter_browse()
         return b, app
 
@@ -1335,7 +1335,7 @@ class TestPlaybackLifecycle(unittest.TestCase):
         b.on_playstate({"stopped": False, "is_audio": False, "id": "m1",
                         "position": 0, "duration": 10})
 
-        def declined():
+        def declined(page):
             app.claim_keys(("SPACE",))
             return False
 

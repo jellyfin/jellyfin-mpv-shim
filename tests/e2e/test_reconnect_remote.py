@@ -109,6 +109,54 @@ class RemotePlayTest(_RemoteCase):
         self.assertEqual(0, self.app.quit(timeout=30))
 
 
+class TheComicPageStaysTest(_RemoteCase):
+    """A comic opened right after a film, or under a cast, keeps its page.
+    The second "stopped" comes up to 5 s late, so this watches for 6."""
+
+    def page(self):
+        return "page" in str(self.app.prop("path"))
+
+    def assert_stays(self, what):
+        self.assertTrue(_e2e.wait_for(self.page, timeout=10),
+                        "%s: no page" % what)
+        gone = _e2e.wait_for(lambda: not self.page(), timeout=6)
+        self.assertFalse(gone, "%s: the page went away" % what)
+        self.assertTrue(self.app.prop("keepaspect"), "%s: stretched" % what)
+
+    def play_and_stop(self, item):
+        self.session.api.remote_play_media(self.app_session(), [item])
+        self.assertTrue(_e2e.wait_for(lambda: self.playing(item)
+                                      and self.time_pos() > 1, timeout=30))
+        self.session.api.remote_stop(self.app_session())
+        self.assertTrue(_e2e.wait_for(lambda: not self.playing(item),
+                                      timeout=15))
+
+    def test_after_and_under_what_is_played(self):
+        name = "A Test Comic 001"
+        comic = [i for i in self.session.find_all(library="Books")
+                 if i.get("Name") == name][0]["Id"]
+        film = self.movie(LONG_NAME)
+        song = self.session.find_all(item_type="Audio")[0]["Id"]
+        self.fresh(comic)
+        self.fresh(film)
+        self.play_and_stop(film)
+        _flows.open_by_search(self.app, name, comic, section="Books",
+                              landed="bk-read")
+        self.app.move_to("bk-read")
+        self.app.key("ENTER")
+        self.app.wait_for(lambda f: _app.shown(f, "cm-page"), timeout=30,
+                          what="the comic reader")
+        self.assert_stays("after a film")
+        self.play_and_stop(film)
+        self.assert_stays("a film over it")
+        self.play_and_stop(song)
+        self.assert_stays("a song over it")
+        self.app.key("ESC")
+        self.assertTrue(_e2e.wait_for(lambda: not self.page(), timeout=10),
+                        "the page stayed behind the library")
+        self.assertEqual(0, self.app.quit(timeout=30))
+
+
 class RemoteControlComesBackTest(_RemoteCase):
     """Row 57: cut past the health check, restore, and a remote Play
     lands -- no restart. health_check_interval seeded short (as S1's
