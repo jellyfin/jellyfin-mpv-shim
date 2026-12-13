@@ -483,11 +483,12 @@ class UserManager:
             return False
 
     def save(self):
+        """Returns whether users.json itself was written."""
         with self._lock:
             payload = {"active": self.active_id, "users": self.users}
             path = self._path()
             if not self._write_durably(path, payload):
-                return
+                return False
             # Only once the real file has landed, and never before: the
             # invariant is that the two are never both bad. Interrupted
             # here, the backup keeps the *previous* payload and the primary
@@ -495,6 +496,7 @@ class UserManager:
             # Interrupted during the backup write, the primary is good and
             # the next save rewrites the copy.
             self._write_durably(path + BACKUP_SUFFIX, payload)
+            return True
 
     # -- lookups -----------------------------------------------------------
 
@@ -723,13 +725,14 @@ class UserManager:
 
     def set_active_credentials(self, credentials):
         """Replace the active user's stored credentials (already cleaned of
-        volatile runtime keys by the caller) and persist."""
+        volatile runtime keys by the caller) and persist. Returns whether
+        that reached the disk."""
         with self._lock:
             u = self.active_user
             if u is None:
-                return
+                return False
             u["credentials"] = [dict(c) for c in credentials]
-        self.save()
+        return self.save()
 
     # -- last browsed server ----------------------------------------------
 

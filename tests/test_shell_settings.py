@@ -1040,8 +1040,7 @@ class TestAddServer(unittest.TestCase):
 
     def test_quick_connect_code_renders(self):
         self.b.show_login()
-        self.b.route["_qc"] = {"code": "ABC123", "status": "Waiting…",
-                               "cancelled": False}
+        self.b.route["_qc"] = {"code": "ABC123", "status": "Waiting…"}
         nodes, _h = build_scene(self.b)
         self.assertIn("ABC123", [n.get("text") for n in nodes])
         self.assertNotIn("login-connect", ids(nodes))
@@ -1050,7 +1049,8 @@ class TestAddServer(unittest.TestCase):
         self.b.show_login()
         self.b._login["server"] = "http://srv"
         route = self.b.route
-        route["_qc"] = {"code": "ZZZ", "status": "", "cancelled": False}
+        route["_qc"] = {"code": "ZZZ", "status": "",
+                        "attempt": self.ctl.begin_sign_in(waiting=True)}
         _n, h = build_scene(self.b)
         h["login-qc-cancel"]["click"]()
         self.assertNotIn("_qc", route)

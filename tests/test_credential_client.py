@@ -41,10 +41,10 @@ class _Client:
 
 
 PROFILES = [
-    {"id": "p-alice", "name": "Alice", "credentials": [
+    {"id": "p-alice", "name": "Alice", "device_id": "d-a", "credentials": [
         {"uuid": "login-a", "Id": "SRV", "UserId": "alice",
          "AccessToken": "tok-a", "address": "http://srv"}]},
-    {"id": "p-bob", "name": "Bob", "credentials": [
+    {"id": "p-bob", "name": "Bob", "device_id": "d-b", "credentials": [
         {"uuid": "login-b", "Id": "SRV", "UserId": "bob",
          "AccessToken": "tok-b", "address": "http://srv"},
         {"uuid": "login-c", "Id": "OTHER", "UserId": "alice",

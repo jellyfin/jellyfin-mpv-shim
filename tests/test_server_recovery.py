@@ -40,6 +40,7 @@ import jellyfin_mpv_shim.clients as clients  # noqa: E402
 from jellyfin_mpv_shim.constants import (  # noqa: E402
     CONNECT_BUSY, CONNECT_SIGNED_OUT, CONNECT_UNREACHABLE, REAUTH_WRONG_SERVER)
 from jellyfin_mpv_shim.mpvtk_browser.app import MpvtkBrowser  # noqa: E402
+from jellyfin_mpv_shim.sign_in import Attempt, SignInSlot  # noqa: E402
 
 from tests._shell_harness import (  # noqa: E402
     FakeController,
@@ -109,15 +110,18 @@ class WhyAServerDidNotConnectTest(unittest.TestCase):
         mgr._client_lock = threading.RLock()
         mgr._switch_lock = threading.RLock()
         mgr._connecting = set()
+        mgr._connect_over = threading.Condition(mgr._client_lock)
+        mgr._switching = threading.Event()
         mgr._removed_uuids = set()
         mgr._connect_failures = {}
         mgr._server_on_lan = {}
         mgr._lan_probe = {}
         mgr._lan_seq = 0
         mgr._user_generation = 0
+        mgr.sign_ins = SignInSlot()
         mgr.clients = {}
         mgr.usernames = {}
-        mgr.credentials = []
+        mgr.credentials = [{"uuid": "u1", "address": "http://h", "Id": "s"}]
         # Not about the concurrency: run the locality probe inline. See
         # TheLocalityLookupDoesNotHoldTheConnectTest for that half.
         mgr._spawn = lambda target, name, args=(): target(*args)
@@ -228,9 +232,12 @@ class ReauthenticationKeepsTheIdentityTest(unittest.TestCase):
         mgr._client_lock = threading.RLock()
         mgr._switch_lock = threading.RLock()
         mgr._connecting = set()
+        mgr._connect_over = threading.Condition(mgr._client_lock)
+        mgr._switching = threading.Event()
         mgr._removed_uuids = set()
         mgr._connect_failures = {}
         mgr._user_generation = 0
+        mgr.sign_ins = SignInSlot()
         mgr.clients = {}
         mgr.usernames = {}
         mgr.credentials = [{"uuid": "keep-me", "Id": "s1",
@@ -270,6 +277,7 @@ class ReauthenticationKeepsTheIdentityTest(unittest.TestCase):
 
         class Client:
             auth = self.auth
+            config = mock.Mock()
 
             def stop(self):
                 pass
@@ -283,7 +291,7 @@ class ReauthenticationKeepsTheIdentityTest(unittest.TestCase):
     def test_the_uuid_survives(self):
         mgr = self._manager()
         self.assertEqual(mgr.reauthenticate("keep-me", "izzie", "pw"),
-                         (True, None))
+                         ("keep-me", None))
         self.assertEqual([c["uuid"] for c in mgr.credentials], ["keep-me"],
                          "re-authenticating changed the server's identity, "
                          "which orphans its downloads")
@@ -360,7 +368,7 @@ class ReauthenticationKeepsTheIdentityTest(unittest.TestCase):
         mgr.credentials = [{"uuid": "keep-me", "address": "http://h:8096",
                             "username": "izzie"}]
         self.assertEqual(mgr.reauthenticate("keep-me", "izzie", "pw"),
-                         (True, None))
+                         ("keep-me", None))
         self.assertEqual([c["uuid"] for c in mgr.credentials], ["keep-me"])
         self.assertEqual(mgr.credentials[0].get("Id"), "s1",
                          "the next re-auth is still unverifiable")
@@ -377,8 +385,8 @@ class ReauthenticationKeepsTheIdentityTest(unittest.TestCase):
         """
         mgr = self._manager()
         mgr.credentials = []
-        self.assertTrue(mgr._finalize_login(self.client, "izzie",
-                                            replacing_uuid="keep-me"))
+        self.assertEqual("keep-me", mgr._finalize_login(
+            self.client, "izzie", Attempt(), replacing_uuid="keep-me"))
         self.assertEqual([c["uuid"] for c in mgr.credentials], ["keep-me"])
 
     def test_a_re_auth_landing_after_a_user_switch_is_not_refused(self):
@@ -403,9 +411,9 @@ class ReauthenticationKeepsTheIdentityTest(unittest.TestCase):
         # that hides the whole defect -- the reverted repair searched this
         # list and passed.
         mgr.credentials = []
-        self.assertTrue(mgr._finalize_login(self.client, "izzie",
-                                            owner_id="owner",
-                                            replacing_uuid="keep-me"))
+        self.assertEqual("keep-me", mgr._finalize_login(
+            self.client, "izzie", Attempt("owner"),
+            replacing_uuid="keep-me"))
         self.assertEqual(
             [c["uuid"] for c in um.get("owner")["credentials"]], ["keep-me"])
         self.assertEqual(um.get("other")["credentials"], [],
@@ -426,9 +434,9 @@ class ReauthenticationKeepsTheIdentityTest(unittest.TestCase):
         mgr = self._manager()
         mgr.credentials = []      # as above: the switch repointed the list
         self.auth.server_id = "s2"
-        self.assertFalse(mgr._finalize_login(self.client, "izzie",
-                                             owner_id="owner",
-                                             replacing_uuid="keep-me"))
+        self.assertFalse(mgr._finalize_login(
+            self.client, "izzie", Attempt("owner"),
+            replacing_uuid="keep-me"))
         self.assertEqual(
             [c.get("Id") for c in um.get("owner")["credentials"]], ["s1"],
             "another server was given this server's identity")
@@ -443,8 +451,8 @@ class ReauthenticationKeepsTheIdentityTest(unittest.TestCase):
         mgr = self._manager()
         self.auth.server_id = "s2"
         shown = []
-        mgr.quick_connect_initiate = lambda address: (self.client, "sec",
-                                                      "ABC123")
+        mgr.quick_connect_initiate = lambda address, profile: (
+            self.client, "sec", "ABC123")
         self.assertEqual(
             mgr.reauthenticate_with_quick_connect(
                 "keep-me", code_callback=shown.append),
@@ -501,14 +509,17 @@ class RecoveryController(FakeController):
     #: Set to a REAUTH_* constant to model a refusal.
     reauth_reason = None
 
-    def reauthenticate(self, uuid, username, password, address=None):
+    def reauthenticate(self, uuid, username, password, address=None,
+                       attempt=None):
+        self.sign_ins.finish(attempt)
         self.reauthed.append((uuid, username, password, address))
         if self.reauth_reason:
             return False, self.reauth_reason
-        return True, None
+        return uuid, None
 
     def reauthenticate_quick_connect(self, uuid, code_callback=None,
-                                     should_cancel=None, address=None):
+                                     attempt=None, address=None):
+        self.sign_ins.finish(attempt)
         self.qc_reauthed.append((uuid, address))
         if self.reauth_reason:
             # The real one refuses before the code is shown; a stand-in that
@@ -516,7 +527,7 @@ class RecoveryController(FakeController):
             return False, self.reauth_reason
         if code_callback is not None:
             code_callback("ABC123")
-        return True, None
+        return uuid, None
 
 
 def _browser(ctl):
@@ -1282,12 +1293,15 @@ class TheLocalityLookupDoesNotHoldTheConnectTest(unittest.TestCase):
         mgr._client_lock = threading.RLock()
         mgr._switch_lock = threading.RLock()
         mgr._connecting = set()
+        mgr._connect_over = threading.Condition(mgr._client_lock)
+        mgr._switching = threading.Event()
         mgr._removed_uuids = set()
         mgr._connect_failures = {}
         mgr._server_on_lan = {}
         mgr._lan_probe = {}
         mgr._lan_seq = 0
         mgr._user_generation = 0
+        mgr.sign_ins = SignInSlot()
         mgr.clients = {}
         mgr.usernames = {}
         mgr.credentials = []
@@ -1327,8 +1341,8 @@ class TheLocalityLookupDoesNotHoldTheConnectTest(unittest.TestCase):
 
     @staticmethod
     def _connect(mgr, address="https://iwalton.com"):
-        return mgr.connect_client({"uuid": "u1", "Id": "s",
-                                   "address": address})
+        mgr.credentials = [{"uuid": "u1", "Id": "s", "address": address}]
+        return mgr.connect_client(mgr.credentials[0])
 
     def test_the_connect_returns_while_the_resolver_is_still_stalled(self):
         mgr = self._manager()
@@ -1415,6 +1429,8 @@ class ALateLocalityAnswerKnowsItIsLateTest(unittest.TestCase):
         # `connection_problem` reads this one: a connect in flight is answered
         # from live state rather than from the verdict ledger.
         mgr._connecting = set()
+        mgr._connect_over = threading.Condition(mgr._client_lock)
+        mgr._switching = threading.Event()
         mgr.clients = {"u1": object()}
         return mgr
 
@@ -1484,12 +1500,15 @@ class WhereAServerLivesIsResolvedNotSpelledTest(unittest.TestCase):
         mgr._client_lock = threading.RLock()
         mgr._switch_lock = threading.RLock()
         mgr._connecting = set()
+        mgr._connect_over = threading.Condition(mgr._client_lock)
+        mgr._switching = threading.Event()
         mgr._removed_uuids = set()
         mgr._connect_failures = {}
         mgr._server_on_lan = {}
         mgr._lan_probe = {}
         mgr._lan_seq = 0
         mgr._user_generation = 0
+        mgr.sign_ins = SignInSlot()
         mgr.clients = {}
         mgr.usernames = {}
         mgr.credentials = []
@@ -1504,8 +1523,9 @@ class WhereAServerLivesIsResolvedNotSpelledTest(unittest.TestCase):
 
     @staticmethod
     def _connect(mgr):
-        return mgr.connect_client({"uuid": "u1", "Id": "s",
-                                   "address": "https://iwalton.com"})
+        mgr.credentials = [{"uuid": "u1", "Id": "s",
+                            "address": "https://iwalton.com"}]
+        return mgr.connect_client(mgr.credentials[0])
 
     def test_a_domain_pointing_at_the_lan_is_local(self):
         """Split horizon, which is the whole reason this is not read off the
@@ -1661,12 +1681,14 @@ class AVerdictDoesNotOutliveItsProfileTest(unittest.TestCase):
         mgr._switch_lock = threading.RLock()
         mgr._switching = threading.Event()
         mgr._connecting = set()
+        mgr._connect_over = threading.Condition(mgr._client_lock)
         mgr._removed_uuids = set()
         mgr._connect_failures = {}
         mgr._server_on_lan = {}
         mgr._lan_probe = {}
         mgr._lan_seq = 0
         mgr._user_generation = 0
+        mgr.sign_ins = SignInSlot()
         mgr.clients = {}
         mgr.usernames = {}
         mgr.save_credentials = lambda: None
@@ -1847,6 +1869,7 @@ class AClientWeDoNotKeepIsStoppedTest(unittest.TestCase):
         class Client:
             def __init__(self):
                 self.auth = Auth()
+                self.config = mock.Mock()
                 self.stopped = 0
                 built.append(self)
 
@@ -1863,12 +1886,14 @@ class AClientWeDoNotKeepIsStoppedTest(unittest.TestCase):
         mgr._switch_lock = threading.RLock()
         mgr._switching = threading.Event()
         mgr._connecting = set()
+        mgr._connect_over = threading.Condition(mgr._client_lock)
         mgr._removed_uuids = set()
         mgr._connect_failures = {}
         mgr._server_on_lan = {}
         mgr._lan_probe = {}
         mgr._lan_seq = 0
         mgr._user_generation = 0
+        mgr.sign_ins = SignInSlot()
         mgr.clients = {}
         mgr.usernames = {}
         mgr.credentials = [{"uuid": "keep-me", "Id": "s1",
@@ -1919,7 +1944,7 @@ class AClientWeDoNotKeepIsStoppedTest(unittest.TestCase):
     def test_a_successful_re_auth(self):
         mgr = self._manager()
         self.assertEqual(mgr.reauthenticate("keep-me", "izzie", "pw"),
-                         (True, None))
+                         ("keep-me", None))
         self.assertEqual(self._only_client().stopped, 1)
 
     def test_a_quick_connect_the_server_will_not_start(self):
@@ -1932,9 +1957,10 @@ class AClientWeDoNotKeepIsStoppedTest(unittest.TestCase):
 
     def test_a_quick_connect_the_user_walked_away_from(self):
         mgr = self._manager()
+        attempt = mgr.begin_sign_in(waiting=True)
         client, secret, code = mgr.quick_connect_initiate("http://h:8096")
-        self.assertFalse(mgr.quick_connect_wait(client, secret,
-                                                should_cancel=lambda: True))
+        mgr.sign_ins.cancel(attempt)
+        self.assertFalse(mgr.quick_connect_wait(client, secret, attempt))
         self.assertEqual(client.stopped, 1)
 
     def test_a_quick_connect_re_auth_refused_for_naming_another_server(self):
@@ -1952,9 +1978,9 @@ class AClientWeDoNotKeepIsStoppedTest(unittest.TestCase):
         already-superseded path and did not stop here."""
         mgr = self._manager()
         del mgr.connect_client            # the real one, this time
-        self.assertFalse(mgr.connect_client(
-            {"uuid": "u1", "address": "http://h:8096", "Id": "s1"}))
-        self.assertEqual(mgr.connection_problem("u1"), CONNECT_UNREACHABLE)
+        self.assertFalse(mgr.connect_client(mgr.credentials[0]))
+        self.assertEqual(mgr.connection_problem("keep-me"),
+                         CONNECT_UNREACHABLE)
         self.assertEqual(self._only_client().stopped, 1)
 
     def test_a_client_that_was_registered_is_not_stopped(self):
@@ -1963,7 +1989,6 @@ class AClientWeDoNotKeepIsStoppedTest(unittest.TestCase):
         alive."""
         mgr = self._manager(connects=True)
         del mgr.connect_client
-        self.assertTrue(mgr.connect_client(
-            {"uuid": "u1", "address": "http://h:8096", "Id": "s1"}))
+        self.assertTrue(mgr.connect_client(mgr.credentials[0]))
         self.assertEqual(self._only_client().stopped, 0)
-        self.assertIn("u1", mgr.clients)
+        self.assertIn("keep-me", mgr.clients)

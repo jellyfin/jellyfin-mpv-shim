@@ -8,7 +8,8 @@ these end in a navigation rather than an invalidate.
 import logging
 
 from ...constants import (CONNECT_BUSY, CONNECT_SIGNED_OUT,
-                          LOCAL_NOT_ANSWERING, LOCAL_WRONG_SERVER)
+                          LOCAL_BUSY, LOCAL_NOT_ANSWERING,
+                          LOCAL_WRONG_SERVER)
 from ...i18n import _
 from ...mpvtk.widgets import (
     Button,
@@ -413,6 +414,12 @@ class ServersTabMixin:
                  "allow": bool(sv.get("allow_insecure_local"))}
         https = (sv.get("address") or "").lower().startswith("https:")
 
+        def busy():
+            # Not `_pending_sign_in`: one that was cancelled has the slot
+            # until its answer is in, and the save would be refused.
+            return (self.controller is not None
+                    and self.controller.sign_in_busy())
+
         def toggle():
             state["allow"] = not state["allow"]
             self._show_dialog(build)    # a Checkbox only moves on a repaint
@@ -420,6 +427,8 @@ class ServersTabMixin:
         def build():
             from ..components import chrome
 
+            # One sign-in or address edit at a time: both rewrite a login.
+            pending = busy()
             rows = [
                 Text(_("Local Address"), size="title", bold=True),
                 chrome.paragraph(
@@ -444,14 +453,20 @@ class ServersTabMixin:
                           "unencrypted on that network."),
                         14, self.MESSAGE_W, color=theme.SUBTLE_FG),
                 ]
+            if pending:
+                rows.append(Text(_("Another sign-in is still in progress."),
+                                 size="small", color=theme.SUBTLE_FG))
             rows.append(self._dialog_buttons([
                 Button(_("Cancel"), id="la-cancel",
                        on_click=self._close_dialog),
-                Button(_("Save"), id="la-ok", on_click=save)]))
+                Button(_("Save"), id="la-ok", disabled=pending,
+                       on_click=save)]))
             return Dialog("localaddr", self._dialog_shell("localaddr", rows),
                           on_dismiss=self._close_dialog)
 
         def save():
+            if busy():
+                return          # Enter in the field; the dialog says why
             self._close_dialog()
             if self.controller is None:
                 return
@@ -468,6 +483,8 @@ class ServersTabMixin:
                     self._message(
                         _("That address answered as a different server.")
                         if status == LOCAL_WRONG_SERVER else
+                        _("Another sign-in is still in progress.")
+                        if status == LOCAL_BUSY else
                         _("The local address could not be saved."))
                 elif status == LOCAL_NOT_ANSWERING:
                     self.set_status(_("Saved. It is not answering right "

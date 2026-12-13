@@ -1438,7 +1438,8 @@ class MpvtkBrowser(DialogsMixin, LiveTvDialogsMixin, AuthMixin, SettingsMixin,
 
     def run_async(self, work, on_done, epoch, on_error=None, always=None):
         """Run ``work()`` off the loop thread; apply ``on_done(result)`` only
-        if the epoch still matches (the user hasn't navigated away).
+        if the epoch still matches (the user hasn't navigated away), or if
+        it is None.
 
         The contract — why ``on_error`` is not epoch-gated, why ``always``
         exists, why every callback is individually guarded — lives with the

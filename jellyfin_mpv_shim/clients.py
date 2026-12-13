@@ -7,8 +7,9 @@ from getpass import getpass
 from .constants import (CAPABILITIES, CLIENT_VERSION, USER_APP_NAME,
                         USER_AGENT, APP_NAME, CONNECT_BUSY,
                         CONNECT_SIGNED_OUT, CONNECT_UNREACHABLE,
-                        LOCAL_ANSWERED, LOCAL_NOT_ANSWERING,
+                        LOCAL_ANSWERED, LOCAL_BUSY, LOCAL_NOT_ANSWERING,
                         LOCAL_WRONG_SERVER, REAUTH_WRONG_SERVER)
+from .sign_in import ADDRESS, Attempt, SignInSlot
 from .utils import answering_server, resolved_host_is_private
 from .i18n import _
 
@@ -101,6 +102,10 @@ QUICK_CONNECT_TIMEOUT_SECS = 300
 # dropped server with exponential backoff for this long before surrendering
 # to the periodic health check (which may be disabled entirely).
 VERIFY_RETRY_WINDOW_SECS = 600
+
+# How long `_reconnect` waits for a connect that is already running for the
+# same login, which is on the addresses and token from before the change.
+RECONNECT_WAIT_SECS = 30
 
 
 class QuickConnectError(Exception):
@@ -195,6 +200,22 @@ def routes_for(cred, probe, on_lan=None):
     if address:
         routes.append(address)
     return routes
+
+
+def same_address(a, b):
+    """Do two URLs name one door? The apiclient drops a default port and we
+    add one, so `http://h:80` and `http://h` both get saved for the same."""
+    def key(url):
+        parsed = _parse_url(url)
+        try:
+            port = parsed.port
+        except (AttributeError, ValueError):
+            return url
+        scheme = parsed.scheme.lower()
+        return (scheme, parsed.hostname,
+                port or {"http": 80, "https": 443}.get(scheme),
+                parsed.path.rstrip("/"))
+    return bool(a and b) and key(a) == key(b)
 
 
 def merge_addresses(address, local_address, new_address):
@@ -293,12 +314,16 @@ class ClientManager(object):
         # Server uuids with a connect in flight, so concurrent connectors
         # (health check vs websocket reconnect) don't build duplicates.
         self._connecting = set()
+        # Notified when one of those is over.
+        self._connect_over = threading.Condition(self._client_lock)
         # Server uuids the user removed. A health-check tick that captured the
         # credentials list before the removal could otherwise re-register the
         # deleted server (a zombie session that outlives its credential).
         # Cleared by a re-login that keeps the uuid (`replacing_uuid`), and
         # by a profile switch.
         self._removed_uuids = set()
+        #: One sign-in or Local Address save at a time (sign_in.py).
+        self.sign_ins = SignInSlot()
         # uuid -> why the last connect attempt failed, one of the
         # CONNECT_* constants. The registry answers "is this server
         # connected"; this answers the question the UI has to put to the
@@ -434,9 +459,9 @@ class ClientManager(object):
         existing = self._find_existing_credential(server, username)
         if existing is None:
             return False
-        ok, _reason = self.reauthenticate(existing["uuid"], username, password,
-                                          address=server)
-        return ok
+        uuid, _reason = self.reauthenticate(existing["uuid"], username,
+                                            password, address=server)
+        return bool(uuid)
 
     def _cli_quick_connect(self, server: str):
         """Run a Quick Connect login from the terminal, printing the code."""
@@ -524,6 +549,20 @@ class ClientManager(object):
             else:
                 log.warning(_("Adding server failed."))
 
+    def _client_for(self, profile):
+        """A client that presents ``profile``'s device, whoever is active.
+
+        A token belongs to an account *and a device*, and a server cancels
+        the last one when it issues the next. On the active profile's device,
+        a sign-in for another profile signs out the active one."""
+        client = self.client_factory()
+        user = userManager.get(profile) if profile else None
+        if user is not None:
+            client.config.app(USER_APP_NAME, CLIENT_VERSION,
+                              userManager.device_name_for(user),
+                              user["device_id"])
+        return client
+
     def client_factory(self):
         client = JellyfinClient(allow_multiple_clients=True)
         client.config.data["app.default"] = True
@@ -568,7 +607,7 @@ class ClientManager(object):
                 address = routes[0] if routes else None
                 if not (token and address):
                     continue
-                client = self.client_factory()
+                client = self._client_for(user["id"])
                 client.config.auth(address, user_id, token,
                                    not settings.ignore_ssl_cert)
                 client.logged_in = True
@@ -738,7 +777,8 @@ class ClientManager(object):
     def save_credentials(self):
         # Persist into the active user's record in users.json. Strip volatile
         # runtime keys first (a stale "connected: true" is misleading on reload).
-        userManager.set_active_credentials(
+        # Returns whether the file was written.
+        return userManager.set_active_credentials(
             clean_credentials_for_save(self.credentials)
         )
 
@@ -823,17 +863,62 @@ class ClientManager(object):
             replacing_uuid, new_id, old_id)
         return False
 
+    def begin_sign_in(self, owner_id=None, server="", username="",
+                      waiting=False):
+        """Take the one sign-in slot. Returns the `Attempt` to hand to the
+        entrance, or None while another sign-in is in progress.
+
+        ``owner_id``: the profile it is for, when that is not the active one
+        -- an add made while a profile switch is in flight belongs to the
+        profile that was on screen (Izzie, 2026-09-28). ``waiting``: a Quick
+        Connect, which does not hold the slot until it is approved."""
+        attempt = Attempt(profile=owner_id or userManager.active_id,
+                          server=server, username=username)
+        return self.sign_ins.begin(attempt, waiting=waiting)
+
+    def _begin_own(self, **kw):
+        """For the entrances the command line calls, with no form holding the
+        slot for them."""
+        attempt = self.begin_sign_in(**kw)
+        if attempt is None:
+            log.warning(_("Another sign-in is still in progress."))
+        return attempt
+
+    def _logins_of(self, profile):
+        """One profile's saved logins: the live list for the active one, a
+        copy for any other. The caller holds `_switch_lock`, which is what
+        keeps "active" meaning one thing."""
+        if profile is None or profile == userManager.active_id:
+            return self.credentials
+        return userManager.credentials_of(profile)
+
+    def _saved_login(self, profile, uuid):
+        with self._switch_lock:
+            return next((c for c in self._logins_of(profile)
+                         if c.get("uuid") == uuid), None)
+
+    @staticmethod
+    def _account_in(logins, server):
+        """The login in ``logins`` for the account ``server`` signed in to."""
+        if not (server.get("Id") and server.get("UserId")):
+            return None
+        return next((c for c in logins
+                     if c.get("Id") == server["Id"]
+                     and c.get("UserId") == server["UserId"]), None)
+
     def _finalize_login(
-        self, client: "JellyfinClient", username: str,
-        owner_id=None, replacing_uuid=None,
+        self, client: "JellyfinClient", username: str, attempt,
+        dialled=None, replacing_uuid=None,
     ):
-        """Stash a freshly-authenticated client into our credential store.
+        """Write a sign-in the server has accepted. Returns the uuid of the
+        login it went to, or False.
 
         The client must already hold a valid AccessToken for its first server
         (either from a password login or a Quick Connect exchange).
-        ``owner_id`` is the local user who initiated the login; if the active
-        user changed while the (slow) login ran, the credential is filed under
-        that user instead of leaking into whoever is active now.
+        ``attempt`` says which profile it is for -- not whoever is active by
+        now -- and whether it still counts. ``dialled`` is the address we
+        connected to, which is not always the one the apiclient reports: it
+        drops a default port and follows redirects.
 
         ``replacing_uuid`` re-authenticates a server that is already saved: the
         new token replaces the old credential *in place*, under the identity
@@ -843,153 +928,173 @@ class ClientManager(object):
         interaction, tearing the client down again if a switch slipped in --
         applies identically and is not obvious from either call site.
         """
-        credentials = client.auth.credentials.get_credentials()
-        server = credentials["Servers"][0]
+        server = client.auth.credentials.get_credentials()["Servers"][0]
+        profile = attempt.profile
         # Network work before the switch lock: the server's own idea of its
         # LAN address, kept only if it answers as this server (#873 -- a
         # container reports the port inside it, which answers nothing here).
-        prefill = self._local_address_offer(client, server)
-        if replacing_uuid:
-            # Checked below, once the owner is known -- see
-            # _replaces_the_same_server. It cannot be checked here: which
-            # credential this replaces depends on which user it is filed
-            # under, and that is not decided until the switch lock is held.
-            server["uuid"] = replacing_uuid
-        else:
-            # **Always a fresh uuid4.** There used to be a `force_unique`
-            # branch here that reused the server's own `Id`, and its removal
-            # is what makes "a credential uuid names exactly one profile and
-            # one login" true rather than merely likely: nothing passed it, but
-            # four comments across the tree reasoned from the possibility of a
-            # collision it could mint.
-            server["uuid"] = str(uuid.uuid4())
+        prefill = (None if attempt.reason
+                   else self._local_address_offer(client, server))
         server["username"] = username
         with self._switch_lock:
-            # Did the user switch while we were logging in? If so the
-            # credential belongs to whoever started it, and that is also the
-            # list the re-auth check below has to read. Both re-auth entry
-            # points (password and Quick Connect) pass owner_id, so this
-            # covers both.
-            handed_off = (owner_id is not None
-                          and owner_id != userManager.active_id)
-            pool = (userManager.credentials_of(owner_id) if handed_off
-                    else self.credentials)
-            prior = None
-            if replacing_uuid:
-                prior = next((c for c in pool
-                              if c.get("uuid") == replacing_uuid), None)
-            elif server.get("Id") and server.get("UserId"):
-                prior = next((c for c in pool
-                              if c.get("Id") == server["Id"]
-                              and c.get("UserId") == server["UserId"]), None)
-                if prior is not None:
-                    # #873: the same account at another address is the same
-                    # login. A second credential meant a second token on one
-                    # device id, and the server revokes the first when it
-                    # issues the second. So this replaces the login in place,
-                    # keeping its uuid, with the two addresses folded together.
-                    replacing_uuid = prior["uuid"]
-                    server["uuid"] = replacing_uuid
-                    server["address"], server["local_address"] = (
-                        merge_addresses(prior.get("address"),
-                                        prior.get("local_address"),
-                                        server.get("address")))
-            if prior is not None:
-                # Signed in over the local route: the saved address is still
-                # the remote one.
-                local = (prior.get("local_address") or "").rstrip("/")
-                if local and (server.get("address") or "").rstrip("/") == local:
-                    server["address"] = prior.get("address")
-                # A sign-in replaces the whole dict; the routes are the
-                # user's, not the server's, and must survive it.
-                for key in ("local_address", "allow_insecure_local"):
-                    if key in prior and key not in server:
-                        server[key] = prior[key]
-            if (prefill and not server.get("local_address")
-                    and prefill != (server.get("address") or "").rstrip("/")):
-                server["local_address"] = prefill
+            # Did the user switch while we were logging in? Then this is
+            # filed under whoever started it, and never connected here.
+            handed_off = (profile is not None
+                          and profile != userManager.active_id)
+            logins = self._logins_of(profile)
             if replacing_uuid and not self._replaces_the_same_server(
-                    replacing_uuid, server,
-                    userManager.credentials_of(owner_id) if handed_off
-                    else self.credentials):
-                # The entrance stops the client -- `login`,
-                # `reauthenticate` and `quick_connect_wait` each tear down the
-                # one they built. This used to claim there was nothing to tear
-                # down, which was wrong about the session it is holding open.
+                    replacing_uuid, server, logins):
                 return False
-            if handed_off:
-                # Persist the credential to the initiating user (it connects
-                # next time they're active) and don't register a live client
-                # under the wrong user's session.
-                log.warning(
-                    "Login finished after a user switch; filing the server "
-                    "under the original user."
-                )
-                return userManager.append_credentials_for(
-                    owner_id, clean_credentials_for_save([server])[0]
-                )
-            # An explicit login supersedes any earlier removal of this
-            # uuid, which a re-authentication keeps (`replacing_uuid`).
-            with self._client_lock:
-                self._removed_uuids.discard(server["uuid"])
-            replaced = False
-            if replacing_uuid:
+            asked_for = next((c for c in logins
+                              if c.get("uuid") == replacing_uuid), None)
+            prior = asked_for
+            if asked_for is not None and self._another_person(asked_for,
+                                                              server):
+                # Owner, 2026-12-12: "Allow it, as a new login". The login on
+                # the form stays as it is, downloads and all.
+                log.info("Signed in as another account; keeping the saved "
+                         "login and adding this one.")
+                prior = replacing_uuid = None
+            if prior is None and not replacing_uuid:
+                # #873: the same account at another address is the same
+                # login. A second credential meant a second token on one
+                # device id, and the server revokes the first when it
+                # issues the second.
+                prior = self._account_in(logins, server)
+            # A credential uuid names exactly one profile and one login, so a
+            # new login always gets a fresh one.
+            server["uuid"] = (prior["uuid"] if prior is not None
+                              else replacing_uuid or str(uuid.uuid4()))
+            self._carry_routes(server, dialled, prior, asked_for, prefill)
+            given_up = not self.sign_ins.commit(attempt)
+            if given_up:
+                # Given up on, and accepted anyway. Nothing of it is added,
+                # but the server cancelled this account's saved token when it
+                # issued this one. It is the newest: the slot has been held
+                # since before it was asked for.
+                saved = self._account_in(logins, server)
+                kept = (saved["uuid"] if saved is not None
+                        and self._keep_token(
+                            profile, saved["uuid"], saved.get("AccessToken"),
+                            server["AccessToken"]) else None)
+            else:
+                if handed_off:
+                    # It connects the next time that profile is active.
+                    log.warning(
+                        "Login finished after a user switch; filing the "
+                        "server under the original user.")
+                    filed = userManager.append_credentials_for(
+                        profile, clean_credentials_for_save([server])[0])
+                    return server["uuid"] if filed else False
+                # An explicit login supersedes any earlier removal of this
+                # uuid, which a re-authentication keeps.
+                with self._client_lock:
+                    self._removed_uuids.discard(server["uuid"])
                 # In place, keeping the list position: the Servers tab draws
                 # in this order and a re-auth is not a reordering. Appending
                 # instead left TWO credentials under one uuid -- and the
                 # duplicate is invisible in the switcher, which keys by uuid,
                 # while every save writes both and every connect races them.
                 for index, cred in enumerate(self.credentials):
-                    if cred.get("uuid") == replacing_uuid:
+                    if cred.get("uuid") == server["uuid"]:
                         self.credentials[index] = server
-                        replaced = True
                         break
-            if not replaced:
-                self.credentials.append(server)
-            self.save_credentials()
-        if replacing_uuid:
-            # The old client is still registered under this uuid, and
-            # `connect_client` answers True for an already-registered one
-            # without looking at the credential -- so the stale handle, with
-            # the token the server has stopped accepting, would survive the
-            # re-authentication that was supposed to replace it.
-            self._disconnect_client(uuid=replacing_uuid)
-        self.connect_client(server)
-        if owner_id is not None:
-            with self._switch_lock:
-                if owner_id != userManager.active_id:
-                    # A switch slipped in between the save and the connect: the
-                    # credential is already safely filed (it was saved while
-                    # the owner was still active), but the live client we just
-                    # registered belongs to the old user — tear it down.
-                    self._disconnect_client(server=server)
-        return True
+                else:
+                    self.credentials.append(server)
+                self.save_credentials()
+        # The connect below can take a while and must not hold the form.
+        self.sign_ins.finish(attempt)
+        if given_up:
+            # Nothing happens here if its profile is not the active one.
+            if kept and self._reconnect(kept):
+                self.on_server_connected()
+            return False
+        # Offline mode too: signing in is asking for the server, and the form
+        # has nothing to land on without it. The form rebuilds the source.
+        self._reconnect(server["uuid"], offline_too=True)
+        return server["uuid"]
 
-    def login(self, server: str, username: str, password: str,
-              owner_id=None):
+    @staticmethod
+    def _another_person(saved, server):
+        """A saved login with no `UserId` is nobody else: the apiclient blanks
+        it together with a refused token, and v3.3.0 could save that. Taking
+        it for another person would leave that login's downloads behind."""
+        return bool(saved.get("UserId") and server.get("UserId")
+                    and saved["UserId"] != server["UserId"])
+
+    @staticmethod
+    def _carry_routes(server, dialled, prior, asked_for, prefill):
+        """Settle ``server``'s two addresses and its consent.
+
+        A sign-in replaces the whole dict, and the routes are the user's, not
+        the server's. ``prior`` is the login being written over, ``asked_for``
+        the one the form was about; they differ when somebody else signed in
+        on that form."""
+        home = next((c for c in (prior, asked_for) if c is not None
+                     and same_address(dialled, c.get("local_address"))), None)
+        if home is not None:
+            # Signed in over the home address: that says nothing about the
+            # other one, which is still the address.
+            server["address"] = home.get("address")
+            server["local_address"] = home["local_address"]
+        elif prior is not None and prior is not asked_for:
+            server["address"], server["local_address"] = merge_addresses(
+                prior.get("address"), prior.get("local_address"),
+                server.get("address"))
+        elif prior is not None:
+            server["local_address"] = prior.get("local_address")
+        if prior is not None and "allow_insecure_local" in prior:
+            server["allow_insecure_local"] = prior["allow_insecure_local"]
+        # None is "never set". The user clearing it saves "", which stays.
+        if (server.get("local_address") is None and prefill
+                and not same_address(prefill, server.get("address"))):
+            server["local_address"] = prefill
+
+    def _keep_token(self, profile, uuid, old, token):
+        """Save ``token`` as the one that works for a login of ``profile``,
+        in place of ``old`` and its spares. Returns False, changing nothing,
+        if the login is gone or has had another token since."""
+        with self._switch_lock:
+            login = next((c for c in self._logins_of(profile)
+                          if c.get("uuid") == uuid), None)
+            if login is None or login.get("AccessToken") != old:
+                return False
+            login["AccessToken"] = token
+            login.pop("_alt_tokens", None)
+            if profile is None or profile == userManager.active_id:
+                self.save_credentials()
+            else:
+                userManager.append_credentials_for(profile, login)
+            return True
+
+    def login(self, server: str, username: str, password: str, attempt=None):
         """Add a server under a **new** identity. `reauthenticate` is the one
         that signs back in to a server already saved, keeping its uuid.
-
-        ``owner_id``: the profile it is for, when that is not the active one
-        -- an add made while a profile switch is in flight belongs to the
-        profile that was on screen (Izzie, 2026-09-28)."""
-        server = self._normalize_server(server)
-        owner_id = owner_id or userManager.active_id
-
-        client = self.client_factory()
+        Returns the login's uuid, or False."""
+        attempt = attempt or self._begin_own(server=server, username=username)
+        if attempt is None:
+            return False
+        client = None
         try:
+            server = self._normalize_server(server)
+            client = self._client_for(attempt.profile)
             client.auth.connect_to_address(server)
+            if not self.sign_ins.sending(attempt):
+                return False
             result = client.auth.login(server, username, password)
             if "AccessToken" not in result:
                 return False
-            return self._finalize_login(client, username, owner_id=owner_id)
+            return self._finalize_login(client, username, attempt,
+                                        dialled=server)
         finally:
+            self.sign_ins.finish(attempt)
             # Spent either way: this client only ever carried the token as far
             # as the credential store, and the one that goes in the registry is
             # built by `connect_client`. CR11.
-            self._abandon(client)
+            if client is not None:
+                self._abandon(client)
 
-    def quick_connect_initiate(self, server: str):
+    def quick_connect_initiate(self, server: str, profile=None):
         """Start a Quick Connect request against ``server``.
 
         Returns ``(client, secret, code)``. The ``code`` must be shown to the
@@ -997,8 +1102,7 @@ class ClientManager(object):
         Raises QuickConnectError if the server is unreachable or has Quick
         Connect disabled.
         """
-        server = self._normalize_server(server)
-        client = self.client_factory()
+        client = self._client_for(profile)
         try:
             client.auth.connect_to_address(server)
             servers = client.auth.credentials.get_credentials().get("Servers")
@@ -1022,38 +1126,38 @@ class ClientManager(object):
 
         return client, data["Secret"], data["Code"]
 
-    def quick_connect_wait(self, client, secret: str, should_cancel=None,
-                           replacing_uuid=None, owner_id=None):
+    def quick_connect_wait(self, client, secret: str, attempt,
+                           replacing_uuid=None, dialled=None):
         """Poll until the Quick Connect request is authorized, then log in.
 
-        Returns True on success, False on timeout/cancellation/failure.
-        ``should_cancel`` is an optional callable polled between attempts.
-        ``replacing_uuid`` re-authenticates a server already saved under that
-        identity rather than adding a new one -- see ``_finalize_login``.
+        Returns the login's uuid, or False on timeout/cancellation/failure.
+        Cancelling is ``sign_ins.cancel(attempt)``; another sign-in starting
+        ends it the same way. ``replacing_uuid`` re-authenticates a server
+        already saved under that identity rather than adding a new one -- see
+        ``_finalize_login``.
 
-        **Takes ownership of ``client``**: it is torn down here whatever
-        happens, because the credential is what the caller wanted and the
-        registry's client is built by `connect_client`. A wait the user walked
-        away from ran for up to five minutes on that session. CR11.
+        **Takes ownership of ``client``** (and of the attempt): it is torn
+        down here whatever happens, because the credential is what the caller
+        wanted and the registry's client is built by `connect_client`. A wait
+        the user walked away from ran for up to five minutes on that session.
+        CR11.
         """
         try:
-            return self._quick_connect_wait(client, secret, should_cancel,
-                                            replacing_uuid, owner_id)
+            return self._quick_connect_wait(client, secret, attempt,
+                                            replacing_uuid, dialled)
         finally:
+            self.sign_ins.finish(attempt)
             self._abandon(client)
 
-    def _quick_connect_wait(self, client, secret, should_cancel,
-                            replacing_uuid, owner_id=None):
+    def _quick_connect_wait(self, client, secret, attempt, replacing_uuid,
+                            dialled):
         address = client.auth.credentials.get_credentials()["Servers"][0]["address"]
         session = client.auth.session
-        # The poll below can run for minutes; remember who started it so the
-        # credential lands under them even if the active user changes meanwhile.
-        owner_id = owner_id or userManager.active_id
 
         deadline = time.time() + QUICK_CONNECT_TIMEOUT_SECS
         authorized = False
         while time.time() < deadline:
-            if should_cancel is not None and should_cancel():
+            if attempt.reason is not None:
                 return False
             state = client.auth.API.quick_connect_state(address, secret, session)
             if state.get("Authenticated"):
@@ -1064,35 +1168,46 @@ class ClientManager(object):
         if not authorized:
             log.warning("Quick Connect timed out waiting for authorization.")
             return False
+        if not (self.sign_ins.approve(attempt)
+                and self.sign_ins.sending(attempt)):
+            return False
 
         result = client.auth.login_with_quick_connect(address, secret)
         if "AccessToken" not in result:
             log.warning("Quick Connect authentication failed.")
             return False
 
-        return self._finalize_login(client, result["User"]["Name"],
-                                    owner_id=owner_id,
+        return self._finalize_login(client, result["User"]["Name"], attempt,
+                                    dialled=dialled or address,
                                     replacing_uuid=replacing_uuid)
 
     def login_with_quick_connect(self, server: str, code_callback=None,
-                                 should_cancel=None, owner_id=None):
+                                 attempt=None):
         """High-level Quick Connect login.
 
         Initiates the request, hands the user-facing code to ``code_callback``,
         then blocks polling until authorized. Raises QuickConnectError on setup
-        failure; returns True/False from the wait phase.
+        failure; returns the login's uuid or False from the wait phase.
         """
-        client, secret, code = self.quick_connect_initiate(server)
+        attempt = attempt or self._begin_own(server=server, waiting=True)
+        if attempt is None:
+            return False
         try:
-            if code_callback is not None:
-                code_callback(code)
-        except Exception:
-            # `quick_connect_wait` owns the tear-down, and we are not going to
-            # reach it. CR11.
-            self._abandon(client)
-            raise
-        return self.quick_connect_wait(client, secret, should_cancel=should_cancel,
-                                       owner_id=owner_id)
+            server = self._normalize_server(server)
+            client, secret, code = self.quick_connect_initiate(
+                server, attempt.profile)
+            try:
+                if code_callback is not None:
+                    code_callback(code)
+            except Exception:
+                # `quick_connect_wait` owns the tear-down, and we are not
+                # going to reach it. CR11.
+                self._abandon(client)
+                raise
+            return self.quick_connect_wait(client, secret, attempt,
+                                           dialled=server)
+        finally:
+            self.sign_ins.finish(attempt)
 
     def validate_client(self, client: "JellyfinClient", dry_run=False, server=None):
         # Retries and timeout are bounded for this specific call: the default
@@ -1346,7 +1461,7 @@ class ClientManager(object):
         self._server_on_lan.pop(uuid, None)
         self._lan_probe.pop(uuid, None)
 
-    def _record_connect_failure(self, uuid, client, server):
+    def _record_connect_failure(self, uuid, client, server, tried):
         """Work out *why* a connect failed, and remember it for the UI.
 
         The apiclient cannot be asked. `connect_to_server` answers
@@ -1356,24 +1471,27 @@ class ClientManager(object):
         same return as a socket error. So the two are told apart here, by
         asking the one endpoint that needs no credential: if the server
         answers `/System/Info/Public`, it is up, and what it rejected was
-        the saved login.
+        the saved login. At any of the routes ``tried``: away from home, or
+        behind a router that does not hairpin, only one of them does.
 
         Unauthenticated and on the apiclient's own session, so this adds no
         request path of its own and no place for a token to leak into
         (`docs/auth-headers.md`).
         """
         reason = CONNECT_UNREACHABLE
-        try:
-            if client.auth.API.get_public_info(server.get("address"),
-                                               client.auth.session):
-                reason = CONNECT_SIGNED_OUT
-        except Exception:
-            # Any failure here means we could not establish that the server
-            # is up, which is exactly what "unreachable" claims. Wrong in
-            # the direction that offers Retry rather than demanding a
-            # password the user may not need to type.
-            log.debug("Could not probe %s for a reachability verdict.",
-                      server.get("address"), exc_info=True)
+        for route in tried:
+            try:
+                if client.auth.API.get_public_info(route,
+                                                   client.auth.session):
+                    reason = CONNECT_SIGNED_OUT
+                    break
+            except Exception:
+                # Any failure here means we could not establish that the
+                # server is up, which is exactly what "unreachable" claims.
+                # Wrong in the direction that offers Retry rather than
+                # demanding a password the user may not need to type.
+                log.debug("Could not probe %s for a reachability verdict.",
+                          route, exc_info=True)
         with self._client_lock:
             self._connect_failures[uuid] = reason
         log.info("Server %s did not connect (%s).",
@@ -1425,7 +1543,8 @@ class ClientManager(object):
         with self._client_lock:
             return self._server_on_lan.get(uuid)
 
-    def reauthenticate(self, uuid, username, password, address=None):
+    def reauthenticate(self, uuid, username, password, address=None,
+                       attempt=None):
         """Sign back in to a server we already have, keeping its identity.
 
         **The uuid has to survive**, which is why this exists at all instead
@@ -1436,27 +1555,24 @@ class ClientManager(object):
         from it, from the user's point of view by deleting them, while they
         were doing the one thing the UI offered.
 
-        Returns ``(ok, reason)``, the shape ``retry_server`` already uses: on
-        failure ``reason`` is a ``REAUTH_*`` constant or None, and it is what
+        Returns ``(uuid, reason)``, the shape ``retry_server`` already uses.
+        The uuid is the login that was written, which is a new one when
+        somebody else signed in (`_finalize_login`), and False on failure;
+        then ``reason`` is a ``REAUTH_*`` constant or None, and it is what
         lets the form say the address named a different server rather than
         blaming the password.
         """
-        with self._switch_lock:
-            existing = next((c for c in self.credentials
-                             if c.get("uuid") == uuid), None)
-        if existing is None:
+        attempt = attempt or self._begin_own(server=address or "",
+                                             username=username)
+        if attempt is None:
             return False, None
-        if self._is_saved_address(address, existing):
-            # The route a connect would take, so signing back in works at
-            # home where the remote name does not hairpin (#873). The form
-            # passes the saved address back, so "not typed" is "the same".
-            routes = routes_for(existing, self._probe_server_id,
-                                on_lan=resolved_host_is_private)
-            address = routes[0] if routes else existing.get("address")
-        address = self._normalize_server(address)
-        owner_id = userManager.active_id
-        client = self.client_factory()
+        client = None
         try:
+            existing = self._saved_login(attempt.profile, uuid)
+            if existing is None:
+                return False, None
+            address = self._reauth_address(existing, address)
+            client = self._client_for(attempt.profile)
             client.auth.connect_to_address(address)
             # Before the password goes out. The connect has already asked the
             # address who it is, so a server we are going to refuse need never
@@ -1464,50 +1580,69 @@ class ClientManager(object):
             if not self._replaces_the_same_server(
                     uuid, self._answering_server(client), [existing]):
                 return False, REAUTH_WRONG_SERVER
+            if not self.sign_ins.sending(attempt):
+                return False, None
             result = client.auth.login(address, username, password)
             if "AccessToken" not in result:
                 return False, None
-            return bool(self._finalize_login(client, username,
-                                             owner_id=owner_id,
-                                             replacing_uuid=uuid)), None
+            return self._finalize_login(client, username, attempt,
+                                        dialled=address,
+                                        replacing_uuid=uuid), None
         finally:
+            self.sign_ins.finish(attempt)
             # As in `login`, and these are the paths a user retries: a wrong
             # address and a mistyped password. CR11.
-            self._abandon(client)
+            if client is not None:
+                self._abandon(client)
+
+    def _reauth_address(self, existing, address):
+        """Where to sign back in. The form passes the saved address back, so
+        "not typed" is "the same", and then it is the route a connect would
+        take: signing in works at home where the remote name does not hairpin
+        (#873). A saved address is dialled as it is. `_normalize_server` is
+        for a typed one, and would add :8096 to one saved without its :80."""
+        if not self._is_saved_address(address, existing):
+            return self._normalize_server(address)
+        routes = routes_for(existing, self._probe_server_id,
+                            on_lan=resolved_host_is_private)
+        return routes[0] if routes else existing.get("address")
 
     def reauthenticate_with_quick_connect(self, uuid, code_callback=None,
-                                          should_cancel=None, address=None):
+                                          address=None, attempt=None):
         """The passwordless half of `reauthenticate`, with the same promise
-        about the uuid and the same ``(ok, reason)`` return."""
-        with self._switch_lock:
-            existing = next((c for c in self.credentials
-                             if c.get("uuid") == uuid), None)
-        if existing is None:
+        about the uuid and the same ``(uuid, reason)`` return."""
+        attempt = attempt or self._begin_own(server=address or "",
+                                             waiting=True)
+        if attempt is None:
             return False, None
-        if self._is_saved_address(address, existing):
-            routes = routes_for(existing, self._probe_server_id,
-                                on_lan=resolved_host_is_private)
-            address = routes[0] if routes else existing.get("address")
-        client, secret, code = self.quick_connect_initiate(address)
-        # Before the code is shown, for a stronger reason than the password
-        # case: approving a Quick Connect request is something the user goes
-        # and does in that server's own web session, so a code we mean to
-        # refuse sends them somewhere else entirely to do nothing.
-        if not self._replaces_the_same_server(
-                uuid, self._answering_server(client), [existing]):
-            # Before `quick_connect_wait`, which is what would otherwise own
-            # the tear-down. CR11.
-            self._abandon(client)
-            return False, REAUTH_WRONG_SERVER
         try:
-            if code_callback is not None:
-                code_callback(code)
-        except Exception:
-            self._abandon(client)
-            raise
-        return bool(self.quick_connect_wait(client, secret,
-                                            should_cancel=should_cancel,
-                                            replacing_uuid=uuid)), None
+            existing = self._saved_login(attempt.profile, uuid)
+            if existing is None:
+                return False, None
+            address = self._reauth_address(existing, address)
+            client, secret, code = self.quick_connect_initiate(
+                address, attempt.profile)
+            # Before the code is shown, for a stronger reason than the password
+            # case: approving a Quick Connect request is something the user goes
+            # and does in that server's own web session, so a code we mean to
+            # refuse sends them somewhere else entirely to do nothing.
+            if not self._replaces_the_same_server(
+                    uuid, self._answering_server(client), [existing]):
+                # Before `quick_connect_wait`, which is what would otherwise own
+                # the tear-down. CR11.
+                self._abandon(client)
+                return False, REAUTH_WRONG_SERVER
+            try:
+                if code_callback is not None:
+                    code_callback(code)
+            except Exception:
+                self._abandon(client)
+                raise
+            return self.quick_connect_wait(client, secret, attempt,
+                                           replacing_uuid=uuid,
+                                           dialled=address), None
+        finally:
+            self.sign_ins.finish(attempt)
 
     @staticmethod
     def _spawn(target, name, args=()):
@@ -1570,7 +1705,43 @@ class ClientManager(object):
             else:
                 self._server_on_lan[uuid] = on_lan
 
+    def _credential(self, uuid):
+        """The active profile's login under this uuid as it is now, or None."""
+        return next((c for c in self.credentials if c.get("uuid") == uuid),
+                    None)
+
+    def _reconnect(self, uuid, offline_too=False):
+        """Connect a saved login again after its token or addresses changed.
+        Returns whether it connected; the caller announces that.
+
+        `connect_client` alone does not do it: it says True for a client that
+        is already registered, and False while another connect runs, and both
+        of those are on what was saved before. So: wait for the running one,
+        drop what is registered, connect what is saved now. If the running one
+        outlasts the wait, the change is used at the next reconnect.
+
+        Never while holding the sign-in slot: this can take a minute."""
+        if settings.work_offline and not offline_too:
+            return False
+        deadline = time.monotonic() + RECONNECT_WAIT_SECS
+        with self._connect_over:
+            while uuid in self._connecting:
+                left = deadline - time.monotonic()
+                if left <= 0:
+                    break
+                self._connect_over.wait(left)
+        self._disconnect_client(uuid=uuid)
+        saved = self._credential(uuid)
+        return saved is not None and self.connect_client(saved)
+
     def connect_client(self, server, do_retries=True):
+        """Connect one of the active profile's logins and register it.
+
+        ``server`` names the login; what is connected is the one saved under
+        its uuid **now**, and nothing if there is none. Callers come here from
+        waits that outlive a profile switch, a removal or a new sign-in (the
+        cast verifier, a websocket's redial, a retry), holding the dict from
+        before it."""
         uuid = server["uuid"]
 
         # The lock only guards registry state; the network work below runs
@@ -1580,7 +1751,12 @@ class ClientManager(object):
         # connectors (health check, websocket reconnect, the cast verifier)
         # from building duplicate clients for the same server.
         with self._client_lock:
-            if self.is_stopping:
+            # `_switching`: the switch empties the registry before it swaps
+            # the logins, and nothing would stop a client registered between.
+            if self.is_stopping or self._switching.is_set():
+                return False
+            server = self._credential(uuid)
+            if server is None:
                 return False
             if uuid in self.clients:
                 return True
@@ -1592,17 +1768,18 @@ class ClientManager(object):
             generation = self._user_generation
 
         try:
-            client, failed, repaired, route = self._authenticate_routes(server)
+            client, failed, repaired, tried = self._authenticate_routes(server)
             server["connected"] = client is not None
             if client is None:
-                self._record_connect_failure(uuid, failed, server)
+                self._record_connect_failure(uuid, failed, server, tried)
                 # The verdict is read off the client first, then the client
                 # goes -- nothing registers it, so nothing else would. CR11.
                 self._abandon(failed)
                 return False
-            if repaired:
-                # A merged login (users._merge_twin_credentials) carried spare
-                # tokens and one of them worked: keep it, drop the rest.
+            # `repaired`: a merged login (users.merge_twin_credentials)
+            # carried spare tokens and one of them worked.
+            renamed = self._take_server_news(server, client)
+            if repaired or renamed:
                 with self._switch_lock:
                     if generation == self._user_generation:
                         self.save_credentials()
@@ -1620,6 +1797,7 @@ class ClientManager(object):
             with self._client_lock:
                 if (not self.is_stopping
                         and uuid not in self._removed_uuids
+                        and self._credential(uuid) is not None
                         and generation == self._user_generation):
                     self.clients[uuid] = client
                     if server.get("username"):
@@ -1648,11 +1826,27 @@ class ClientManager(object):
             # usable, and the only thing left is an unbounded name lookup
             # deciding an icon. See _start_lan_probe.
             # The route that actually answered, which may be the local one.
-            self._start_lan_probe(uuid, route)
+            self._start_lan_probe(uuid, tried[-1])
             return True
         finally:
-            with self._client_lock:
+            with self._connect_over:
                 self._connecting.discard(uuid)
+                self._connect_over.notify_all()
+
+    def _take_server_news(self, server, client):
+        """Copy what the server said about itself to the saved login, which
+        `_authenticate_routes` connected a copy of. Never the address or the
+        token: those are the login's own, and the apiclient changes both.
+        Returns whether it is worth writing to disk."""
+        said = self._answering_server(client)
+        renamed = False
+        for key in ("Name", "Version"):
+            if said.get(key) and said[key] != server.get(key):
+                server[key] = said[key]
+                renamed = True
+        if said.get("DateLastAccessed"):
+            server["DateLastAccessed"] = said["DateLastAccessed"]
+        return renamed
 
     def set_local_address(self, uuid, local_address, allow_insecure=False):
         """Set (or, given nothing, clear) a login's local route and the
@@ -1662,37 +1856,45 @@ class ClientManager(object):
         café as often as at home -- because nothing is sent to it until a
         connect has probed it as this server (`routes_for`). One that answers
         as a *different* server is refused: that is a wrong address, not an
-        absent one."""
-        with self._switch_lock:
-            existing = next((c for c in self.credentials
-                             if c.get("uuid") == uuid), None)
-        if existing is None:
-            return False, None
-        local = (local_address or "").strip()
-        status = None
-        if local:
-            local = self._normalize_server(local)
-            if not extract_host(local):
+        absent one. In offline mode nothing is asked, and the next connect
+        finds out."""
+        attempt = self.sign_ins.begin(
+            Attempt(profile=userManager.active_id, kind=ADDRESS))
+        if attempt is None:
+            return False, LOCAL_BUSY
+        try:
+            existing = self._saved_login(attempt.profile, uuid)
+            if existing is None:
                 return False, None
-            answered = self._probe_server_id(local)
-            if answered and answered != existing.get("Id"):
-                return False, LOCAL_WRONG_SERVER
-            status = LOCAL_ANSWERED if answered else LOCAL_NOT_ANSWERING
-        with self._switch_lock:
-            cred = next((c for c in self.credentials
-                         if c.get("uuid") == uuid), None)
-            if cred is None:
-                return False, None
+            local = (local_address or "").strip()
+            status = None
             if local:
+                local = self._normalize_server(local)
+                if not extract_host(local):
+                    return False, None
+                if not settings.work_offline:
+                    answered = self._probe_server_id(local)
+                    if answered and answered != existing.get("Id"):
+                        return False, LOCAL_WRONG_SERVER
+                    status = (LOCAL_ANSWERED if answered
+                              else LOCAL_NOT_ANSWERING)
+            with self._switch_lock:
+                cred = self._credential(uuid)
+                if cred is None or not self.sign_ins.commit(attempt):
+                    return False, None
+                # "" and not a missing key: cleared is an answer, and the
+                # next sign-in must not fill it in again (`_carry_routes`).
                 cred["local_address"] = local
-            else:
-                cred.pop("local_address", None)
-            cred["allow_insecure_local"] = bool(allow_insecure)
-            self.save_credentials()
+                cred["allow_insecure_local"] = bool(allow_insecure)
+                if not self.save_credentials():
+                    # Still in memory, so the next save that works has it.
+                    return False, None
+        finally:
+            self.sign_ins.finish(attempt)
         # The route is chosen at connect, so take the new one now rather than
-        # at the next reconnect.
-        if self._disconnect_client(uuid=uuid):
-            self.connect_client(cred)
+        # at the next reconnect. Connected or not: this is what can fix it.
+        if self._reconnect(uuid):
+            self.on_server_connected()
         return True, status
 
     @staticmethod
@@ -1743,14 +1945,18 @@ class ClientManager(object):
         finally:
             self._abandon(client)
 
-    def _authenticate_routes(self, server):
+    def _authenticate_routes(self, server, routes=None, profile=None):
         """Sign ``server`` in over its routes (`routes_for`), local first.
+        ``routes`` is for a caller that has already worked them out: doing it
+        twice probes the home address twice. ``profile`` is whose login it is,
+        when that is not the active one.
 
-        Returns ``(client, None, repaired, route)`` on success, else
-        ``(None, last_failed_client, False, None)``; the caller reads its
+        Returns ``(client, None, repaired, tried)`` on success, else
+        ``(None, last_failed_client, False, tried)``; the caller reads its
         verdict off the failed client and then abandons it. ``repaired`` says
         a merged login's spare tokens were settled (one of them may now be
-        the token); ``route`` is the address that answered.
+        the token); ``tried`` is the addresses in order, so on success the
+        last one is the one that answered.
 
         **A copy of the credential per attempt.** On a 401 the apiclient
         blanks ``AccessToken`` on the dict it was handed (http.py,
@@ -1763,17 +1969,20 @@ class ClientManager(object):
         # It can cost a stalled resolver's whole wait: a numeric home address
         # would connect without that name. The order is the owner's all the
         # same (2026-11-22): an address that is itself on this network wins.
-        routes = routes_for(server, self._probe_server_id,
-                            on_lan=resolved_host_is_private)
+        if routes is None:
+            routes = routes_for(server, self._probe_server_id,
+                                on_lan=resolved_host_is_private)
         tokens = [server.get("AccessToken")]
         tokens += [t for t in (server.get("_alt_tokens") or ())
                    if t and t not in tokens]
         failed = None
+        tried = []
         for route in routes:
+            tried.append(route)
             for token in tokens:
                 if failed is not None:
                     self._abandon(failed)
-                client = self.client_factory()
+                client = self._client_for(profile)
                 attempt = dict(server, address=route, AccessToken=token)
                 state = client.authenticate({"Servers": [attempt]},
                                             discover=False)
@@ -1782,12 +1991,12 @@ class ClientManager(object):
                     if repaired:
                         server["AccessToken"] = token
                         server.pop("_alt_tokens", None)
-                    return client, None, repaired, route
+                    return client, None, repaired, tried
                 failed = client
         if failed is None:
             # No route at all (no address): a client to read a verdict off.
-            failed = self.client_factory()
-        return None, failed, False, None
+            failed = self._client_for(profile)
+        return None, failed, False, tried
 
     def _disconnect_client(self, uuid: Optional[str] = None, server=None,
                            expected_client=None):

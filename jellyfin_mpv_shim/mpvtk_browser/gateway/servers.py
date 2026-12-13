@@ -213,7 +213,29 @@ class ServersMixin(GatewayCore):
             log.debug("connection_problem failed", exc_info=True)
             return False, None
 
-    def reauthenticate(self, uuid, username, password, address=None):
+    def begin_sign_in(self, server="", username="", owner_id=None,
+                      waiting=False):
+        """The `sign_in.Attempt` every sign-in below is handed, or None while
+        another one is in progress. See ``ClientManager.begin_sign_in``."""
+        return deps.clientManager.begin_sign_in(
+            owner_id=owner_id, server=server, username=username,
+            waiting=waiting)
+
+    def pending_sign_in(self):
+        """The sign-in in progress, or None. Cheap: the form and the Local
+        Address dialog ask on every build."""
+        return deps.clientManager.sign_ins.pending()
+
+    def sign_in_busy(self):
+        """Whether `begin_sign_in` would refuse. Not the same question: one
+        that was cancelled is not pending, and its request may still be out."""
+        return deps.clientManager.sign_ins.busy()
+
+    def cancel_sign_in(self, attempt):
+        deps.clientManager.sign_ins.cancel(attempt)
+
+    def reauthenticate(self, uuid, username, password, address=None,
+                       attempt=None):
         """Sign in again to a server we already have, **keeping its uuid**.
 
         Not "remove it and add it back": that was the only route the UI
@@ -221,24 +243,24 @@ class ServersMixin(GatewayCore):
         catalog and the auto-download allow-list are written in. See
         ``ClientManager.reauthenticate``.
 
-        Returns ``(ok, reason)`` like ``retry_server``: on failure ``reason``
-        is a REAUTH_* constant or None, which is what lets the form tell a
-        wrong address from a wrong password.
+        Returns ``(uuid, reason)``: the login to land on, or False with a
+        REAUTH_* constant or None, which is what lets the form tell a wrong
+        address from a wrong password.
         """
         try:
             return deps.clientManager.reauthenticate(
-                uuid, username, password, address=address)
+                uuid, username, password, address=address, attempt=attempt)
         except Exception:
             log.error("mpvtk reauthenticate failed", exc_info=True)
             return False, None
 
     def reauthenticate_quick_connect(self, uuid, code_callback=None,
-                                     should_cancel=None, address=None):
+                                     attempt=None, address=None):
         """The passwordless half of ``reauthenticate``, same return."""
         try:
             return deps.clientManager.reauthenticate_with_quick_connect(
-                uuid, code_callback=code_callback,
-                should_cancel=should_cancel, address=address)
+                uuid, code_callback=code_callback, address=address,
+                attempt=attempt)
         except Exception:
             log.error("mpvtk quick connect reauth failed", exc_info=True)
             return False, None
@@ -301,23 +323,22 @@ class ServersMixin(GatewayCore):
             log.debug("server discovery failed", exc_info=True)
             return []
 
-    def quick_connect(self, server, code_callback, should_cancel,
-                      owner_id=None):
+    def quick_connect(self, server, code_callback, attempt=None):
         """Blocking Quick Connect login. ``code_callback(code)`` gets the
-        user-facing code as soon as the server issues it; ``should_cancel()``
-        is polled so the UI can abandon the wait."""
+        user-facing code as soon as the server issues it; ``cancel_sign_in``
+        is how the UI abandons the wait. Returns the login's uuid or False."""
         try:
-            return bool(deps.clientManager.login_with_quick_connect(
-                server, code_callback=code_callback,
-                should_cancel=should_cancel, owner_id=owner_id))
+            return deps.clientManager.login_with_quick_connect(
+                server, code_callback=code_callback, attempt=attempt)
         except Exception as e:
             log.error("mpvtk quick connect failed: %s", e)
             return False
 
-    def add_server(self, server, username, password, owner_id=None):
+    def add_server(self, server, username, password, attempt=None):
+        """The new login's uuid, or False."""
         try:
-            return bool(deps.clientManager.login(server, username, password,
-                                                 owner_id=owner_id))
+            return deps.clientManager.login(server, username, password,
+                                            attempt=attempt)
         except Exception:
             log.error("mpvtk add_server failed", exc_info=True)
             return False

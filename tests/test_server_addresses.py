@@ -27,6 +27,7 @@ from jellyfin_mpv_shim import clients
 from jellyfin_mpv_shim.clients import (ClientManager, address_rank,
                                        local_route_allowed, merge_addresses,
                                        routes_for)
+from jellyfin_mpv_shim.sign_in import Attempt, SignInSlot
 from jellyfin_mpv_shim.users import UserManager, merge_twin_credentials
 
 CAFE = [ipaddress.ip_address("10.0.0.7")]
@@ -315,9 +316,10 @@ class ConnectRoutesTest(unittest.TestCase):
         cred = _cred(address="http://jf.example.com",
                      local_address="http://192.168.1.10:8096")
         cm, attempts = self._manager({("http://jf.example.com", "t1"): True})
-        client, failed, repaired, route = cm._authenticate_routes(cred)
+        client, failed, repaired, tried = cm._authenticate_routes(cred)
         self.assertIsNotNone(client)
-        self.assertEqual("http://jf.example.com", route)
+        self.assertEqual(["http://192.168.1.10:8096",
+                          "http://jf.example.com"], tried)
         self.assertEqual([("http://192.168.1.10:8096", "t1"),
                           ("http://jf.example.com", "t1")], attempts)
         self.assertEqual("t1", cred["AccessToken"],
@@ -339,8 +341,8 @@ class ConnectRoutesTest(unittest.TestCase):
         cred = _cred(address="http://jf.example.com",
                      local_address="http://192.168.1.10:8096")
         cm, _a = self._manager({("http://192.168.1.10:8096", "t1"): True})
-        _c, _f, _r, route = cm._authenticate_routes(cred)
-        self.assertEqual("http://192.168.1.10:8096", route)
+        _c, _f, _r, tried = cm._authenticate_routes(cred)
+        self.assertEqual(["http://192.168.1.10:8096"], tried)
         self.assertEqual("http://jf.example.com", cred["address"])
         cm, _a = self._manager({})
         cm._authenticate_routes(cred)
@@ -348,10 +350,10 @@ class ConnectRoutesTest(unittest.TestCase):
 
     def test_nothing_answers(self):
         cm, _attempts = self._manager({})
-        client, failed, repaired, route = cm._authenticate_routes(_cred())
+        client, failed, repaired, tried = cm._authenticate_routes(_cred())
         self.assertIsNone(client)
         self.assertIsNotNone(failed)
-        self.assertIsNone(route)
+        self.assertEqual([_cred()["address"]], tried)
 
 
 class SignInMergeTest(unittest.TestCase):
@@ -366,6 +368,9 @@ class SignInMergeTest(unittest.TestCase):
         cm._client_lock = threading.RLock()
         cm._switch_lock = threading.RLock()
         cm._removed_uuids = set()
+        cm.sign_ins = SignInSlot()
+        cm._connecting = set()
+        cm._connect_over = threading.Condition(cm._client_lock)
         cm.connect_client = mock.Mock(return_value=True)
         cm._disconnect_client = mock.Mock()
         cm.save_credentials = mock.Mock()
@@ -385,7 +390,7 @@ class SignInMergeTest(unittest.TestCase):
             um.active_id = "p0"
             self.assertTrue(cm._finalize_login(
                 self._authed("http://192.168.1.10:8096"), "me",
-                owner_id="p0"))
+                Attempt("p0")))
         self.assertEqual(1, len(cm.credentials))
         cred = cm.credentials[0]
         self.assertEqual("kept", cred["uuid"])
@@ -419,7 +424,8 @@ class SignInMergeTest(unittest.TestCase):
             um.active_id = "p0"
             self.assertTrue(cm._finalize_login(
                 self._authed("http://192.168.1.10:8096"), "me",
-                owner_id="p0", replacing_uuid="kept"))
+                Attempt("p0"), dialled="http://192.168.1.10:8096",
+                replacing_uuid="kept"))
         cred = cm.credentials[0]
         self.assertEqual("https://jf.example.com", cred["address"],
                          "signing in over the local route lost the remote")
@@ -431,6 +437,7 @@ class SaveLocalAddressTest(unittest.TestCase):
     def test_one_that_is_no_address_is_refused(self):
         cm = ClientManager.__new__(ClientManager)
         cm._switch_lock = threading.RLock()
+        cm.sign_ins = SignInSlot()
         cm.credentials = [_cred()]
         cm._probe_server_id = mock.Mock()
         cm.save_credentials = mock.Mock()

@@ -134,6 +134,7 @@ class ConnectRegistryTest(unittest.TestCase):
 
         cm = make_manager(factory)
         srv = server()
+        cm.credentials = [srv]
 
         def connect():
             gate.wait()
@@ -164,6 +165,7 @@ class ConnectRegistryTest(unittest.TestCase):
 
         cm = make_manager(lambda: FakeClient(on_authenticate=blocking_auth))
         srv = server()
+        cm.credentials = [srv]
 
         result = {}
         t = threading.Thread(
@@ -184,6 +186,7 @@ class ConnectRegistryTest(unittest.TestCase):
     def test_already_connected_connect_is_noop_returns_true(self):
         cm = make_manager(lambda: FakeClient())
         srv = server()
+        cm.credentials = [srv]
         self.assertTrue(cm.connect_client(srv))
         first = cm.clients[srv["uuid"]]
         # A second connect for an already-registered server must not rebuild.

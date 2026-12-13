@@ -80,6 +80,8 @@ CONNECT_BUSY = "busy"
 LOCAL_ANSWERED = "answered"
 LOCAL_NOT_ANSWERING = "not_answering"
 LOCAL_WRONG_SERVER = "wrong_server"
+#: ...and a sign-in holds the slot, so nothing was looked at or saved.
+LOCAL_BUSY = "busy"
 
 #: Why a re-authentication was refused, for the sign-in form. Only reasons
 #: the user can act on differently: everything else is "it did not work",

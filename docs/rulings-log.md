@@ -1000,6 +1000,27 @@ with the cursor-autohide half of #767 ruled a wontfix in the same round.
 and no plan item. Deferring something nobody intends to do is how a backlog stops meaning
 anything.
 
+## Session of 2026-12-12 — signing in
+
+### R42 — one sign-in at a time, and what a cancelled one leaves
+
+> "lock the form to a user cannot complete a new sign-in while another is pending? Make sure it uses
+> a sane timeout"
+
+A cancelled sign-in the server accepts anyway signs out the login that was saved. First asked:
+
+> "if possible, we should keep the old one working on cancel"
+
+Then, when the code for that had bugs of its own and only affected a login that is already
+disconnected, or one added twice:
+
+> "Oh yeah, definitely drop then if it doesn't happen as a side effect of architecture repair or has
+> a risk of more bugs."
+
+*Settles:* no machinery to find out afterwards which token is good. It did come free: the next sign-in
+waits for the last one's answer, so the token that arrives is always the newest, and the saved login
+takes it (`docs/architecture.md` section 7.3).
+
 ---
 
 **Most of these are consequences of four commitments**, identified by [iw] on 2026-09-20 after
