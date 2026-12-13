@@ -360,6 +360,7 @@ class UserInterface:
         # reading as connected until something else repainted.
         clientManager.on_servers_changed = browser.invalidate
         clientManager.sign_ins.on_change = browser.invalidate
+        clientManager.on_home_address = browser.on_home_address
         # Refresh download badges the moment the catalog changes, rather
         # than only when Settings -> Downloads is opened. The push hook has
         # always existed; the browser just never subscribed.

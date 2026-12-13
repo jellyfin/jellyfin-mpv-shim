@@ -147,6 +147,24 @@ own.
 of rule `docs/offline-sync-goals.md` deliberately excludes — worth a home in the client's own docs.
 *Scope consequence:* the deferred credential work is **not** "plumb a field through". Any change that
 lets one credential hold several addresses has to carry this rule with it.
+*Extended, 2026-12-12 (#873), when a login did come to hold two.* How the choice is asked for:
+
+> "If a probe detects the http server is alive, it pulls the server id and checks that it matches the
+> expected one. If it does, it asks the user once if they want to downgrade connection security for a
+> local connection. The choice is remembered between sessions. If the https address is considered
+> local according to the existing check, don't probe the http one."
+
+And what "local" means once it has been given, chosen as "Accept any private address that answers as
+this server":
+
+> "If someone is spear-phishing a user's jellyfin creds at a coffee shop, they've got bigger problems.
+> The consent screen should warn though. Asking the OS what network the user is on likely gives a
+> false sense of security for wired networks or an adversary that cares enough to try and do this."
+
+Tailscale's number addresses count too:
+
+> "If we did want to support this (some of my friends use Tailscale), what would that look like?"
+> ... "yes, add Tailscale support to the plan"
 
 ### R9 — for music, `Played=true` with `PlayCount=0` is the normal shape
 

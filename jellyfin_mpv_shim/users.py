@@ -86,6 +86,7 @@ def _fold(twins):
     if all(c.get("DateLastAccessed") for c in twins):
         newest_last.sort(key=lambda c: c["DateLastAccessed"])
     address = local = None
+    signed_in_at = {c.get("address") for c in twins}
     out = dict(twins[0])
     for cred in newest_last:
         theirs = cred.get("address")
@@ -93,9 +94,12 @@ def _fold(twins):
                           if address and theirs else
                           (theirs or address, local))
         # Its own home address, while it is still the pair it was saved as.
-        # "" is the user's, and only None is "never set".
-        if address == theirs and (cred.get("local_address") or local is None):
-            local = cred.get("local_address")
+        # None is "never set". "" is the user's: it clears an older home
+        # address, but not an address one of these logins was signed in at.
+        own = cred.get("local_address")
+        if address == theirs and own is not None \
+                and (own or local not in signed_in_at):
+            local = own
         for key in ("UserId", "DateLastAccessed", "allow_insecure_local"):
             if cred.get(key) is not None:
                 out[key] = cred[key]

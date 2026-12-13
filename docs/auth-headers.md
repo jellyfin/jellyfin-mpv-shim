@@ -146,6 +146,15 @@ route is tried only if:
   So with consent, a device on another network that reuses the range and poses as this server gets the
   token over http. That is what the consent is for, and what its text says.
 
+  **The consent is asked for once** (owner, 2026-12-12). `allow_insecure_local` is True, False, or
+  missing while nobody has answered; every way out of the question is an answer, and it belongs to the
+  login, whatever its home address becomes. After each connect, worked or not,
+  `_check_home_address` looks, off the connect path, whether the question is worth asking: not when
+  the https address is itself on this network, and only when the home address answers as this server.
+  The browser asks when it has room (`DialogsMixin._ask_home_address`). The box in the Local Address
+  dialog is the same answer, and only if it was changed. The command line has nobody to ask, so it
+  never probes and never uses such an address unless the GUI got a yes.
+
 `clients.address_rank` sorts addresses by how public the literal is: LAN, then Tailscale, then public
 (every hostname, `*.ts.net` included). Of a login's two addresses the more public is `address` and
 the other `local_address`, whichever was signed in to first. A new address of the same kind replaces

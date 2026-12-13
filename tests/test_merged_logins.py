@@ -100,6 +100,30 @@ class TheMostRecentlyUsedTest(unittest.TestCase):
         self.assertEqual("", kept["local_address"],
                          "cleared, and now it can be filled in again")
 
+    def test_clearing_the_home_address_is_the_newest_word_too(self):
+        had = {"local_address": LAN}
+        for a, b, kept_home in (
+                ((10, had), (20, {"local_address": ""}), ""),
+                ((20, had), (10, {"local_address": ""}), LAN),
+                ((10, had), (20, {"local_address": None}), LAN),
+                ((10, had), (20, {}), LAN)):
+            for wan in (WAN, WAN2):
+                logins = [_login("a", a[0], **a[1]),
+                          _login("b", b[0], address=wan, **b[1])]
+                for order in (logins, logins[::-1]):
+                    with self.subTest(a=a, b=b, wan=wan):
+                        (kept,), _m = merge_twin_credentials(order)
+                        self.assertEqual(kept_home, kept["local_address"])
+
+    def test_but_not_an_address_signed_in_at(self):
+        """The same as signing in at home to a login whose home address was
+        cleared (`_carry_routes`)."""
+        (kept,), _m = merge_twin_credentials(
+            [_login("a", 10, address=LAN),
+             _login("b", 20, address=WAN, local_address="")])
+        self.assertEqual((WAN, LAN), (kept["address"],
+                                      kept["local_address"]))
+
 
 class ALoginThatLostItsUserIdTest(unittest.TestCase):
     """The apiclient blanks `UserId` together with a token the server

@@ -265,7 +265,36 @@ class ServersMixin(GatewayCore):
             log.error("mpvtk quick connect reauth failed", exc_info=True)
             return False, None
 
-    def set_local_address(self, uuid, local_address, allow_insecure=False):
+    def is_tailscale_address(self, typed):
+        """Whether an address as typed is one of Tailscale's numbers, for the
+        Local Address dialog. No lookup; cheap enough for a render path."""
+        from ...clients import RANK_TAILSCALE, address_rank
+        try:
+            return address_rank(deps.clientManager._normalize_server(
+                typed.strip())) == RANK_TAILSCALE
+        except Exception:
+            return False            # half an address, as it is being typed
+
+    def home_address_question(self, profile, uuid, address):
+        """What to ask about the unencrypted home address that was found to
+        answer, or None when that is not the question (any more). No network:
+        the render path asks right before it goes up."""
+        if deps.clientManager.unasked_home_address(profile, uuid) != address:
+            return None
+        cred = deps.clientManager._credential(uuid) or {}
+        return {"name": cred.get("Name") or cred.get("address") or "",
+                "address": address,
+                "tailscale": self.is_tailscale_address(address)}
+
+    def answer_home_address(self, profile, uuid, address, allow):
+        """Blocking when the answer is yes: it reconnects."""
+        try:
+            deps.clientManager.answer_home_address(profile, uuid, address,
+                                                   allow)
+        except Exception:
+            log.error("answer_home_address failed", exc_info=True)
+
+    def set_local_address(self, uuid, local_address, allow_insecure=None):
         """``(ok, status)`` from `ClientManager.set_local_address` (#873)."""
         try:
             return deps.clientManager.set_local_address(

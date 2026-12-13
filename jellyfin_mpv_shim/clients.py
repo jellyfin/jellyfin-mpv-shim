@@ -115,7 +115,7 @@ class QuickConnectError(Exception):
     directly in the CLI or GUI.
     """
 
-from typing import Optional
+from typing import Any, Callable, Optional
 
 
 #: What an address literally is, least public first (`address_rank`).
@@ -293,6 +293,12 @@ class PeriodicHealthCheck(threading.Thread):
 
 
 class ClientManager(object):
+    #: ``(uuid)``: a login has a home address that answers as its server, and
+    #: only the user can say whether it may be used (`unasked_home_address`).
+    #: Set by the GUI. None is the command line, which has nobody to ask, so
+    #: nothing is looked up and the address stays unused.
+    on_home_address: Optional[Callable[[str, str, str], Any]] = None
+
     def __init__(self):
         self.callback = lambda client, event_name, data: None
         # Fired when a server's status changes outside a direct user action —
@@ -316,6 +322,8 @@ class ClientManager(object):
         self._connecting = set()
         # Notified when one of those is over.
         self._connect_over = threading.Condition(self._client_lock)
+        # Server uuids whose home address is being looked at right now.
+        self._home_checks = set()
         # Server uuids the user removed. A health-check tick that captured the
         # credentials list before the removal could otherwise re-register the
         # deleted server (a zombie session that outlives its credential).
@@ -1078,11 +1086,16 @@ class ClientManager(object):
                 return False
             login["AccessToken"] = token
             login.pop("_alt_tokens", None)
-            if profile is None or profile == userManager.active_id:
-                self.save_credentials()
-            else:
-                userManager.append_credentials_for(profile, login)
+            self._save_login_of(profile, login)
             return True
+
+    def _save_login_of(self, profile, login):
+        """Save a change to one of `_logins_of` ``profile``. The caller still
+        holds `_switch_lock`."""
+        if profile is None or profile == userManager.active_id:
+            self.save_credentials()
+        else:
+            userManager.append_credentials_for(profile, login)
 
     def login(self, server: str, username: str, password: str, attempt=None):
         """Add a server under a **new** identity. `reauthenticate` is the one
@@ -1849,6 +1862,80 @@ class ClientManager(object):
             with self._connect_over:
                 self._connecting.discard(uuid)
                 self._connect_over.notify_all()
+            # However it went: a home address helps most when the other one
+            # cannot be reached.
+            self._check_home_address(uuid)
+
+    def unasked_home_address(self, profile, uuid):
+        """What to ask the user of ``profile`` about this login, or None, also
+        while another profile is active. No network and no lock: the render
+        path asks."""
+        return (self._unasked(self._credential(uuid))
+                if profile == userManager.active_id else None)
+
+    @staticmethod
+    def _unasked(cred):
+        """The unencrypted home address of a login whose user has not said
+        yet whether it may be used, or None.
+
+        Owner, 2026-12-12: "it asks the user once ... The choice is
+        remembered". `allow_insecure_local` is that answer: True, False, or
+        missing while nobody has given one."""
+        if cred is None or cred.get("allow_insecure_local") is not None \
+                or local_route_allowed(cred) \
+                or not local_route_allowed(dict(cred,
+                                                allow_insecure_local=True)):
+            return None
+        return cred["local_address"].rstrip("/")
+
+    def _check_home_address(self, uuid):
+        """Find out, off the connect path, whether that question is worth
+        asking: only if the address answers as this server, and never when
+        the encrypted one is itself on this network ("don't probe the http
+        one"). The probe carries no token."""
+        if self.on_home_address is None or self.is_stopping:
+            return
+        with self._switch_lock:
+            profile = userManager.active_id
+            cred = dict(self._credential(uuid) or {})
+        local = self._unasked(cred)
+        if local is None:
+            return
+        look = (uuid, local)
+        with self._client_lock:
+            if look in self._home_checks:
+                return
+            self._home_checks.add(look)
+
+        def work():
+            try:
+                if resolved_host_is_private(cred.get("address")) is True:
+                    return
+                answered = self._probe_server_id(local)
+                if not answered or answered != cred.get("Id"):
+                    return
+            finally:
+                with self._client_lock:
+                    self._home_checks.discard(look)
+            if self.unasked_home_address(profile, uuid) == local:
+                self.on_home_address(profile, uuid, local)
+
+        self._spawn(work, "home-address")
+
+    def answer_home_address(self, profile, uuid, address, allow):
+        """Remember the user's answer for this login, whatever its home
+        address becomes later, and take the new route if it was yes. The
+        answer is about ``address``, so one the login no longer has is
+        dropped: the next connect asks about the new one."""
+        with self._switch_lock:
+            cred = next((c for c in self._logins_of(profile)
+                         if c.get("uuid") == uuid), None)
+            if self._unasked(cred) != address:
+                return
+            cred["allow_insecure_local"] = bool(allow)
+            self._save_login_of(profile, cred)
+        if allow and self._reconnect(uuid):
+            self.on_server_connected()
 
     def _take_server_news(self, server, client):
         """Copy what the server said about itself to the saved login, which
@@ -1865,9 +1952,12 @@ class ClientManager(object):
             server["DateLastAccessed"] = said["DateLastAccessed"]
         return renamed
 
-    def set_local_address(self, uuid, local_address, allow_insecure=False):
+    def set_local_address(self, uuid, local_address, allow_insecure=None):
         """Set (or, given nothing, clear) a login's local route and the
         consent for an unencrypted one. Returns ``(ok, status)``.
+
+        ``allow_insecure`` None is "the user did not say", which leaves an
+        earlier answer alone, and the question open if there is none.
 
         Saved even when it does not answer right now -- it is typed at the
         café as often as at home -- because nothing is sent to it until a
@@ -1902,7 +1992,8 @@ class ClientManager(object):
                 # "" and not a missing key: cleared is an answer, and the
                 # next sign-in must not fill it in again (`_carry_routes`).
                 cred["local_address"] = local
-                cred["allow_insecure_local"] = bool(allow_insecure)
+                if allow_insecure is not None:
+                    cred["allow_insecure_local"] = bool(allow_insecure)
                 if not self.save_credentials():
                     # Still in memory, so the next save that works has it.
                     return False, None

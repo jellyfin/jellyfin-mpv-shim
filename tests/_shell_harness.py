@@ -955,6 +955,9 @@ class FakeController:
     def sign_in_busy(self):
         return self.sign_ins.busy()
 
+    def is_tailscale_address(self, typed):
+        return "//100." in typed
+
     def cancel_sign_in(self, attempt):
         self.sign_ins.cancel(attempt)
 

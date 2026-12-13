@@ -408,10 +408,21 @@ class ServersTabMixin:
     def _open_local_address(self, sv):
         """One server's local route (#873): tried before its address when it
         answers as this server. Under an https server an http one also needs
-        the consent box, and is used only while it is a numeric address on
-        the network this machine is on (`clients.local_route_allowed`)."""
-        state = {"local": sv.get("local_address") or "",
-                 "allow": bool(sv.get("allow_insecure_local"))}
+        the consent box, and a private or Tailscale number
+        (`clients.local_route_allowed`). The box left alone is not an answer:
+        `_ask_home_address` then asks."""
+        before = bool(sv.get("allow_insecure_local"))
+        state = {"local": sv.get("local_address") or "", "allow": before}
+
+        def is_tailscale():
+            return (self.controller is not None
+                    and self.controller.is_tailscale_address(state["local"]))
+
+        def typed(text):
+            was = is_tailscale()
+            state["local"] = text
+            if https and is_tailscale() != was:
+                self._show_dialog(build)
         https = (sv.get("address") or "").lower().startswith("https:")
 
         def busy():
@@ -438,8 +449,7 @@ class ServersTabMixin:
                       "above.") % (sv.get("address") or ""),
                     16, self.MESSAGE_W, color=theme.SUBTLE_FG),
                 TextBox("la-addr", text=state["local"], w=360, force=True,
-                        on_change=lambda v: state.__setitem__("local", v),
-                        on_submit=lambda v: save()),
+                        on_change=typed, on_submit=lambda v: save()),
             ]
             if https:
                 rows += [
@@ -447,12 +457,17 @@ class ServersTabMixin:
                                "network"), state["allow"], id="la-insecure",
                              on_toggle=toggle),
                     chrome.paragraph(
-                        _("Only for an http address. It is used only while "
-                          "it is a numeric address on the network this "
-                          "computer is on, and your sign-in travels "
-                          "unencrypted on that network."),
+                        _("Only for an http address, and only if it is a "
+                          "numeric one. That connection is not encrypted: "
+                          "your sign-in and what you watch can be read on "
+                          "that network. On another network, a device could "
+                          "pose as your server and receive your sign-in."),
                         14, self.MESSAGE_W, color=theme.SUBTLE_FG),
                 ]
+                if is_tailscale():
+                    rows.append(chrome.paragraph(
+                        self._tailscale_note(), 14, self.MESSAGE_W,
+                        color=theme.SUBTLE_FG))
             if pending:
                 rows.append(Text(_("Another sign-in is still in progress."),
                                  size="small", color=theme.SUBTLE_FG))
@@ -471,7 +486,8 @@ class ServersTabMixin:
             if self.controller is None:
                 return
             ep = self._epoch
-            local, allow = state["local"].strip(), state["allow"]
+            local = state["local"].strip()
+            allow = state["allow"] if state["allow"] != before else None
 
             def work():
                 return self.controller.set_local_address(

@@ -118,6 +118,11 @@ CHROME_FREE = {"login", "locked", "connecting", "cast", "reader", "comic"}
 # nothing can be playing.
 NO_NOW_PLAYING = {"login", "locked", "connecting"}
 
+#: Where the one-time question about a home address does not come up. The
+#: connecting screen is not one of them: the address may be what gets it
+#: connected.
+NO_QUESTIONS = {"login", "locked", "cast", "reader", "comic"}
+
 # Route kinds whose data goes stale on its own. Everything else in the
 # library changes only when this user changes it, so it is loaded once per
 # navigation and left alone; Live TV is the exception in both directions —
@@ -348,8 +353,14 @@ class MpvtkBrowser(DialogsMixin, LiveTvDialogsMixin, AuthMixin, SettingsMixin,
         self._live_page = None
         self._csd = False
         self._maximized = False
-        # Modal dialog: a builder callable -> Dialog node, or None.
+        # Modal dialog: a builder callable -> Dialog node, or None. Read it
+        # through `_open_dialog`, which knows about the lock screen.
         self._dialog = None
+        self._lock_dialog = None
+        # Home addresses the user is to be asked about, and the ones that
+        # have been: (profile, login uuid, address). See _ask_home_address.
+        self._home_waiting = []
+        self._home_answered = set()
         # Download dialog state {"server","item","est","watched"} or None.
         self._dl = None
         # Live TV modals (livetv_dialogs.py): the recording editor and the
@@ -654,7 +665,7 @@ class MpvtkBrowser(DialogsMixin, LiveTvDialogsMixin, AuthMixin, SettingsMixin,
         if (server is not None and route.get("kind") != "home"
                 and (route.get("server") or self.server) != server):
             return False
-        if self._menu is not None or self._dialog is not None:
+        if self._menu is not None or self._open_dialog is not None:
             return False
         if route.get("_loading") or route.get("_refreshing"):
             # Not dropped: the load in flight may have read the server before
@@ -1120,7 +1131,7 @@ class MpvtkBrowser(DialogsMixin, LiveTvDialogsMixin, AuthMixin, SettingsMixin,
         """BACK / ESC from a remote or the keyboard. Returns True when it
         consumed the press, so the player can fall back to its own handling
         (leaving fullscreen) at the root of the stack."""
-        dialog = self._dialog
+        dialog = self._open_dialog
         if dialog is not None:
             # Its own way out, as ESC takes: some drop state as they close.
             (dialog().on_dismiss or self._close_dialog)()
@@ -1146,7 +1157,7 @@ class MpvtkBrowser(DialogsMixin, LiveTvDialogsMixin, AuthMixin, SettingsMixin,
         The renderer's mouse group is also live while the playback HUD is
         summoned, where the library is not on screen at all.
         """
-        if not self._browsing or self._dialog is not None \
+        if not self._browsing or self._open_dialog is not None \
                 or self._menu is not None:
             return
         self.go_forward()
@@ -3196,8 +3207,13 @@ class MpvtkBrowser(DialogsMixin, LiveTvDialogsMixin, AuthMixin, SettingsMixin,
                     else self._tile_menu_node())
             if menu is not None:
                 children.append(menu)
-        if self._dialog is not None:
-            children.append(self._dialog())
+        if (self._home_waiting and self._dialog is None
+                and self._menu is None and not self._locked
+                and route["kind"] not in NO_QUESTIONS):
+            self._ask_home_address()
+        dialog = self._open_dialog
+        if dialog is not None:
+            children.append(dialog())
         toast = window_chrome.toast_node(self, w, h)
         if toast is not None:
             children.append(toast)

@@ -284,6 +284,8 @@ PER_BACKEND = [
     "tests.e2e.test_overview_markdown_live",
     # #870: a drag through mpv's real input layer, both backends.
     "tests.e2e.test_touch_live",
+    # #873: the question about an unencrypted home address, in the app.
+    "tests.e2e.test_home_address_live",
 ]
 
 MODULES = CONTRACT + PER_BACKEND
@@ -310,6 +312,8 @@ ONE_BACKEND = [
     "tests.e2e.test_browse_routes",
     # A screen's text; no playback.
     "tests.e2e.test_overview_markdown_live",
+    # A question and the saved answer; no playback.
+    "tests.e2e.test_home_address_live",
 ]
 LIGHT_BACKEND = "libmpv"
 

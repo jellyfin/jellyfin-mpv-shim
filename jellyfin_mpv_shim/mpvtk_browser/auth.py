@@ -77,6 +77,10 @@ class AuthMixin:
 
     def _ask_pin(self, user):
         state = {"pin": "", "error": None}
+        over_lock = self._locked
+
+        def close():
+            self._close_dialog(over_lock)
 
         def build():
             rows = [Text(_("Switch to %s") % user.get("name", ""), size="title",
@@ -89,17 +93,17 @@ class AuthMixin:
                         on_submit=lambda v: submit()),
                 self._dialog_buttons([
                     Button(_("Cancel"), id="switch-cancel",
-                           on_click=self._close_dialog),
+                           on_click=close),
                     Button(_("Switch"), id="switch-ok", on_click=submit)]),
             ]
             return Dialog("switchpin", self._dialog_shell("switchpin", rows),
-                          on_dismiss=self._close_dialog)
+                          on_dismiss=close)
 
         def submit():
             self._do_switch_user(user, state["pin"], on_bad_pin=lambda: (
                 state.__setitem__("error", _("Incorrect PIN.")),
-                self._show_dialog(build)))
-        self._show_dialog(build)
+                self._show_dialog(build, over_lock)))
+        self._show_dialog(build, over_lock)
 
     def _do_switch_user(self, user, pin, on_bad_pin=None):
         ep = self._epoch
@@ -133,7 +137,9 @@ class AuthMixin:
                 if on_bad_pin is not None:
                     on_bad_pin()
                 return
+            # Whatever was open was the other profile's.
             self._close_dialog()
+            self._close_dialog(over_lock=True)
             if source is None:
                 # Switched fine, but nothing to browse: no reachable server
                 # and nothing downloaded. A profile whose saved server is
@@ -756,6 +762,9 @@ class AuthMixin:
         if self._locked:
             return
         self._locked = True
+        self._lock_dialog = None
+        # Plays and opens things, and is not worth keeping.
+        self._menu = None
         self._pin["pin"] = ""
         self._pin_error = None
         self.navigate({"kind": "locked", "title": _("Locked")}, reset=True)
