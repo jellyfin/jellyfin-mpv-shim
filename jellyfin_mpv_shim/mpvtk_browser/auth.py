@@ -12,7 +12,7 @@ core's ``navigate`` / ``nav_stack``.
 
 import logging
 
-from ..constants import REAUTH_WRONG_SERVER
+from ..constants import CONNECT_WRONG_SERVER, REAUTH_WRONG_SERVER
 from ..i18n import _, _p
 from ..sign_in import TIMED_OUT
 from ..mpvtk.widgets import (
@@ -31,6 +31,7 @@ from ..mpvtk.widgets import (
 )
 from . import theme
 from .components import chrome, server_icon
+from .settings.servers import changed_server_text
 
 log = logging.getLogger("mpvtk_browser.auth")
 
@@ -800,7 +801,8 @@ class AuthMixin:
         ]
         if route.get("_connect_error"):
             rows.append(Spacer(h=8))
-            rows.append(Text(route["_connect_error"], size="small", color=theme.FAV_RED))
+            rows.append(Text(route["_connect_error"], size="small",
+                             color=theme.FAV_RED, wrap=True, w=416))
 
         # The escape hatch, and the reason this screen exists: with a server
         # that is down or slow, everything already on disk is still
@@ -817,11 +819,18 @@ class AuthMixin:
             # second one racing the first.
             actions.append(Button(_("Retry"), id="conn-retry", icon="refresh",
                                   on_click=self._retry_connect))
+            if route.get("_connect_anyway"):
+                actions.append(Button(_("Try Anyway"), id="conn-anyway",
+                                      on_click=self._connect_anyway))
             actions.append(Button(_("Sign In"), id="conn-login", icon="person",
                                   on_click=self.show_login))
         if actions:
             rows.append(Spacer(h=14))
-            rows.append(Row([Spacer()] + actions + [Spacer()], gap=10))
+            # Four do not fit the card in one row.
+            step = 3 if len(actions) <= 3 else 2
+            for i in range(0, len(actions), step):
+                rows.append(Row([Spacer()] + actions[i:i + step] + [Spacer()],
+                                gap=10))
         card = Column(rows, pad=32, gap=8, bg=theme.CARD_BG, radius=12,
                       border=theme.BORDER, w=480, align="stretch")
         return Box([Spacer(), Row([Spacer(), card, Spacer()]), Spacer()],
@@ -878,9 +887,26 @@ class AuthMixin:
         """The startup connect gave up. Called from the connect thread."""
         if self.route.get("kind") != "connecting":
             return
-        self.route["_connect_error"] = message or _(
-            "Couldn't reach your saved server(s).")
+        # A server that is there but is another one now: say that, and offer
+        # it (owner, 2026-12-13).
+        changed = next((s for s in self._servers_snapshot()
+                        if s.get("problem") == CONNECT_WRONG_SERVER), None)
+        self.route["_connect_anyway"] = (
+            (changed["uuid"], changed["other_id"])
+            if changed and changed.get("other_id") else None)
+        self.route["_connect_error"] = (
+            changed_server_text(changed) if changed
+            else message or _("Couldn't reach your saved server(s)."))
         self.invalidate()
+
+    def _connect_anyway(self):
+        asked = self.route.pop("_connect_anyway", None)
+        if asked is None:
+            return
+        self.route.pop("_connect_error", None)
+        uuid, other_id = asked
+        self.reconnect_server(uuid, anyway=other_id,
+                              on_refused=self.connect_failed)
 
     def _render_locked(self, route, size):
         """Startup PIN gate.

@@ -139,12 +139,12 @@ class RouteRuleTest(unittest.TestCase):
     def test_an_http_address_on_this_network_is_used_as_is(self):
         """Owner (2026-11-22): the LAN probe on the main address first; if it
         passes, that address -- a reverse proxy on the LAN is not routed
-        around, and nothing is probed."""
+        around, and the other one is not probed."""
         c = _cred(address="http://jf.home", local_address="http://192.168.1.10:8096")
         probed = []
         self.assertEqual(["http://jf.home"], routes_for(c, lambda u: probed.append(u) or "SRV",
             on_lan=lambda a: True))
-        self.assertEqual([], probed)
+        self.assertEqual(["http://jf.home"], probed)
 
     def test_an_http_address_off_this_network_tries_local_first(self):
         c = _cred(address="http://jf.example.com",
@@ -295,6 +295,7 @@ class ConnectRoutesTest(unittest.TestCase):
 
         def factory():
             client = mock.Mock()
+            client.auth.API.get_public_info.return_value = {"Id": "SRV"}
 
             def authenticate(state, discover=False):
                 server = state["Servers"][0]

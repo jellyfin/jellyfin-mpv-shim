@@ -38,7 +38,8 @@ sys.argv = [sys.argv[0]]      # importing the shim reaches args.get_args()
 
 import jellyfin_mpv_shim.clients as clients  # noqa: E402
 from jellyfin_mpv_shim.constants import (  # noqa: E402
-    CONNECT_BUSY, CONNECT_SIGNED_OUT, CONNECT_UNREACHABLE, REAUTH_WRONG_SERVER)
+    CONNECT_BUSY, CONNECT_SIGNED_OUT, CONNECT_UNREACHABLE,
+    CONNECT_WRONG_SERVER, REAUTH_WRONG_SERVER)
 from jellyfin_mpv_shim.mpvtk_browser.app import MpvtkBrowser  # noqa: E402
 from jellyfin_mpv_shim.sign_in import Attempt, SignInSlot  # noqa: E402
 
@@ -65,7 +66,7 @@ class FakeAPI:
         self.asked.append(address)
         if isinstance(self.answers, Exception):
             raise self.answers
-        return {"Id": "srv"} if self.answers else None
+        return {"Id": "s"} if self.answers else None
 
 
 class FakeAuth:
@@ -138,7 +139,7 @@ class WhyAServerDidNotConnectTest(unittest.TestCase):
         self.assertFalse(mgr.connect_client(
             {"uuid": "u1", "address": "http://h", "Id": "s"}))
         self.assertEqual(mgr.connection_problem("u1"), CONNECT_SIGNED_OUT)
-        self.assertEqual(api.asked, ["http://h"])
+        self.assertEqual(set(api.asked), {"http://h"})
 
     def test_a_server_that_does_not_answer_is_a_network_problem(self):
         mgr = self._manager(FakeAPI(answers=False))
@@ -216,7 +217,7 @@ class WhyAServerDidNotConnectTest(unittest.TestCase):
         -- so a UI reading only the failure map would offer Sign In Again
         under a server it is browsing."""
         mgr = self._manager(FakeAPI(answers=True))
-        mgr._connect_failures["u1"] = CONNECT_SIGNED_OUT
+        mgr._connect_failures["u1"] = (CONNECT_SIGNED_OUT, None)
         mgr.clients["u1"] = object()
         self.assertIsNone(mgr.connection_problem("u1"))
 
@@ -479,8 +480,11 @@ class RecoveryController(FakeController):
     def __init__(self, problem=CONNECT_UNREACHABLE, retry_succeeds=False):
         super().__init__()
         self.problem = problem
+        #: The other server's id, until it has refused the login.
+        self.other_id = "NEW" if problem == CONNECT_WRONG_SERVER else None
         self.retry_succeeds = retry_succeeds
         self.retried = []
+        self.anyways = []
         self.reauthed = []
         self.qc_reauthed = []
 
@@ -489,15 +493,18 @@ class RecoveryController(FakeController):
                  "username": "izzie", "connected": True, "problem": None},
                 {"uuid": "srv2", "name": "Away", "address": "http://a",
                  "username": "guest", "connected": False,
-                 "problem": self.problem}]
+                 "problem": self.problem, "other_id": self.other_id}]
 
     def switcher_servers(self):
         return self.list_servers()
 
-    def retry_server(self, uuid):
+    def retry_server(self, uuid, anyway=None):
         self.retried.append(uuid)
+        self.anyways.append(anyway)
         if self.retry_succeeds:
             return True, None
+        if anyway and anyway == self.other_id:
+            self.other_id = None
         return False, self.problem
 
     def rebuild_source(self):
@@ -639,6 +646,60 @@ class PickingAnOfflineServerTriesToGetItBackTest(unittest.TestCase):
                 nodes, _h = build_scene(b)
                 self.assertIn("srvfail-retry", ids(nodes))
                 self.assertIn("srvfail-reauth", ids(nodes))
+
+    def test_another_server_at_the_address_offers_to_try_anyway(self):
+        ctl = RecoveryController(problem=CONNECT_WRONG_SERVER)
+        b = _browser(ctl)
+        b._switch_server("srv2")
+        _settle(b)
+        nodes, h = build_scene(b)
+        texts = " ".join(n.get("text") or "" for n in nodes)
+        self.assertIn("Try Anyway", texts)
+        self.assertIn("different server", texts)
+        h["srvfail-retry"]["click"]()
+        _settle(b)
+        self.assertEqual([None, "NEW"], ctl.anyways)
+        # Tried, and it did not want the login: nothing left to try.
+        nodes, h = build_scene(b)
+        texts = " ".join(n.get("text") or "" for n in nodes)
+        self.assertNotIn("Try Anyway", texts)
+        self.assertIn("does not accept", texts)
+
+    def test_the_question_is_about_the_server_that_answers_now(self):
+        ctl = RecoveryController(problem=CONNECT_WRONG_SERVER)
+        b = _browser(ctl)
+        b._switch_server("srv2")
+        _settle(b)
+        for other in ("B", "C", "D"):
+            h = build_scene(b)[1]
+            asked, ctl.other_id = ctl.other_id, other
+            h["srvfail-retry"]["click"]()
+            _settle(b)
+            self.assertEqual(asked, ctl.anyways[-1])
+
+    def test_the_offline_banner_says_what_the_server_needs(self):
+        """Its Retry cannot help with a server that does answer."""
+        for problem, says in ((CONNECT_WRONG_SERVER, "different server"),
+                              (CONNECT_SIGNED_OUT, "no longer accepts")):
+            b = _browser(RecoveryController(problem=problem))
+            b.controller.retry_connect = lambda: None
+            b.set_offline(True)
+            for _ in range(3):
+                b._retry_connect()
+                nodes, h = build_scene(b)
+                self.assertIn("srvfail-retry", h, problem)
+                self.assertIn(says, " ".join(n.get("text") or ""
+                                             for n in nodes))
+                self.assertEqual("", b.status)
+                h["srvfail-cancel"]["click"]()
+
+    def test_the_offline_banner_keeps_its_line_for_a_silent_server(self):
+        b = _browser(RecoveryController())
+        b.controller.retry_connect = lambda: None
+        b.set_offline(True)
+        b._retry_connect()
+        self.assertIsNone(b._dialog)
+        self.assertIn("reach", b.status)
 
     def test_a_successful_reconnect_leaves_the_old_syncplay_group(self):
         """A group belongs to the server it was joined on. The direct switch
@@ -1461,7 +1522,7 @@ class ALateLocalityAnswerKnowsItIsLateTest(unittest.TestCase):
         that -- but it is a property of somewhere else."""
         mgr = self._manager()
         mgr._removed_uuids = set()
-        mgr._connect_failures = {"u1": CONNECT_SIGNED_OUT}
+        mgr._connect_failures = {"u1": (CONNECT_SIGNED_OUT, None)}
         mgr._switch_lock = threading.RLock()
         mgr.credentials = [{"uuid": "u1"}]
         mgr.usernames = {}
@@ -1712,7 +1773,7 @@ class AVerdictDoesNotOutliveItsProfileTest(unittest.TestCase):
 
     def test_the_profile_you_come_back_to_has_no_verdict_waiting(self):
         mgr = self._manager(self._users())
-        mgr._connect_failures["u1"] = CONNECT_SIGNED_OUT
+        mgr._connect_failures["u1"] = (CONNECT_SIGNED_OUT, None)
         self.assertTrue(mgr.switch_user("b"))
         self.assertTrue(mgr.switch_user("a"))
         self.assertIsNone(
@@ -1728,8 +1789,9 @@ class AVerdictDoesNotOutliveItsProfileTest(unittest.TestCase):
         mgr = self._manager(self._users())
         mgr.credentials = [{"uuid": "keep", "Id": "s9", "address": "http://o"},
                            {"uuid": "u1", "Id": "s1", "address": "http://h"}]
-        mgr._connect_failures.update({"keep": CONNECT_SIGNED_OUT,
-                                      "u1": CONNECT_UNREACHABLE})
+        mgr._connect_failures.update({
+            "keep": (CONNECT_SIGNED_OUT, None),
+            "u1": (CONNECT_UNREACHABLE, None)})
         mgr._server_on_lan.update({"keep": True, "u1": False})
         mgr._disconnect_client = lambda uuid=None, server=None, \
             expected_client=None: False
@@ -1756,7 +1818,7 @@ class AVerdictDoesNotOutliveItsProfileTest(unittest.TestCase):
         not make a signed-out server signed in."""
         mgr = self._manager(self._users())
         mgr.switch_user("b")
-        mgr._connect_failures["u2"] = CONNECT_SIGNED_OUT
+        mgr._connect_failures["u2"] = (CONNECT_SIGNED_OUT, None)
         self.assertEqual(mgr.connection_problem("u2"), CONNECT_SIGNED_OUT)
 
 
@@ -1841,7 +1903,8 @@ class AClientWeDoNotKeepIsStoppedTest(unittest.TestCase):
 
             @staticmethod
             def get_public_info(address, session):
-                return None                    # unreachable, for the verdict
+                # None: unreachable, for the verdict
+                return {"Id": "s1"} if connects else None
 
         class Auth:
             def __init__(self):

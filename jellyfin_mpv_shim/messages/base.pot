@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: jellyfin-mpv-shim\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-12 19:56-0500\n"
+"POT-Creation-Date: 2026-12-13 15:16-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1181,6 +1181,14 @@ msgstr ""
 #. device instead of waiting for the server. An imperative verb.
 #: jellyfin_mpv_shim/mpvtk_browser/auth.py
 msgid "Work Offline"
+msgstr ""
+
+#. Button, when another server answers at a saved server's address: connect
+#. and send the saved login all the same. On the connecting screen, beside
+#. "Retry", and in the "Couldn't connect to" dialog, in its place.
+#: jellyfin_mpv_shim/mpvtk_browser/auth.py
+#: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
+msgid "Try Anyway"
 msgstr ""
 
 #. Shown when Work Offline was pressed but nothing has been downloaded to
@@ -6834,14 +6842,40 @@ msgstr ""
 
 #. One-word status in the Servers list: this server answered, but it no
 #. longer accepts the saved login, so the user has to sign in again. The
-#. other two states are "Connected" and "Offline".
+#. other states are "Connected", "Offline" and "Different server".
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "Signed out"
+msgstr ""
+
+#. One-word status in the Servers list, like "Connected" and "Offline":
+#. something answers at this server's address, but it is not this server.
+#: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
+msgid "Different server"
 msgstr ""
 
 #. State beside a server in Settings: the application cannot reach it.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "Offline"
+msgstr ""
+
+#. Shown on the connecting screen, and in the dialog "Couldn't connect to
+#. <server>" (on the Servers page, or after Retry in the offline banner),
+#. above the "Try Anyway" button. %s is the saved server's name.
+#: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
+#, python-format
+msgid ""
+"The address of %s now answers as a different server. Your saved login is not "
+"sent to another server unless you choose to. If you reinstalled the server, "
+"you can try anyway."
+msgstr ""
+
+#. In the same two places, after "Try Anyway" did not work. %s is the saved
+#. server's name.
+#: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
+#, python-format
+msgid ""
+"The server that now answers at the address of %s does not accept the saved "
+"login. To sign in to it, add it as a new server."
 msgstr ""
 
 #. Placeholder in the empty field where the name of a new local profile is

@@ -18,7 +18,8 @@ from unittest import mock
 from jellyfin_mpv_shim import clients, users
 from jellyfin_mpv_shim.conf import settings
 from jellyfin_mpv_shim.constants import (CONNECT_SIGNED_OUT,
-                                         CONNECT_UNREACHABLE, LOCAL_ANSWERED)
+                                         CONNECT_UNREACHABLE,
+                                         CONNECT_WRONG_SERVER, LOCAL_ANSWERED)
 from jellyfin_mpv_shim.mpvtk_browser.gateway import PlayerGateway, deps
 
 from tests._fake_jellyfin import InBackground
@@ -314,6 +315,252 @@ class TheFileCouldNotBeWrittenTest(_Case):
             clients.Attempt("p0")).reason, "the slot was not freed")
         self.assertTrue(self.cm.save_credentials())
         self.assertEqual(self.home, self.saved()[0]["local_address"])
+
+
+DEAD = "https://localhost:1"        # the same, and encrypted
+
+
+class TheAddressIsDeadAtHomeTest(_Case):
+    """Owner, 2026-12-13: "the public address can sometimes be dead on the
+    home network, e.g. with split horizon DNS or broken hairpin nat. Should
+    definitely fix so that if the https address doesn't answer within 2
+    seconds it tries local concurrently." """
+
+    def login_for(self, **kw):
+        return super().login_for(**{"address": DEAD, **kw})
+
+    def on_lan(self, answer):
+        patcher = mock.patch.object(
+            clients, "resolved_host_is_private",
+            answer if callable(answer) else lambda address: answer)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_signing_in_over_the_home_address_gets_you_in(self):
+        for on_lan in (False, True):
+            for before in (None, False):
+                with self.subTest(on_lan=on_lan, answered_before=before):
+                    self.on_lan(on_lan)
+                    self.cm._disconnect_client(uuid="saved")
+                    cred = self.cm.credentials[0]
+                    cred.pop("local_address", None)
+                    cred.pop("allow_insecure_local", None)
+                    if before is not None:
+                        cred["allow_insecure_local"] = before
+                    self.assertEqual(
+                        "saved", self.cm.login(self.home, "alice", "pw"))
+                    self.assertEqual(self.home, self.route())
+                    for _ in range(3):
+                        self.assertTrue(self.connect_again())
+                        self.assertEqual(self.home, self.route())
+                        self.assertEqual([(DEAD, self.home, True)], [
+                            (c["address"], c["local_address"],
+                             c["allow_insecure_local"])
+                            for c in self.saved()])
+
+    def test_signing_in_again_over_it_too(self):
+        self.assertEqual(("saved", None), self.cm.reauthenticate(
+            "saved", "alice", "pw", address=self.home))
+        self.assertEqual(self.home, self.route())
+
+    def test_signing_in_elsewhere_is_no_consent(self):
+        self.cm.credentials[0].update(address=self.remote.replace(
+            "http", "https"), local_address=self.home)
+        server = {"address": DEAD}
+        prior = self.cm.credentials[0]
+        self.cm._carry_routes(server, DEAD, prior, prior, None)
+        self.assertNotIn("allow_insecure_local", server)
+
+    def test_a_server_that_reports_its_home_address_is_no_consent(self):
+        """https was typed. Where the server says it is, is not where the
+        user signed in."""
+        home = "http://192.168.1.5:8096"
+        typed = "https://jf.example.org"
+        for said in (None, False):
+            prior = {"address": typed, "local_address": home}
+            if said is not None:
+                prior["allow_insecure_local"] = said
+            server = {"address": home}
+            self.cm._carry_routes(server, typed, prior, None, None)
+            self.assertIs(said, server.get("allow_insecure_local"))
+
+    def test_a_home_address_that_moves_its_path_is_consent(self):
+        home = "http://192.168.1.5:8096"
+        prior = {"address": "https://jf.example.org",
+                 "local_address": home + "/jellyfin"}
+        server = {"address": home + "/jellyfin"}
+        self.cm._carry_routes(server, home, prior, None, None)
+        self.assertIs(True, server.get("allow_insecure_local"))
+
+    def test_a_name_lookup_that_hangs_does_not_hold_the_home_address(self):
+        release = threading.Event()
+        self.addCleanup(release.set)
+        returned = []
+        self.on_lan(lambda address: returned.append(release.wait(20)) or True)
+        self.cm.credentials[0].update(local_address=self.home,
+                                      allow_insecure_local=True)
+        with mock.patch.object(clients, "ADDRESS_HEAD_START_SECS", 0.05):
+            for _ in range(3):
+                self.assertTrue(self.connect_again())
+                self.assertEqual(self.home, self.route())
+                self.assertEqual([], returned, "it waited for the lookup")
+
+    def test_one_that_answers_there_keeps_the_login_to_itself(self):
+        self.on_lan(True)
+        self.cm.credentials[0].update(address=self.remote,
+                                      local_address=self.home,
+                                      allow_insecure_local=True)
+        for _ in range(3):
+            self.assertTrue(self.connect_again())
+            self.assertEqual(self.remote, self.route())
+
+
+class AnotherServerAnswersTest(_Case):
+    """Owner, 2026-12-13: "make sure we are not sending server auth tokens
+    to https servers with a changed server id either ... with a try anyways
+    option." """
+
+    def tokens_sent(self):
+        return {token for _door, _path, token in self.srv.seen} - {None}
+
+    def test_the_login_is_not_sent(self):
+        self.srv.id = "NEW"
+        for _ in range(3):
+            self.assertFalse(self.connect_again())
+            self.assertEqual(CONNECT_WRONG_SERVER,
+                             self.cm.connection_problem("saved"))
+        self.assertEqual((False, CONNECT_WRONG_SERVER),
+                         PlayerGateway().retry_server("saved"))
+        self.assertEqual(set(), self.tokens_sent())
+
+    def test_try_anyway_makes_it_that_servers_login(self):
+        self.srv.id = "NEW"
+        self.connect_again()
+        before = dict(self.saved()[0])
+        self.assertEqual("NEW", self.cm.other_server("saved"))
+        self.assertEqual((True, None),
+                         PlayerGateway().retry_server("saved", anyway="NEW"))
+        self.assertIsNone(self.cm.connection_problem("saved"))
+        self.assertIsNone(self.cm.other_server("saved"))
+        after = self.saved()[0]
+        for login in (before, after):
+            for news in ("DateLastAccessed", "Version", "Name", "connected",
+                         "cast_ready"):
+                login.pop(news, None)
+        self.assertEqual(dict(before, Id="NEW"), after)
+        for _ in range(3):
+            self.assertTrue(self.connect_again())
+        self.srv.id = "NEWER"
+        self.srv.seen.clear()
+        self.assertFalse(self.connect_again())
+        self.assertEqual(set(), self.tokens_sent())
+
+    def test_it_is_for_the_server_that_was_asked_about(self):
+        """A third one answers by the time the button is pressed, and the
+        health check may have met it first."""
+        self.srv.id = "B"
+        self.connect_again()
+        for other, checked in (("C", True), ("D", False), ("E", True)):
+            asked = self.cm.other_server("saved")
+            self.srv.id = other
+            if checked:
+                self.connect_again()
+            self.assertEqual(
+                (False, CONNECT_WRONG_SERVER),
+                PlayerGateway().retry_server("saved", anyway=asked))
+            self.assertEqual(other, self.cm.other_server("saved"),
+                             "the next question is about the wrong one")
+        self.assertEqual(set(), self.tokens_sent())
+        self.assertEqual("SRV", self.saved()[0]["Id"])
+
+    def test_the_right_server_is_back(self):
+        for _ in range(3):
+            self.srv.id = "B"
+            self.connect_again()
+            self.srv.id = "SRV"
+            self.assertEqual((True, None),
+                             PlayerGateway().retry_server("saved", anyway="B"))
+            self.assertEqual("SRV", self.saved()[0]["Id"])
+
+    def test_the_login_names_the_new_server_before_it_is_connected(self):
+        self.srv.id = "NEW"
+        self.connect_again()
+        seen = []
+        real = self.cm.setup_client
+
+        def setup(*args, **kw):
+            seen.append((self.um.actor_for("saved"),
+                         "saved" in self.cm.clients))
+            return real(*args, **kw)
+
+        with mock.patch.object(self.cm, "setup_client", setup):
+            PlayerGateway().retry_server("saved", anyway="NEW")
+        self.assertEqual([(("NEW", "id-alice"), False)], seen)
+
+    def test_one_that_refuses_the_login_still_reads_as_another(self):
+        """A reinstalled server. "Signed out" would offer a sign-in that is
+        refused as well."""
+        self.srv.id = "NEW"
+        self.srv.tokens.clear()
+        self.connect_again()
+        for _ in range(3):
+            self.assertEqual(
+                (False, CONNECT_WRONG_SERVER),
+                PlayerGateway().retry_server("saved", anyway="NEW"))
+            self.assertIsNone(self.cm.other_server("saved"))
+        login = self.saved()[0]
+        self.assertEqual(("SRV", self.token),
+                         (login["Id"], login["AccessToken"]))
+
+    def test_anyway_changes_nothing_when_nobody_answered(self):
+        self.srv.id = "NEW"
+        self.connect_again()
+        self.cm.credentials[0]["address"] = NOBODY
+        self.assertEqual((False, CONNECT_UNREACHABLE),
+                         PlayerGateway().retry_server("saved", anyway="NEW"))
+        self.assertEqual("SRV", self.cm.credentials[0]["Id"])
+
+    def cli(self, *argv):
+        """`cli_connect` started with ``argv``. Whether it needed to ask."""
+        from jellyfin_mpv_shim import args
+        with mock.patch.object(args, "_args",
+                               args._build_parser().parse_args(argv)), \
+                mock.patch("builtins.input", side_effect=EOFError):
+            try:
+                self.cm.cli_connect()
+            except EOFError:
+                return True
+            return False
+
+    def test_the_command_line_says_it_with_a_flag(self):
+        self.srv.id = "NEW"
+        with self.assertLogs("clients", "WARNING") as logged:
+            self.assertTrue(self.cli())
+        self.assertIn("--accept-server NEW", " ".join(logged.output))
+        self.assertTrue(self.cli("--accept-server", "OTHER"))
+        self.assertEqual(set(), self.tokens_sent())
+        self.assertFalse(self.cli("--accept-server", "NEW"))
+        self.assertEqual("NEW", self.saved()[0]["Id"])
+        # Saved: the next start needs no flag.
+        for _ in range(3):
+            self.cm._disconnect_client(uuid="saved")
+            self.assertFalse(self.cli())
+
+    def test_the_flag_also_covers_a_server_that_comes_up_later(self):
+        self.srv.id = "NEW"
+        with mock.patch.object(self.cm, "_authenticate_routes",
+                               return_value=(None, self.cm.client_factory(),
+                                             False, [])):
+            self.assertTrue(self.cli("--accept-server", "NEW"))
+        self.assertTrue(self.connect_again())
+
+    def test_a_home_address_that_is_another_server_is_passed_over(self):
+        other = self.server("OTHER")
+        self.cm.credentials[0]["local_address"] = other.door()
+        for _ in range(3):
+            self.assertTrue(self.connect_again())
+            self.assertEqual(self.remote, self.route())
+        self.assertEqual({None}, {t for _d, _p, t in other.seen})
 
 
 if __name__ == "__main__":

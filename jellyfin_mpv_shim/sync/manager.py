@@ -3227,6 +3227,11 @@ class SyncManager:
             return None
         missing.discard(actor)
         _uuid, client = made
+        if client is None:
+            # Not now. Skipped like a server a fetch could not reach, or
+            # every row would ask the network again.
+            unreachable[actor[0]] = time.monotonic() + UNREACHABLE_SECS
+            return None
         routes[actor] = client
         log.info("Fetching a queued download with the saved login of a "
                  "profile that is not signed in (its own credential only).")

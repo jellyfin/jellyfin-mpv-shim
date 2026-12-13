@@ -139,9 +139,21 @@ class WhetherToAskTest(_Case):
 
     def test_the_https_address_on_this_network_is_enough(self):
         self.start(self.login(), on_lan=True)
+        self.cm._probe_server_id = \
+            lambda address: "SRV" if address == HTTPS else self.fail(address)
         for _ in range(3):
             self.connect()
         self.assertEqual(([], []), (self.asked, self.srv.seen))
+
+    def test_unless_it_is_dead_there(self):
+        """Owner, 2026-12-13: "the public address can sometimes be dead on
+        the home network, e.g. with split horizon DNS"."""
+        self.start(self.login(), on_lan=True)
+        self.assertFalse(self.connect())
+        self.assertEqual(["saved"], self.asked)
+        self.answer(True)
+        for _ in range(3):
+            self.assertTrue(self.connect())
 
     def test_only_an_address_that_answers_as_this_server(self):
         other = FakeJellyfin("OTHER")

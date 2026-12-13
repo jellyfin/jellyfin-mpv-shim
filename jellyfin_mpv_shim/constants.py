@@ -68,6 +68,10 @@ def split_offline_playlist_id(item_id):
 #: made "remove the server and add it again" the single way back.
 CONNECT_UNREACHABLE = "unreachable"
 CONNECT_SIGNED_OUT = "signed_out"
+#: Something answers at the address, and it is not the server this login is
+#: for. The saved login was not sent to it, unless the user said to try
+#: (`ClientManager.connect_client`, ``server_id``).
+CONNECT_WRONG_SERVER = "wrong_server"
 #: Not a failure: a connect to this server is in flight right now, started by
 #: something other than whoever is asking -- the periodic health check, a
 #: websocket reconnect, the cast verifier. Its own answer, because the two

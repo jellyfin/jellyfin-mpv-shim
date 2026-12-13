@@ -61,16 +61,18 @@ class ServersMixin(GatewayCore):
 
         ``problem`` says *why* a disconnected one is disconnected, which is
         what decides whether the row offers Retry or Sign In Again. None on a
-        connected server and on one nothing has tried yet."""
+        connected server and on one nothing has tried yet. ``other_id`` is
+        the server that answers instead, if "Try Anyway" can be offered."""
         out = []
         for cred in list(deps.clientManager.credentials):
             uuid = cred.get("uuid")
             client = deps.clientManager.clients.get(uuid)
             try:
                 problem = deps.clientManager.connection_problem(uuid)
+                other_id = deps.clientManager.other_server(uuid)
             except Exception:
                 log.debug("connection_problem failed", exc_info=True)
-                problem = None
+                problem = other_id = None
             try:
                 on_lan = deps.clientManager.server_is_local(uuid)
             except Exception:
@@ -85,6 +87,7 @@ class ServersMixin(GatewayCore):
                 "username": cred.get("Username") or cred.get("username") or "",
                 "connected": client is not None,
                 "problem": problem,
+                "other_id": other_id,
                 # None when nothing has connected to it, which is not the
                 # same as False -- the icon falls back to reading the URL
                 # rather than claiming the server is out on the internet.
@@ -181,8 +184,10 @@ class ServersMixin(GatewayCore):
             out.append(row)
         return out
 
-    def retry_server(self, uuid):
-        """Try to connect one saved server again.
+    def retry_server(self, uuid, anyway=None):
+        """Try to connect one saved server again. ``anyway`` is the
+        ``other_id`` the user was asked about: if that server is the one
+        that answers, the login may go to it (CONNECT_WRONG_SERVER).
 
         Returns ``(ok, problem)``: on failure ``problem`` is a CONNECT_*
         reason, which is what tells the caller whether to offer another Retry
@@ -203,7 +208,7 @@ class ServersMixin(GatewayCore):
             client = deps.clientManager.clients.get(uuid)
             if client is not None:
                 deps.clientManager.validate_client(client, server=cred)
-            if deps.clientManager.connect_client(cred):
+            if deps.clientManager.connect_client(cred, server_id=anyway):
                 return True, None
         except Exception:
             log.error("mpvtk retry_server failed", exc_info=True)

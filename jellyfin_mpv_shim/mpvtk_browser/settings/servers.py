@@ -8,6 +8,7 @@ these end in a navigation rather than an invalidate.
 import logging
 
 from ...constants import (CONNECT_BUSY, CONNECT_SIGNED_OUT,
+                          CONNECT_WRONG_SERVER,
                           LOCAL_BUSY, LOCAL_NOT_ANSWERING,
                           LOCAL_WRONG_SERVER)
 from ...i18n import _
@@ -41,7 +42,24 @@ def _server_status(sv):
         return _("Connected")
     if sv.get("problem") == CONNECT_SIGNED_OUT:
         return _("Signed out")
+    if sv.get("problem") == CONNECT_WRONG_SERVER:
+        return _("Different server")
     return _("Offline")
+
+
+def changed_server_text(row):
+    """What CONNECT_WRONG_SERVER means for this row of `list_servers`, for
+    the dialog and the connecting screen. Without an ``other_id`` the new
+    server has just refused the login."""
+    name = row.get("name") or row.get("address") or ""
+    if row.get("other_id"):
+        return _("The address of %s now answers as a different server. Your "
+                 "saved login is not sent to another server unless you "
+                 "choose to. If you reinstalled the server, you can try "
+                 "anyway.") % name
+    return _("The server that now answers at the address of %s does not "
+             "accept the saved login. To sign in to it, add it as a new "
+             "server.") % name
 
 
 class ServersTabMixin:
@@ -210,7 +228,7 @@ class ServersTabMixin:
     # -------------------------------------------- getting a server back
 
     def reconnect_server(self, uuid, on_success=None, switch=True,
-                         on_refused=None):
+                         on_refused=None, anyway=None):
         """Try a saved server again, and say what happened either way.
 
         Shared by the Servers tab's Retry button and by picking an offline
@@ -243,19 +261,25 @@ class ServersTabMixin:
         *including the one being browsed* -- so that would call `sync_leave`
         on the server just reconnected.
 
+        ``anyway`` is the "Try Anyway" of CONNECT_WRONG_SERVER: the id of the
+        server the question was about.
+
         The connect carries the apiclient's timeouts, so it goes through
         ``_run_long`` rather than the four-worker pool: a dead address parks
         the attempt for ~10 s, and four of those would be the whole pool.
         """
         if self.controller is None:
             return
-        server = next((s for s in self._servers_snapshot()
-                       if s.get("uuid") == uuid), None)
-        name = (server or {}).get("name") or ""
+        def row():
+            return next((s for s in self._servers_snapshot()
+                         if s.get("uuid") == uuid), {"uuid": uuid})
+
+        name = row().get("name") or ""
 
         def work():
             try:
-                ok, problem = self.controller.retry_server(uuid)
+                ok, problem = self.controller.retry_server(
+                    uuid, anyway=anyway)
             except Exception:
                 log.error("retry_server failed", exc_info=True)
                 ok, problem = False, None
@@ -275,7 +299,8 @@ class ServersTabMixin:
                 self.set_status("")
                 if on_refused is not None:
                     on_refused()
-                self._server_problem_dialog(server or {"uuid": uuid}, problem)
+                # Read again: what answers now is what the dialog is about.
+                self._server_problem_dialog(row(), problem)
                 return
             source = None
             try:
@@ -327,16 +352,21 @@ class ServersTabMixin:
             return []
 
     def _server_problem_dialog(self, server, problem):
-        """What to do about a server that still will not connect.
+        """What to do about a server that still will not connect. ``server``
+        is its row as it is now.
 
         Two buttons, always both, for the reason in ``_server_row``: the
         verdict decides the emphasis and never the availability.
         """
         name = server.get("name") or server.get("address") or ""
+        other_id = (server.get("other_id")
+                    if problem == CONNECT_WRONG_SERVER else None)
         if problem == CONNECT_SIGNED_OUT:
             detail = _("%s answered, but it no longer accepts the saved "
                        "login. Signing in again keeps its downloads and "
                        "settings.") % name
+        elif problem == CONNECT_WRONG_SERVER:
+            detail = changed_server_text(server)
         else:
             detail = _("%s did not answer. It may be switched off, or this "
                        "machine may not be able to reach it right now.") % name
@@ -350,11 +380,13 @@ class ServersTabMixin:
                 self._dialog_buttons([
                     Button(_("Cancel"), id="srvfail-cancel",
                            on_click=self._close_dialog),
-                    Button(_("Retry"), id="srvfail-retry", icon="refresh",
+                    Button(_("Try Anyway") if other_id else _("Retry"),
+                           id="srvfail-retry", icon="refresh",
                            on_click=lambda: (
                                self._close_dialog(),
                                self.reconnect_server(server.get("uuid"),
-                                                     switch=False))),
+                                                     switch=False,
+                                                     anyway=other_id))),
                     Button(_("Sign In Again"), id="srvfail-reauth",
                            icon="person",
                            on_click=lambda: (self._close_dialog(),

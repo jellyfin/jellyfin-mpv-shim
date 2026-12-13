@@ -44,6 +44,7 @@ import threading
 import time
 from types import SimpleNamespace
 
+from ..constants import CONNECT_SIGNED_OUT, CONNECT_WRONG_SERVER
 from ..i18n import _
 from ..mpvtk.layout import natural_size
 from ..mpvtk.rawimage import cache_dir
@@ -3790,7 +3791,17 @@ class MpvtkBrowser(DialogsMixin, LiveTvDialogsMixin, AuthMixin, SettingsMixin,
             # pressed it. Say the reconnect failed.
             self.set_status(_("Still can't reach the server."))
             if self.route.get("kind") == "connecting":
-                self.route["_connect_error"] = _("Still can't reach the server.")
+                self.connect_failed(_("Still can't reach the server."))
+            else:
+                # One that did answer needs something from the user, and
+                # Retry will never give it.
+                row = next((s for s in self._servers_snapshot()
+                            if s.get("problem") in (CONNECT_WRONG_SERVER,
+                                                    CONNECT_SIGNED_OUT)),
+                           None)
+                if row is not None:
+                    self.set_status("")
+                    self._server_problem_dialog(row, row["problem"])
             self.invalidate()
 
         self.run_async(work, done, ep)

@@ -46,6 +46,21 @@ class FakeJellyfin:
         pass
 
 
+#: Which server answers at an address. `server()` fills it in: the app asks
+#: an address who it is before it sends a token there.
+SERVER_AT = {}
+
+
+class FakePublicApi:
+    def get_public_info(self, address, session):
+        return {"Id": SERVER_AT[address]} if address in SERVER_AT else {}
+
+
+class FakeAuth:
+    API = FakePublicApi()
+    session = None
+
+
 class FakeConfig:
     def __init__(self):
         self.data = {}
@@ -62,6 +77,7 @@ class FakeClient:
         FakeClient._counter += 1
         self.id = FakeClient._counter
         self.jellyfin = FakeJellyfin(sessions if sessions is not None else [])
+        self.auth = FakeAuth()
         self.config = FakeConfig()
         self._auth_state = auth_state
         self._on_authenticate = on_authenticate
@@ -98,7 +114,7 @@ def make_manager(factory, *, sessions=None):
     return cm
 
 
-def server(uuid="s1", server_id=None, address="http://x"):
+def server(uuid="s1", server_id=None, address=None):
     """A saved credential.
 
     ``Id`` defaults to ``uuid``, which is what every existing test wants and
@@ -107,6 +123,8 @@ def server(uuid="s1", server_id=None, address="http://x"):
     hostname, or two accounts — sharing an ``Id`` with distinct ``uuid``s.
     A helper that cannot express that cannot fail a per-``Id`` property.
     """
+    address = address or "http://" + (server_id or uuid)
+    SERVER_AT[address] = server_id or uuid
     return {"uuid": uuid, "Id": server_id or uuid, "address": address,
             "username": "u"}
 
@@ -280,6 +298,7 @@ class _DynamicClient:
         self.id = _DynamicClient._counter
         self._up = up
         self.jellyfin = _DynamicJellyfin(sessions_fn)
+        self.auth = FakeAuth()
         self.config = FakeConfig()
         self.started = False
         self.stopped = False

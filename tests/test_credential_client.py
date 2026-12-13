@@ -31,6 +31,10 @@ from tests._fake_jellyfin import FakeJellyfin, client_manager  # noqa: E402
 
 class _Client:
     def __init__(self):
+        # Whoever the test's logins say lives there.
+        self.auth = mock.Mock()
+        self.auth.API.get_public_info = lambda address, session: {
+            "Id": {"http://srv": "SRV", "http://other": "OTHER"}[address]}
         self.auth_args = None
         self.started = []
         self.logged_in = False
@@ -39,6 +43,9 @@ class _Client:
 
     def start(self, websocket=True, keep_alive=True):
         self.started.append(websocket)
+
+    def stop(self):
+        pass
 
 
 PROFILES = [
@@ -110,12 +117,13 @@ class ItSignsInLikeAConnectTest(unittest.TestCase):
         self.remote = self.srv.door("localhost")
         self.token = self.srv.issue("bob", "dev-p1")
 
-    def manager(self, active="p0", **kw):
+    def manager(self, active="p0", p0=(), **kw):
         login = dict({"uuid": "bobs", "Id": "SRV", "UserId": "id-bob",
                       "username": "bob", "Name": "Home",
                       "address": self.remote, "AccessToken": self.token},
                      **kw)
-        profiles = {"p0": [], "p1": [login]}
+        profiles = {"p0": [dict(login, **other) for other in p0],
+                    "p1": [login]}
         if active == "p1":
             profiles = {"p1": [login], "p0": []}
         self.cm, self.um = client_manager(self, profiles)
@@ -163,22 +171,42 @@ class ItSignsInLikeAConnectTest(unittest.TestCase):
                                  (home, "/system/info/public")) - 1,
                          "one probe, and the sign-in's own question")
 
-    def test_one_token_and_one_address_asks_nothing_first(self):
+    def test_one_token_and_one_address_asks_only_who_it_is(self):
         self.manager()
         self.client()
-        self.assertEqual([], self.srv.seen)
+        self.assertEqual([("/system/info/public", None)],
+                         [(path, token) for _d, path, token in self.srv.seen])
+
+    def test_another_server_at_the_address_gets_no_token(self):
+        self.manager()
+        self.srv.id = "REINSTALLED"
+        for _ in range(3):
+            self.assertEqual(("bobs", None),
+                             self.cm.credential_client("SRV", "id-bob"))
+        self.assertEqual({None}, {t for _d, _p, t in self.srv.seen})
 
     def test_a_server_that_is_down_is_not_a_login_that_is_gone(self):
         """None would list the download as waiting for a sign-in."""
         self.manager(address="http://localhost:1", _alt_tokens=["other"])
         for _ in range(3):
-            client = self.client()
-            with self.assertRaises(Exception):
-                client.jellyfin.sessions(timeout=1, retry=1)
+            self.assertEqual(("bobs", None),
+                             self.cm.credential_client("SRV", "id-bob"))
         self.assertEqual(
             (self.token, ["other"]),
             tuple(self.um.credentials_of("p1")[0][k]
                   for k in ("AccessToken", "_alt_tokens")))
+
+    def test_a_refused_token_still_gets_its_client(self):
+        """Its 401 is what lists the download as waiting for a sign-in."""
+        self.manager(AccessToken="dead")
+        for _ in range(3):
+            self.assertIsNotNone(self.client())
+
+    def test_a_second_login_is_tried_when_the_first_cannot_be_now(self):
+        """Two profiles signed in as the same person. (In one profile they
+        would be one login.)"""
+        self.manager(p0=[{"uuid": "gone", "address": "http://localhost:1"}])
+        self.client()
 
 
 if __name__ == "__main__":

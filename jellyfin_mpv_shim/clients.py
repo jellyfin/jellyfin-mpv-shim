@@ -7,6 +7,7 @@ from getpass import getpass
 from .constants import (CAPABILITIES, CLIENT_VERSION, USER_APP_NAME,
                         USER_AGENT, APP_NAME, CONNECT_BUSY,
                         CONNECT_SIGNED_OUT, CONNECT_UNREACHABLE,
+                        CONNECT_WRONG_SERVER,
                         LOCAL_ANSWERED, LOCAL_BUSY, LOCAL_NOT_ANSWERING,
                         LOCAL_WRONG_SERVER, REAUTH_WRONG_SERVER)
 from .sign_in import ADDRESS, Attempt, SignInSlot
@@ -170,32 +171,69 @@ def local_route_allowed(cred):
     return True
 
 
+def needs_consent(cred):
+    """Would ``cred``'s ``local_address`` be usable, if the user allowed an
+    unencrypted one?"""
+    return (not local_route_allowed(cred)
+            and local_route_allowed(dict(cred, allow_insecure_local=True)))
+
+
+def is_login_server(cred, server_id):
+    """Is ``server_id`` the server this login's token may go to?"""
+    return bool(server_id) and server_id == cred.get("Id")
+
+
+#: How long a saved address on this network has to answer before the home
+#: address is tried (owner, 2026-12-13).
+ADDRESS_HEAD_START_SECS = 2
+
+
+def address_is_home(cred, probe, on_lan):
+    """Is the saved address itself on this network, and alive? Asked on a
+    thread, because a name lookup takes no timeout and a name that only half
+    resolves at home is the case this is for."""
+    address = cred.get("address")
+    if not address:
+        return False
+    home = []
+
+    def ask():
+        try:
+            home.append(on_lan(address) is True
+                        and is_login_server(cred, probe(address)))
+        except Exception:
+            log.debug("Could not ask %s", address, exc_info=True)
+
+    asking = threading.Thread(target=ask, name="address-is-home", daemon=True)
+    asking.start()
+    asking.join(ADDRESS_HEAD_START_SECS)
+    return bool(home and home[0])
+
+
 def routes_for(cred, probe, on_lan=None):
     """The addresses to try for one saved login, in order.
 
     Owner's rule (2026-11-22): **if the saved address is itself on this
     network** -- ``on_lan(address)``, the same resolves-to-a-private-address
     question the server icon asks -- it is used and nothing else is tried,
-    http or https; a reverse proxy on the LAN is not routed around. Otherwise
-    the local route goes first when it is allowed and answers as this server,
-    then the saved address. ``probe(url)`` returns the ServerId at ``url`` or
-    None; it is what stops the token going to whatever else sits at a LAN IP
-    on some other network that reuses the range."""
+    http or https; a reverse proxy on the LAN is not routed around. Unless it
+    does not answer (owner, 2026-12-13: split-horizon DNS, a router that does
+    not hairpin). Otherwise the local route goes first when it is allowed and
+    answers as this server, then the saved address. ``probe(url)`` returns
+    the ServerId at ``url`` or None; it is what stops the token going to
+    whatever else sits at a LAN IP on some other network that reuses the
+    range."""
     address = cred.get("address")
     routes = []
     if local_route_allowed(cred):
-        if address and on_lan is not None:
-            try:
-                if on_lan(address) is True:
-                    return [address]
-            except Exception:
-                pass
+        if on_lan is not None and address_is_home(cred, probe, on_lan):
+            return [address]
         local = cred["local_address"].rstrip("/")
         try:
             answered = probe(local)
         except Exception:
             answered = None
-        if answered and answered == cred.get("Id"):
+        if is_login_server(cred, answered):
             routes.append(local)
     if address:
         routes.append(address)
@@ -299,6 +337,10 @@ class ClientManager(object):
     #: nothing is looked up and the address stays unused.
     on_home_address: Optional[Callable[[str, str, str], Any]] = None
 
+    #: --accept-server: `connect_client`'s ``server_id`` for every connect,
+    #: because the command line has nobody to press "Try Anyway".
+    accept_server_id = None
+
     def __init__(self):
         self.callback = lambda client, event_name, data: None
         # Fired when a server's status changes outside a direct user action —
@@ -332,8 +374,9 @@ class ClientManager(object):
         self._removed_uuids = set()
         #: One sign-in or Local Address save at a time (sign_in.py).
         self.sign_ins = SignInSlot()
-        # uuid -> why the last connect attempt failed, one of the
-        # CONNECT_* constants. The registry answers "is this server
+        # uuid -> (why the last connect attempt failed, one of the
+        # CONNECT_* constants; the ServerId that answered instead and may be
+        # tried anyway, or None). The registry answers "is this server
         # connected"; this answers the question the UI has to put to the
         # user, which is what to press. There is no third state: a uuid
         # absent from here has either connected or not been tried, and both
@@ -494,6 +537,7 @@ class ClientManager(object):
         from .args import get_args
         cli_commands = set(get_args().command or [])
 
+        self.accept_server_id = get_args().accept_server
         is_logged_in = self.try_connect()
         add_another = "add" in cli_commands
         clear_accounts = "clear" in cli_commands
@@ -602,14 +646,17 @@ class ClientManager(object):
 
         A login with spare tokens, or more than one address to try, is signed
         in over them like a connect. If none of them takes it, the client for
-        the first is handed back all the same: its requests then fail the way
-        an unreachable server's do, which the caller retries, where None would
-        say that there is no such login.
+        the first is handed back all the same, if its server says who it is:
+        its requests then fail the way the caller handles, a refused token
+        included.
 
-        Returns ``(uuid, client)`` or None when no such credential exists.
-        The caller owns the client and must `stop()` it.
+        Returns ``(uuid, client)``, and the caller owns the client and must
+        `stop()` it. ``(uuid, None)`` is "not now": there is a login, and
+        nothing answers at its address, or another server does. None is
+        "no such login", which the caller lists as waiting for a sign-in.
         """
         from .users import userManager
+        not_now = None
         for user in list(userManager.users):
             for cred in (user.get("credentials") or ()):
                 if (cred.get("Id"), cred.get("UserId")) != (server_id,
@@ -633,12 +680,16 @@ class ClientManager(object):
                         return cred.get("uuid"), client
                     self._abandon(failed)
                 client = self._client_for(user["id"])
+                if not self._may_have_token(cred, address, client):
+                    self._abandon(client)
+                    not_now = not_now or (cred.get("uuid"), None)
+                    continue
                 client.config.auth(address, user_id, token,
                                    not settings.ignore_ssl_cert)
                 client.logged_in = True
                 client.start(websocket=False)
                 return cred.get("uuid"), client
-        return None
+        return not_now
 
     def _connect_all(self):
         is_logged_in = False
@@ -850,8 +901,10 @@ class ClientManager(object):
         a different server entirely. The uuid is what the download catalog's
         ``server_uuid`` column and the auto-download allow-list are written
         in, and what ``UserManager.server_id_for`` resolves to the catalog's
-        content scope, so handing it over attributes every download from the
-        old server to one that never had it.
+        content scope. The rows themselves are scoped by their own content
+        server, so they would not move ("Try Anyway" does change the server
+        behind a uuid, `connect_client`); but a password typed for another
+        server is a new login, not this one signed in again.
 
         One rule, one function, three application points, and the ranking
         between them matters. The call inside ``_finalize_login`` is the
@@ -995,8 +1048,9 @@ class ClientManager(object):
             if given_up:
                 # Given up on, and accepted anyway. Nothing of it is added,
                 # but the server cancelled this account's saved token when it
-                # issued this one. It is the newest: the slot has been held
-                # since before it was asked for.
+                # issued this one, if the two addresses are one live server
+                # (docs/do-not-fix.md F69). It is the newest: the slot has
+                # been held since before it was asked for.
                 saved = self._account_in(logins, server)
                 kept = (saved["uuid"] if saved is not None
                         and self._keep_token(
@@ -1054,7 +1108,16 @@ class ClientManager(object):
         A sign-in replaces the whole dict, and the routes are the user's, not
         the server's. ``prior`` is the login being written over, ``asked_for``
         the one the form was about; they differ when somebody else signed in
-        on that form."""
+        on that form.
+
+        **Signing in over an unencrypted home address is the consent for it**
+        (owner, 2026-12-13), also after an earlier no: the user signed in by
+        that address, and without it the new login had no way to connect.
+        Where the server says it is counts as well, for one that moves the
+        path, but not if what was typed is https."""
+        used = [dialled]
+        if not (dialled or "").lower().startswith("https:"):
+            used.append(server.get("address"))
         home = next((c for c in (prior, asked_for) if c is not None
                      and same_address(dialled, c.get("local_address"))), None)
         if home is not None:
@@ -1074,6 +1137,9 @@ class ClientManager(object):
         if (server.get("local_address") is None and prefill
                 and not same_address(prefill, server.get("address"))):
             server["local_address"] = prefill
+        if needs_consent(server) and any(
+                same_address(a, server["local_address"]) for a in used):
+            server["allow_insecure_local"] = True
 
     def _keep_token(self, profile, uuid, old, token):
         """Save ``token`` as the one that works for a login of ``profile``,
@@ -1491,7 +1557,8 @@ class ClientManager(object):
         self._server_on_lan.pop(uuid, None)
         self._lan_probe.pop(uuid, None)
 
-    def _record_connect_failure(self, uuid, client, server, tried):
+    def _record_connect_failure(self, uuid, client, server, tried,
+                                refused=None):
         """Work out *why* a connect failed, and remember it for the UI.
 
         The apiclient cannot be asked. `connect_to_server` answers
@@ -1507,25 +1574,36 @@ class ClientManager(object):
         Unauthenticated and on the apiclient's own session, so this adds no
         request path of its own and no place for a token to leak into
         (`docs/auth-headers.md`).
+
+        ``refused`` is the other server that has just been tried anyway and
+        turned the login down: it is not offered again. Returns the id of
+        another server that answered, or None.
         """
-        reason = CONNECT_UNREACHABLE
+        reason, changed = CONNECT_UNREACHABLE, None
         for route in tried:
-            try:
-                if client.auth.API.get_public_info(route,
-                                                   client.auth.session):
-                    reason = CONNECT_SIGNED_OUT
-                    break
-            except Exception:
-                # Any failure here means we could not establish that the
-                # server is up, which is exactly what "unreachable" claims.
-                # Wrong in the direction that offers Retry rather than
-                # demanding a password the user may not need to type.
-                log.debug("Could not probe %s for a reachability verdict.",
-                          route, exc_info=True)
+            # No answer means we could not establish that the server is up,
+            # which is exactly what "unreachable" claims. Wrong in the
+            # direction that offers Retry rather than demanding a password
+            # the user may not need to type.
+            found = self._server_at(client, route)
+            if not found:
+                continue
+            if not server.get("Id") or found == server["Id"]:
+                reason, changed = CONNECT_SIGNED_OUT, None
+                break
+            # Also the one that has just ``refused``: signing in there again
+            # is refused too (`_replaces_the_same_server`).
+            reason, changed = CONNECT_WRONG_SERVER, found
         with self._client_lock:
-            self._connect_failures[uuid] = reason
+            self._connect_failures[uuid] = (
+                reason, None if changed == refused else changed)
         log.info("Server %s did not connect (%s).",
                  server.get("Name") or server.get("address"), reason)
+        if changed and changed != refused:
+            log.warning("If you reinstalled the server: in command-line "
+                        "mode, --accept-server %s lets the saved login go "
+                        "to it.", changed)
+        return changed
 
     def connection_problem(self, uuid):
         """Why this server is not connected, or None if nothing is wrong with
@@ -1542,7 +1620,14 @@ class ClientManager(object):
                 return None
             if uuid in self._connecting:
                 return CONNECT_BUSY
-            return self._connect_failures.get(uuid)
+            return self._connect_failures.get(uuid, (None, None))[0]
+
+    def other_server(self, uuid):
+        """The ServerId the user can choose to try this login on, when
+        `connection_problem` is CONNECT_WRONG_SERVER. None once that server
+        has refused the login."""
+        with self._client_lock:
+            return self._connect_failures.get(uuid, (None, None))[1]
 
     def uuid_for_client(self, client):
         """Our uuid for a live `JellyfinClient`, or None.
@@ -1764,14 +1849,19 @@ class ClientManager(object):
         saved = self._credential(uuid)
         return saved is not None and self.connect_client(saved)
 
-    def connect_client(self, server, do_retries=True):
+    def connect_client(self, server, do_retries=True, server_id=None):
         """Connect one of the active profile's logins and register it.
 
         ``server`` names the login; what is connected is the one saved under
         its uuid **now**, and nothing if there is none. Callers come here from
         waits that outlive a profile switch, a removal or a new sign-in (the
         cast verifier, a websocket's redial, a retry), holding the dict from
-        before it."""
+        before it.
+
+        ``server_id`` is the user's "Try Anyway" (owner, 2026-12-13): if that
+        other server is what answers, the login may go to it. Once that has
+        worked the login is that server's, `Id` included, so its downloads
+        stand as after removing the server and adding it again."""
         uuid = server["uuid"]
 
         # The lock only guards registry state; the network work below runs
@@ -1798,20 +1888,38 @@ class ClientManager(object):
             generation = self._user_generation
 
         try:
-            client, failed, repaired, tried = self._authenticate_routes(server)
-            server["connected"] = client is not None
+            login = server
+            client, failed, repaired, tried = self._authenticate_routes(login)
             if client is None:
-                self._record_connect_failure(uuid, failed, server, tried)
+                other = self._record_connect_failure(uuid, failed, server,
+                                                     tried)
                 # The verdict is read off the client first, then the client
                 # goes -- nothing registers it, so nothing else would. CR11.
                 self._abandon(failed)
+                server_id = server_id or self.accept_server_id
+                if other and other == server_id:
+                    # Not before: the right server may be back, and the
+                    # question may have been about a third one.
+                    login = dict(server, Id=server_id)
+                    client, failed, repaired, tried = \
+                        self._authenticate_routes(login)
+                    if client is None:
+                        self._record_connect_failure(
+                            uuid, failed, server, tried, refused=server_id)
+                        self._abandon(failed)
+            server["connected"] = client is not None
+            if client is None:
                 return False
             # `repaired`: a merged login (users.merge_twin_credentials)
             # carried spare tokens and one of them worked.
             renamed = self._take_server_news(server, client)
-            if repaired or renamed:
+            if repaired or renamed or login is not server:
                 with self._switch_lock:
                     if generation == self._user_generation:
+                        if login is not server:
+                            # Before the client is registered: what asks for
+                            # a live client's server reads it from here.
+                            server["Id"] = server_id
                         self.save_credentials()
 
             # Register the client immediately; the cast/remote-control session
@@ -1882,9 +1990,7 @@ class ClientManager(object):
         remembered". `allow_insecure_local` is that answer: True, False, or
         missing while nobody has given one."""
         if cred is None or cred.get("allow_insecure_local") is not None \
-                or local_route_allowed(cred) \
-                or not local_route_allowed(dict(cred,
-                                                allow_insecure_local=True)):
+                or not needs_consent(cred):
             return None
         return cred["local_address"].rstrip("/")
 
@@ -1892,7 +1998,7 @@ class ClientManager(object):
         """Find out, off the connect path, whether that question is worth
         asking: only if the address answers as this server, and never when
         the encrypted one is itself on this network ("don't probe the http
-        one"). The probe carries no token."""
+        one") and answers. The probe carries no token."""
         if self.on_home_address is None or self.is_stopping:
             return
         with self._switch_lock:
@@ -1909,10 +2015,10 @@ class ClientManager(object):
 
         def work():
             try:
-                if resolved_host_is_private(cred.get("address")) is True:
+                if address_is_home(cred, self._probe_server_id,
+                                   resolved_host_is_private):
                     return
-                answered = self._probe_server_id(local)
-                if not answered or answered != cred.get("Id"):
+                if not is_login_server(cred, self._probe_server_id(local)):
                     return
             finally:
                 with self._client_lock:
@@ -1981,7 +2087,7 @@ class ClientManager(object):
                     return False, None
                 if not settings.work_offline:
                     answered = self._probe_server_id(local)
-                    if answered and answered != existing.get("Id"):
+                    if answered and not is_login_server(existing, answered):
                         return False, LOCAL_WRONG_SERVER
                     status = (LOCAL_ANSWERED if answered
                               else LOCAL_NOT_ANSWERING)
@@ -2053,11 +2159,38 @@ class ClientManager(object):
         finally:
             self._abandon(client)
 
+    @staticmethod
+    def _server_at(client, address):
+        """The ServerId ``address`` answers with, or None. No token."""
+        try:
+            return (client.auth.API.get_public_info(
+                address, client.auth.session) or {}).get("Id")
+        except Exception:
+            log.debug("Could not ask %s which server it is", address,
+                      exc_info=True)
+            return None
+
+    def _may_have_token(self, server, address, client):
+        """Is ``address`` answering as the server this login is for? A login
+        saved without an `Id` has nothing to compare, and is let through."""
+        found = self._server_at(client, address)
+        if not found:
+            return False
+        if not server.get("Id") or is_login_server(server, found):
+            return True
+        log.warning("%s answers as another server (%s, not %s). The saved "
+                    "login was not sent to it.", address, found, server["Id"])
+        return False
+
     def _authenticate_routes(self, server, routes=None, profile=None):
         """Sign ``server`` in over its routes (`routes_for`), local first.
         ``routes`` is for a caller that has already worked them out: doing it
         twice probes the home address twice. ``profile`` is whose login it is,
         when that is not the active one.
+
+        **No route gets the token before it has said which server it is**, the
+        saved address included (owner, 2026-12-13). One that does not say gets
+        nothing: the apiclient would ask it the same and give up.
 
         Returns ``(client, None, repaired, tried)`` on success, else
         ``(None, last_failed_client, False, tried)``; the caller reads its
@@ -2087,10 +2220,17 @@ class ClientManager(object):
         tried = []
         for route in routes:
             tried.append(route)
-            for token in tokens:
-                if failed is not None:
+            if failed is not None:
+                self._abandon(failed)
+            failed = self._client_for(profile)
+            # `routes_for` has just asked the home address.
+            if route == server.get("address") \
+                    and not self._may_have_token(server, route, failed):
+                continue
+            for n, token in enumerate(tokens):
+                if n:
                     self._abandon(failed)
-                client = self._client_for(profile)
+                client = self._client_for(profile) if n else failed
                 attempt = dict(server, address=route, AccessToken=token)
                 state = client.authenticate({"Servers": [attempt]},
                                             discover=False)
