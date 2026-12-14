@@ -7,7 +7,7 @@ msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-10-24 02:13-0400\n"
-"PO-Revision-Date: 2026-12-03 15:35+0000\n"
+"PO-Revision-Date: 2026-12-14 23:38+0000\n"
 "Last-Translator: Eki Payday <jellyfin.payday493@passmail.net>\n"
 "Language-Team: Finnish <https://translate.jellyfin.org/projects/jellyfin/"
 "jellyfin-mpv-shim/fi/>\n"
@@ -16,7 +16,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 2026.11.2\n"
+"X-Generator: Weblate 2026.12.2\n"
 "Generated-By: pygettext.py 1.5\n"
 
 #. Stands in for a book's file format when the server did not say what it
@@ -214,10 +214,8 @@ msgstr "Mainos Ohitettiin"
 #. Prompt drawn over the video offering to jump past an advertisement
 #. break, shown when the viewer seeks into it.
 #: jellyfin_mpv_shim/media.py
-#, fuzzy
-#| msgid "Seek to Skip Credits"
 msgid "Seek to Skip Commercial"
-msgstr "Vaihda toistokohtaa lopputekstien ohittamiseksi"
+msgstr "Vaihda toistokohtaa mainosten ohittamiseksi"
 
 #. Button drawn over the video during a preview of a coming episode.
 #. Pressing it jumps past it. An imperative verb phrase.
@@ -425,8 +423,6 @@ msgstr "Vaihda videontoistoprofiili"
 #. settings menu of the playback controls.
 #: jellyfin_mpv_shim/menu.py jellyfin_mpv_shim/mpvtk_browser/hud.py
 #: jellyfin_mpv_shim/osc_bridge.py
-#, fuzzy
-#| msgid "Quit and Mark Unwatched"
 msgid "Quit and Mark Unplayed"
 msgstr "Lopeta ja merkitse katsomattomaksi"
 
@@ -900,21 +896,15 @@ msgstr ""
 
 #. Status message when a retry after a connection failure also failed.
 #: jellyfin_mpv_shim/mpvtk_browser/app.py
-#, fuzzy
-#| msgid ""
-#| "Could not add server.\n"
-#| "Please check your connection information."
 msgid "Still can't reach the server."
-msgstr ""
-"Ei voitu lisätä palvelinta.\n"
-"Tarkista yhteyden tiedot."
+msgstr "Palvelinta ei vieläkään tavoitettu."
 
 #. Title of the dialog that changes to another user of this server. %s is
 #. that user's name.
 #: jellyfin_mpv_shim/mpvtk_browser/auth.py
 #, python-format
 msgid "Switch to %s"
-msgstr ""
+msgstr "Vaihda käyttäjään %s"
 
 #. Placeholder in the empty field where a numeric passcode is typed, on the
 #. switch-user and lock screens. The abbreviation is widely kept as-is; use
@@ -1279,10 +1269,8 @@ msgstr "Poista tallennus"
 #. already is. Must not read the same as "Watch": in one language it did,
 #. and the play button came out saying "Seen".
 #: jellyfin_mpv_shim/mpvtk_browser/components/detail.py
-#, fuzzy
-#| msgid "Quit and Mark Unwatched"
 msgid "Watched"
-msgstr "Merkitse katsotuksi"
+msgstr "Katsottu"
 
 # seeded from jellyfin-web: Favorite
 #. Tooltip of the heart button that marks what is playing or being viewed
@@ -1413,7 +1401,7 @@ msgstr ""
 #. for it. One word; the tile is about 150px wide.
 #: jellyfin_mpv_shim/mpvtk_browser/components/labels.py
 msgid "Unaired"
-msgstr ""
+msgstr "Julkaisematon"
 
 #. A chip drawn on the corner of an episode tile, and on nothing else: this
 #. episode has aired and the library has no file for it -- a gap in the
@@ -1426,7 +1414,6 @@ msgstr "Puuttuva"
 #. Heading over the video stream's rows in the Media Info panel. A stream
 #. kind, alongside Audio, Subtitle, Lyric and Image.
 #: jellyfin_mpv_shim/mpvtk_browser/components/media_info.py
-#, fuzzy
 msgid "Video"
 msgstr "Videot"
 
@@ -1445,10 +1432,8 @@ msgstr "Ääni"
 #. kind, singular.
 #: jellyfin_mpv_shim/mpvtk_browser/components/media_info.py
 #: jellyfin_mpv_shim/mpvtk_browser/pages/detail.py
-#, fuzzy
-#| msgid "Subtitle Size: {0}"
 msgid "Subtitle"
-msgstr "Teksityksen koko: {0}"
+msgstr "Tekstitykset"
 
 # seeded from jellyfin-web: Lyric
 #. Heading over a lyrics stream's rows in the Media Info panel. A stream
@@ -1474,10 +1459,8 @@ msgstr "Säiliö"
 #. Row label in the Media Info panel, listing the formats the file also
 #. identifies as.
 #: jellyfin_mpv_shim/mpvtk_browser/components/media_info.py
-#, fuzzy
-#| msgid "Normal"
 msgid "Format"
-msgstr "Normaali"
+msgstr "Tiedostomuoto"
 
 # seeded from jellyfin-web: LabelPath
 #. Row label in the Media Info panel: where the file sits on the server's
@@ -1503,10 +1486,8 @@ msgstr "Kyllä"
 #. Interlaced.
 #: jellyfin_mpv_shim/mpvtk_browser/components/media_info.py
 #: jellyfin_mpv_shim/mpvtk_browser/hud.py
-#, fuzzy
-#| msgid "None"
 msgid "No"
-msgstr "Ei mitään"
+msgstr "Ei"
 
 #. Two uses. A row in the Media Info panel giving the name a stream
 #. carries, such as "English (SDH)"; and a column heading over item names
@@ -1565,7 +1546,6 @@ msgstr "Resoluutio"
 #. Row label in the Media Info panel: the shape of the picture, such as
 #. 16:9.
 #: jellyfin_mpv_shim/mpvtk_browser/components/media_info.py
-#, fuzzy
 msgid "Aspect ratio"
 msgstr "Kuvasuhde"
 
@@ -1719,10 +1699,8 @@ msgstr "Oletus"
 #. shown even when subtitles are off, such as translations of on-screen
 #. signs.
 #: jellyfin_mpv_shim/mpvtk_browser/components/media_info.py
-#, fuzzy
-#| msgid " Forced"
 msgid "Forced"
-msgstr " Pakotettu"
+msgstr "Pakotettu"
 
 # seeded from jellyfin-web: MediaInfoExternal
 #. Flag row in the Media Info panel, marking a stream that lives in a
@@ -1736,9 +1714,8 @@ msgstr "Ulkoinen"
 #. Row label in the Media Info panel: where in the container the timestamps
 #. are stored.
 #: jellyfin_mpv_shim/mpvtk_browser/components/media_info.py
-#, fuzzy
 msgid "Timestamp"
-msgstr "Aika"
+msgstr "Aikaleima"
 
 #. Row label in the Media Info panel. "DV" is Dolby Vision; the
 #. abbreviation is normally kept.
@@ -1845,10 +1822,8 @@ msgstr "Remuksaus"
 #. re-encoding this video right now.
 #: jellyfin_mpv_shim/mpvtk_browser/components/media_info.py
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
-#, fuzzy
-#| msgid " (Transcode)"
 msgid "Transcoding"
-msgstr " (transkoodaus)"
+msgstr "Transkoodaus"
 
 # seeded from jellyfin-web: ContainerNotSupported
 #. One reason the server gives for having to re-encode, listed on the
@@ -2055,10 +2030,8 @@ msgstr "Kirjastoselain"
 
 #. Heading of a group of settings on the Browse tab of Settings.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
-#, fuzzy
-#| msgid " (Transcode)"
 msgid "Reading"
-msgstr " (transkoodaus)"
+msgstr "Lukeminen"
 
 # seeded from jellyfin-web: DownloadManager
 #. Content fetched to this device for offline use. A group heading under
@@ -2118,7 +2091,7 @@ msgstr "Lisäasetukset"
 #. Playback); stored as "no".
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Off (software decoding)"
-msgstr ""
+msgstr "Pois käytöstä (ohjelmistodekoodaus)"
 
 #. Choice in the "Hardware Decoding" dropdown (Settings > Playback >
 #. Playback); stored as "over-1080p".
@@ -2151,7 +2124,7 @@ msgstr "Poissa päältä"
 #. Video Enhancement); stored as "smooth".
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Smooth Motion"
-msgstr ""
+msgstr "Sulava liike"
 
 # seeded from jellyfin-web: MediaInfoRefFrames
 #. Choice in the "Motion Interpolation" dropdown (Settings > Playback >
@@ -2159,37 +2132,37 @@ msgstr ""
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 #, fuzzy
 msgid "Blend Frames"
-msgstr "Viitekehykset"
+msgstr "Sulauta kuvat toisiinsa"
 
 #. Choice in the "Motion Interpolation" dropdown (Settings > Playback >
 #. Video Enhancement); stored as "hq".
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Smooth (high quality)"
-msgstr ""
+msgstr "Sulava (korkea laatu)"
 
 #. Choice in the "Debanding" dropdown (Settings > Playback > Video
 #. Enhancement); stored as "light".
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Light (live action)"
-msgstr ""
+msgstr "Kevyt (elokuvamainen)"
 
 #. Choice in the "Debanding" dropdown (Settings > Playback > Video
 #. Enhancement); stored as "standard".
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Standard (animation)"
-msgstr ""
+msgstr "Tavallinen (animaatio)"
 
 #. Choice in the "Debanding" dropdown (Settings > Playback > Video
 #. Enhancement); stored as "strong".
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Strong"
-msgstr ""
+msgstr "Voimakas"
 
 #. Choice in the "HDR Tone Mapping" dropdown (Settings > Playback > Video
 #. Enhancement); stored as "auto".
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Automatic (MPV decides)"
-msgstr ""
+msgstr "Automaattinen (MPV valitsee)"
 
 #. Choice in the "HDR Tone Mapping" dropdown (Settings > Playback > Video
 #. Enhancement); stored as "bt.2390".
@@ -2212,7 +2185,6 @@ msgstr ""
 #. Choice in the "HDR Tone Mapping" dropdown (Settings > Playback > Video
 #. Enhancement); stored as "hable".
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
-#, fuzzy
 msgid "Hable"
 msgstr "Hable"
 
@@ -2232,9 +2204,8 @@ msgstr ""
 #. Choice in the "Rendering Quality" dropdown (Settings > Playback > Video
 #. Enhancement); stored as "default".
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
-#, fuzzy
 msgid "MPV default"
-msgstr "Oletus"
+msgstr "MPV:n oletus"
 
 #. Choice in the "Rendering Quality" dropdown (Settings > Playback > Video
 #. Enhancement); stored as "high".
@@ -2522,10 +2493,8 @@ msgstr ""
 #. Choice in the "Cover Size" dropdown (Settings > Browse > Theme); stored
 #. as "1.7".
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
-#, fuzzy
-#| msgid "Large"
 msgid "Extra Large"
-msgstr "Suuri"
+msgstr "Erittäin suuri"
 
 #. Choice in the "Graphics API for Shaders" dropdown (Settings > Playback >
 #. Video Enhancement); stored as "auto".
@@ -2912,9 +2881,8 @@ msgstr ""
 #. Label of the number field for the "reader_font_size" setting (Settings >
 #. Browse > Reading).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
-#, fuzzy
 msgid "Type Size"
-msgstr "Tyyppi"
+msgstr "Kirjasimen koko"
 
 #. Label of the dropdown for the "reader_theme" setting (Settings > Browse
 #. > Reading).
@@ -3038,10 +3006,8 @@ msgstr "Video toistoprofiilit"
 #. Label of the dropdown for the "shader_pack_subtype" setting (Settings >
 #. Playback > Video Enhancement).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
-#, fuzzy
-#| msgid "New Group"
 msgid "Profile Group"
-msgstr "Uusi ryhmä"
+msgstr "Profiiliryhmä"
 
 #. Label of the checkbox for the "shader_pack_remember" setting (Settings >
 #. Playback > Video Enhancement).
@@ -3433,10 +3399,8 @@ msgstr ""
 #. Explanation shown under the "Show What You're Watching in Discord"
 #. setting (Settings > General > This Device).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
-#, fuzzy
-#| msgid "Discord Rich Presence"
 msgid "Discord Rich Presence."
-msgstr "Discord Rich Presence"
+msgstr "Discord Rich Presence."
 
 #. Help note under the "mpris" setting (Settings > General > This Device).
 #. MPRIS is the name of the Linux standard; leave it untranslated.
@@ -3687,10 +3651,8 @@ msgstr "Toistamattomat"
 #. items the viewer has already watched. Must read differently from "Play":
 #. in one language these collapsed and the row read "Not played / Play".
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
-#, fuzzy
-#| msgid "SyncPlay"
 msgid "Played"
-msgstr "SyncPlay"
+msgstr "Katsotut"
 
 #. Three uses, all about items the viewer has marked with the heart. A
 #. checkbox in the library filter panel; a button that filters the Live TV
@@ -3699,10 +3661,8 @@ msgstr "SyncPlay"
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
-#, fuzzy
-#| msgid "Remove Server"
 msgid "Favorites"
-msgstr "Poista palvelin"
+msgstr "Suosikit"
 
 # seeded from jellyfin-web: ButtonResume
 #. Checkbox in the filter panel's Status section. Restricts the library to
@@ -3890,10 +3850,8 @@ msgstr ""
 #. Button in the Add to Playlist modal that switches to the Add to
 #. Collection modal. The ellipsis means it opens another view.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
-#, fuzzy
-#| msgid "Remove Server"
 msgid "Collections…"
-msgstr "Poista palvelin"
+msgstr "Kokoelmat…"
 
 #. Button that dismisses something without acting. Used on modals (Add to
 #. Playlist, Reading Progress, SyncPlay, the recording dialogs) and as the
@@ -3915,18 +3873,14 @@ msgstr "Poista palvelin"
 
 #. Shown in the Add to Collection modal when the server has no collections.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
-#, fuzzy
-#| msgid "Remove Server"
 msgid "No collections yet."
-msgstr "Poista palvelin"
+msgstr "Ei kokoelmia."
 
 #. Placeholder text in the empty text field where a new collection's name
 #. is typed.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
-#, fuzzy
-#| msgid "Username: "
 msgid "New collection name…"
-msgstr "Käyttäjätunnus: "
+msgstr "Uuden kokoelman nimi…"
 
 # seeded from jellyfin-web: ButtonBack
 #. Goes one step back. The navigation bar's back button, the row that
@@ -3975,34 +3929,20 @@ msgstr "Ok"
 #. Error in the Download modal for a special feature (an extra belonging to a
 #. film or show). They can only be played from the server.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
-#, fuzzy
-#| msgid ""
-#| "Could not add server.\n"
-#| "Please check your connection information."
 msgid "Special features cannot be downloaded."
-msgstr ""
-"Ei voitu lisätä palvelinta.\n"
-"Tarkista yhteyden tiedot."
+msgstr "Lisäsisältöä ei voitu ladata."
 
 #. Error shown in the Download modal when the server could not be asked
 #. which episodes are still missing.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
-#, fuzzy
-#| msgid ""
-#| "Could not add server.\n"
-#| "Please check your connection information."
 msgid "Could not check what needs downloading."
-msgstr ""
-"Ei voitu lisätä palvelinta.\n"
-"Tarkista yhteyden tiedot."
+msgstr "Tietoa ladattavasta sisällöstä ei voitu hakea."
 
 #. Placeholder in the Download modal while the app works out how many items
 #. would be downloaded and how much space they need.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
-#, fuzzy
-#| msgid "SVP Settings"
 msgid "Estimating…"
-msgstr "SVP Asetukset"
+msgstr "Arvioidaan…"
 
 #. Summary line in the Download modal. %(count)d is a number of items,
 #. %(size)s an already-formatted size such as "4.2 GB". The middle
@@ -4211,10 +4151,8 @@ msgstr ""
 #. Title of the modal that chooses how one library's tiles are drawn.
 #. Sentence case in English.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
-#, fuzzy
-#| msgid "SVP Settings"
 msgid "View settings"
-msgstr "SVP Asetukset"
+msgstr "Näkymän asetukset"
 
 #. Explanation under the "Make library logos more legible" checkbox in a
 #. library's View settings. "Plate" here is the solid light rectangle drawn
@@ -4335,10 +4273,8 @@ msgstr ""
 #. Validation message in the Reading Progress dialog when what was typed in
 #. the page field is not a number.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
-#, fuzzy
-#| msgid "Change Subtitles"
 msgid "Enter a number."
-msgstr "Vaihda tekstitys"
+msgstr "Syötä numero."
 
 #. Validation message in the Reading Progress dialog. %d is the last page
 #. of the book.
@@ -4367,10 +4303,9 @@ msgstr ""
 #. One row of the SyncPlay group list. %s is a group's name, and the suffix
 #. marks the group this device is currently in.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
-#, fuzzy, python-format
-#| msgid "{0} has joined."
+#, python-format
 msgid "%s (joined)"
-msgstr "{0} liittyi."
+msgstr "%s (liittyi)"
 
 #. Stands in for the name of a SyncPlay group the server did not name. A
 #. set of people watching in sync.
@@ -4383,10 +4318,8 @@ msgstr "Uusi ryhmä"
 #. Shown in the SyncPlay dialog when nobody on this server has a watch-
 #. together group open.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
-#, fuzzy
-#| msgid "New Group"
 msgid "No active groups."
-msgstr "Uusi ryhmä"
+msgstr "Ei aktiivisia ryhmiä."
 
 #. Button that starts a new SyncPlay watch-together group. On the SyncPlay
 #. dialog and on the playback controls.
@@ -4422,47 +4355,23 @@ msgstr "Päivitä"
 
 #. Error shown when joining a watch-together group failed.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
-#, fuzzy
-#| msgid ""
-#| "Could not add server.\n"
-#| "Please check your connection information."
 msgid "Could not join the SyncPlay group."
-msgstr ""
-"Ei voitu lisätä palvelinta.\n"
-"Tarkista yhteyden tiedot."
+msgstr "SyncPlay-ryhmään liittyminen epäonnistui."
 
 #. Error shown when starting a watch-together group failed.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
-#, fuzzy
-#| msgid ""
-#| "Could not add server.\n"
-#| "Please check your connection information."
 msgid "Could not create the SyncPlay group."
-msgstr ""
-"Ei voitu lisätä palvelinta.\n"
-"Tarkista yhteyden tiedot."
+msgstr "SyncPlay-ryhmän luominen epäonnistui."
 
 #. Error shown when leaving a watch-together group failed.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
-#, fuzzy
-#| msgid ""
-#| "Could not add server.\n"
-#| "Please check your connection information."
 msgid "Could not leave the SyncPlay group."
-msgstr ""
-"Ei voitu lisätä palvelinta.\n"
-"Tarkista yhteyden tiedot."
+msgstr "SyncPlay-ryhmästä lähteminen ei onnistunut."
 
 #. Error shown when returning to synchronised playback failed.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
-#, fuzzy
-#| msgid ""
-#| "Could not add server.\n"
-#| "Please check your connection information."
 msgid "Could not resume SyncPlay playback."
-msgstr ""
-"Ei voitu lisätä palvelinta.\n"
-"Tarkista yhteyden tiedot."
+msgstr "SyncPlay-toistoa ei voitu jatkaa."
 
 #. Heading of a downloads group: episodes fetched automatically because
 #. they are next to watch in a series being followed.
@@ -4546,10 +4455,9 @@ msgstr "Poista palvelin"
 #. "Queued": it was queued by another profile whose saved login no longer
 #. works, so it waits for that person to sign in. %s is the profile's name.
 #: jellyfin_mpv_shim/mpvtk_browser/downloads.py
-#, fuzzy, python-format
-#| msgid "Waiting for authorization..."
+#, python-format
 msgid "Waiting for %s to sign in…"
-msgstr "Odotetaan valtuutusta..."
+msgstr "Odotetaan, että %s kirjautuu…"
 
 #. Same status as "Waiting for %s to sign in…", when no profile on this
 #. computer holds the login that queued the download any more.
@@ -4919,10 +4827,8 @@ msgstr "Edellinen"
 #. previous chapter.
 #: jellyfin_mpv_shim/mpvtk_browser/hud.py
 #: jellyfin_mpv_shim/mpvtk_browser/music.py
-#, fuzzy
-#| msgid "Successfully added server."
 msgid "Previous chapter"
-msgstr "Palvelin lisättiin onnistuneesti."
+msgstr "Edellinen luku"
 
 #. Tooltip of the rewind button on the playback controls.
 #: jellyfin_mpv_shim/mpvtk_browser/hud.py
@@ -4974,10 +4880,8 @@ msgstr "Vaimenna"
 #: jellyfin_mpv_shim/mpvtk_browser/hud.py
 #: jellyfin_mpv_shim/mpvtk_browser/settings/__init__.py
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
-#, fuzzy
-#| msgid "SVP Settings"
 msgid "Settings"
-msgstr "SVP Asetukset"
+msgstr "Asetukset"
 
 #. Tooltip of the button on the playback controls that fills the screen
 #. with the video.
@@ -5020,9 +4924,8 @@ msgstr ""
 #. Question in the dialog confirming a scheduled recording is to be called
 #. off.
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
-#, fuzzy
 msgid "Cancel recording?"
-msgstr "Peruuta tallennus"
+msgstr "Peruutetaanko tallennus?"
 
 # seeded from jellyfin-web: RecordingCancelled
 #. Status message confirming a scheduled recording was called off.
@@ -5088,14 +4991,9 @@ msgstr ""
 #. A one-line status message: the server refused the refresh request. %s is
 #. the name of the film, show or album.
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
-#, fuzzy, python-format
-#| msgid ""
-#| "Could not add server.\n"
-#| "Please check your connection information."
+#, python-format
 msgid "%s could not be refreshed."
-msgstr ""
-"Ei voitu lisätä palvelinta.\n"
-"Tarkista yhteyden tiedot."
+msgstr "%s :n päivitys epäonnistui."
 
 # seeded from jellyfin-web: ConfirmDeleteItem
 #. Warning in the dialog that deletes media from the server. This removes
@@ -5126,10 +5024,9 @@ msgstr ""
 #. item stays on the server. %s is its name.
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
 #: jellyfin_mpv_shim/mpvtk_browser/settings/downloads.py
-#, fuzzy, python-format
-#| msgid "Remove Server"
+#, python-format
 msgid "Delete the downloaded copy of %s?"
-msgstr "Poista palvelin"
+msgstr "Poistetaanko %s :n tallennettu kopio?"
 
 #. Title of the dialog that removes a downloaded copy from this device.
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
@@ -5194,22 +5091,16 @@ msgstr ""
 #. Status message when fetching an item to this device failed. %s is its
 #. name.
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
-#, fuzzy, python-format
-#| msgid ""
-#| "Could not add server.\n"
-#| "Please check your connection information."
+#, python-format
 msgid "%s could not be downloaded."
-msgstr ""
-"Ei voitu lisätä palvelinta.\n"
-"Tarkista yhteyden tiedot."
+msgstr "Kohdetta %s ei voitu ladata."
 
 #. Status message while an item is being fetched to this device. %s is its
 #. name.
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
-#, fuzzy, python-format
-#| msgid "Remove Server"
+#, python-format
 msgid "Downloading %s…"
-msgstr "Poista palvelin"
+msgstr "Ladataan kohdetta %s…"
 
 #. Error in the recording options dialog when the server would not return
 #. the recording rule.
@@ -5228,10 +5119,8 @@ msgstr "Sarjan asetukset"
 #. Title of the dialog holding one programme's recording settings. A noun
 #. naming the thing being set up.
 #: jellyfin_mpv_shim/mpvtk_browser/livetv_dialogs.py
-#, fuzzy
-#| msgid " (Transcode)"
 msgid "Recording"
-msgstr " (transkoodaus)"
+msgstr "Tallennus"
 
 # seeded from jellyfin-web: LabelRecord
 #. Label of the dropdown in the series recording dialog choosing which
@@ -5420,10 +5309,8 @@ msgstr "Kategoriat"
 #. holding how channels are sorted and which badges are shown.
 #: jellyfin_mpv_shim/mpvtk_browser/livetv_dialogs.py
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
-#, fuzzy
-#| msgid "SVP Settings"
 msgid "Guide Settings"
-msgstr "SVP Asetukset"
+msgstr "Ohjelmaoppaan asetukset"
 
 #. Error shown when Guide Settings could not be written to the server.
 #: jellyfin_mpv_shim/mpvtk_browser/livetv_dialogs.py
@@ -5536,14 +5423,8 @@ msgstr ""
 
 #. Error shown when an item would not start playing.
 #: jellyfin_mpv_shim/mpvtk_browser/load_feedback.py
-#, fuzzy
-#| msgid ""
-#| "Could not add server.\n"
-#| "Please check your connection information."
 msgid "Could not play this item"
-msgstr ""
-"Ei voitu lisätä palvelinta.\n"
-"Tarkista yhteyden tiedot."
+msgstr "Toistoa ei voitu aloittaa"
 
 #. Button on the playback error screen that tries again while asking the
 #. server to re-encode the video. An imperative verb phrase.
@@ -5656,14 +5537,8 @@ msgstr ""
 #. Status message when a web address could not be handed to the system's
 #. browser.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/base.py
-#, fuzzy
-#| msgid ""
-#| "Could not add server.\n"
-#| "Please check your connection information."
 msgid "Could not open that link."
-msgstr ""
-"Ei voitu lisätä palvelinta.\n"
-"Tarkista yhteyden tiedot."
+msgstr "Linkin avaaminen ei onnistunut."
 
 #. Caption under an audiobook's title, counting its chapters.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/books.py
@@ -5751,26 +5626,21 @@ msgstr "Ulkoinen"
 
 #. Shown on a book's page while the file is being fetched to this device.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/books.py
-#, fuzzy
-#| msgid "Remove Server"
 msgid "Downloading…"
-msgstr "Poista palvelin"
+msgstr "Ladataan…"
 
 # seeded from jellyfin-web: Programs
 #. Shown on a book's page while the stored reading position is being
 #. fetched from the server.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/books.py
-#, fuzzy
 msgid "Progress…"
-msgstr "Sarjat"
+msgstr "Edistyminen…"
 
 #. Shown in place of a grid or list that has no items in it.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/byname.py
 #: jellyfin_mpv_shim/mpvtk_browser/tile_renderer.py
-#, fuzzy
-#| msgid "Server Configuration"
 msgid "Nothing here."
-msgstr "Palvelimen asetukset"
+msgstr "Täällä on tyhjää."
 
 #. Error shown when a comic file would not open.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/comic.py
@@ -6113,10 +5983,8 @@ msgstr ""
 
 #. Tooltip of the button that moves the Live TV guide back one day.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
-#, fuzzy
-#| msgid "Successfully added server."
 msgid "Previous Day"
-msgstr "Palvelin lisättiin onnistuneesti."
+msgstr "Edellinen päivä"
 
 #. Tooltip of the button that scrolls the Live TV guide back a few hours.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
@@ -6152,10 +6020,8 @@ msgstr ""
 #. Tooltip of the button that shows the previous group of channels in the
 #. Live TV guide.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
-#, fuzzy
-#| msgid "Successfully added server."
 msgid "Previous Channels"
-msgstr "Palvelin lisättiin onnistuneesti."
+msgstr "Edelliset kanavat"
 
 #. Tooltip of the button that shows the next group of channels in the Live
 #. TV guide.
@@ -6191,10 +6057,8 @@ msgstr "Avaa config kansio"
 
 #. Shown on the Live TV Recordings tab when there are no recordings.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
-#, fuzzy
-#| msgid "Server Configuration"
 msgid "Nothing has been recorded yet."
-msgstr "Palvelimen asetukset"
+msgstr "Mitään ei ole vielä tallennettu."
 
 #. Shown on the Live TV Schedule tab when nothing is set to record.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
@@ -6326,10 +6190,9 @@ msgstr "Pikasekoitus"
 
 #. Caption under an album or playlist, counting its songs.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/music.py
-#, fuzzy, python-format
-#| msgid "Select Audio Track"
+#, python-format
 msgid "%d tracks"
-msgstr "Valitse ääniraita"
+msgstr "%d kappaletta"
 
 # seeded from jellyfin-web: Albums
 #. Name of a tab on the music page, listing the artists credited on whole
@@ -6358,14 +6221,8 @@ msgstr "Kappaleet"
 
 #. Status message when music would not start playing.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/music.py
-#, fuzzy
-#| msgid ""
-#| "Could not add server.\n"
-#| "Please check your connection information."
 msgid "Could not start playback."
-msgstr ""
-"Ei voitu lisätä palvelinta.\n"
-"Tarkista yhteyden tiedot."
+msgstr "Toiston aloitus epäonnistui."
 
 # seeded from jellyfin-web: Edit
 #. Appended to a playlist's name in the page title, marking that the
@@ -6484,10 +6341,8 @@ msgstr ""
 #. on its edit page. An imperative verb.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/queue_edit.py
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
-#, fuzzy
-#| msgid "Username:"
 msgid "Rename"
-msgstr "Käyttäjätunnus:"
+msgstr "Nimeä uudelleen"
 
 #. Checkbox on the playlist editor. When on, other users of the server can
 #. see this playlist.
@@ -6506,10 +6361,9 @@ msgstr "Poista palvelin"
 #. Question in the dialog that removes a playlist from the server. %s is
 #. the playlist's name.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/queue_edit.py
-#, fuzzy, python-format
-#| msgid "Remove Server"
+#, python-format
 msgid "Delete the playlist %s?"
-msgstr "Poista palvelin"
+msgstr "Poistetaanko soittolista %s ?"
 
 # seeded from jellyfin-web: LabelType
 #. Column heading on the queue and playlist editors: what kind of item the
@@ -6586,14 +6440,8 @@ msgstr ""
 #. Status message when text could not be put on the clipboard.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/reader.py
 #: jellyfin_mpv_shim/mpvtk_browser/settings/logs.py
-#, fuzzy
-#| msgid ""
-#| "Could not add server.\n"
-#| "Please check your connection information."
 msgid "Could not copy"
-msgstr ""
-"Ei voitu lisätä palvelinta.\n"
-"Tarkista yhteyden tiedot."
+msgstr "Kopiointi epäonnistui"
 
 #. Status message when the clipboard could not be reached, so the text was
 #. written to a file instead. %s is that file's path.
@@ -6611,14 +6459,8 @@ msgstr ""
 
 #. Shown while a book file is being fetched to this device.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/reader.py
-#, fuzzy
-#| msgid ""
-#| "Could not add server.\n"
-#| "Please check your connection information."
 msgid "Getting the book…"
-msgstr ""
-"Ei voitu lisätä palvelinta.\n"
-"Tarkista yhteyden tiedot."
+msgstr "Kirjaa noudetaan…"
 
 #. Error shown when a book was fetched but its pages could not be laid out.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/reader.py
@@ -6651,10 +6493,9 @@ msgstr ""
 
 #. Heading of the search page. %s is what was typed.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/search.py
-#, fuzzy, python-format
-#| msgid "Server:"
+#, python-format
 msgid "Results for \"%s\""
-msgstr "Palvelin:"
+msgstr "Tulos haulle \"%s\""
 
 # seeded from jellyfin-web: Shows
 #. Name of a search-results and library group holding television series.
@@ -6712,25 +6553,13 @@ msgstr "Kaudet"
 
 #. Status message when fetching the next batch of a long list failed.
 #: jellyfin_mpv_shim/mpvtk_browser/pagination.py
-#, fuzzy
-#| msgid ""
-#| "Could not add server.\n"
-#| "Please check your connection information."
 msgid "Could not load more items."
-msgstr ""
-"Ei voitu lisätä palvelinta.\n"
-"Tarkista yhteyden tiedot."
+msgstr "Ei voitu ladata enempää."
 
 #. Status message when fetching one page of a paged grid failed.
 #: jellyfin_mpv_shim/mpvtk_browser/pagination.py
-#, fuzzy
-#| msgid ""
-#| "Could not add server.\n"
-#| "Please check your connection information."
 msgid "Could not load this page."
-msgstr ""
-"Ei voitu lisätä palvelinta.\n"
-"Tarkista yhteyden tiedot."
+msgstr "Sivun lataus epäonnistui."
 
 # seeded from jellyfin-web: HeaderOnNow
 #. Heading of the home-screen row holding Live TV programmes airing at this
@@ -6743,9 +6572,9 @@ msgstr "Nyt lähetyksessä"
 #. Heading of a home-screen row of newly added items. {0} is a library's
 #. name, such as "Movies" or "Anime".
 #: jellyfin_mpv_shim/mpvtk_browser/repository.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "Recently Added in {0}"
-msgstr "Viimeksi lisätyt"
+msgstr "Viimeksi lisätty kirjastoon {0}"
 
 #. Heading of a Live TV row listing episodes airing soon.
 #: jellyfin_mpv_shim/mpvtk_browser/repository.py
@@ -6896,10 +6725,9 @@ msgstr "Lopeta ja merkitse katsomattomaksi"
 #. Question in the dialog that removes watched downloads. %s is the group
 #. they are in, such as a series name.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/downloads.py
-#, fuzzy, python-format
-#| msgid "Remove Server"
+#, python-format
 msgid "Delete the watched downloads in %s?"
-msgstr "Poista palvelin"
+msgstr "Poistetaanko katsotut tallennukset ryhmässä %s?"
 
 #. First entry of the interface language dropdown: follow whatever language
 #. the desktop is set to. Every other entry is a language's own name in
@@ -7054,14 +6882,8 @@ msgstr ""
 
 #. Status message when no Jellyfin server answered.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/general.py
-#, fuzzy
-#| msgid ""
-#| "Could not add server.\n"
-#| "Please check your connection information."
 msgid "Could not reach a server."
-msgstr ""
-"Ei voitu lisätä palvelinta.\n"
-"Tarkista yhteyden tiedot."
+msgstr "Palvelimiin ei saatu yhteyttä."
 
 #. Name of the Settings section that chooses which rows the home screen
 #. shows.
@@ -7140,14 +6962,8 @@ msgstr ""
 #. Status message when the home screen settings would not come back from
 #. the server.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/home.py
-#, fuzzy
-#| msgid ""
-#| "Could not add server.\n"
-#| "Please check your connection information."
 msgid "Could not load the home screen settings."
-msgstr ""
-"Ei voitu lisätä palvelinta.\n"
-"Tarkista yhteyden tiedot."
+msgstr "Kotisivun asetuksia ei voitu ladata."
 
 #. Status message confirming the home screen settings reached the server.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/home.py
@@ -7157,14 +6973,8 @@ msgstr ""
 #. Status message when the home screen settings could not be written to the
 #. server.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/home.py
-#, fuzzy
-#| msgid ""
-#| "Could not add server.\n"
-#| "Please check your connection information."
 msgid "Could not save the home screen settings."
-msgstr ""
-"Ei voitu lisätä palvelinta.\n"
-"Tarkista yhteyden tiedot."
+msgstr "Kotisivun asetuksia ei voitu tallentaa."
 
 #. Status message confirming the order of the home screen rows reached the
 #. server.
@@ -7175,14 +6985,8 @@ msgstr ""
 #. Status message when the order of the home screen rows could not be
 #. written to the server.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/home.py
-#, fuzzy
-#| msgid ""
-#| "Could not add server.\n"
-#| "Please check your connection information."
 msgid "Could not save the home screen layout."
-msgstr ""
-"Ei voitu lisätä palvelinta.\n"
-"Tarkista yhteyden tiedot."
+msgstr "Kotisivun asettelua ei voitu tallentaa."
 
 # seeded from jellyfin-web: General
 #. Name of the first tab of Settings, holding what belongs to this
@@ -7201,10 +7005,8 @@ msgstr "Selaa"
 #. Name of a Settings tab, holding the Jellyfin servers and this
 #. application's local profiles.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/__init__.py
-#, fuzzy
-#| msgid "Server URL: "
 msgid "Servers & Users"
-msgstr "Palvelimen URL: "
+msgstr "Palvelimet ja Käyttäjät"
 
 # seeded from jellyfin-web: LabelLogs
 #. Name of a Settings tab showing this application's diagnostic output.
@@ -7215,10 +7017,8 @@ msgstr "Lokit"
 
 #. Placeholder in the empty field that searches the settings.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/__init__.py
-#, fuzzy
-#| msgid "SVP Settings"
 msgid "Search settings…"
-msgstr "SVP Asetukset"
+msgstr "Etsi asetuksista…"
 
 # seeded from jellyfin-web: Copy
 #. Button on the Logs tab that puts the log on the clipboard. An imperative
@@ -7265,10 +7065,8 @@ msgstr ""
 #. typed, in the Users settings. These are this application's own profiles,
 #. each with its own servers, not Jellyfin accounts.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
-#, fuzzy
-#| msgid "Username: "
 msgid "New user name…"
-msgstr "Käyttäjätunnus: "
+msgstr "Uusi käyttäjätunnus…"
 
 #. Button in the Users settings that creates a new local profile. An
 #. imperative verb phrase.
@@ -7281,18 +7079,14 @@ msgstr "Lisää palvelin"
 #. Shown in the Servers settings when this profile has signed in to
 #. nothing.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
-#, fuzzy
-#| msgid "Server Configuration"
 msgid "No servers configured yet."
-msgstr "Palvelimen asetukset"
+msgstr "Palvelimia ei ole vielä lisätty."
 
 #. Heading of the Users section of Settings, listing this application's
 #. local profiles.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
-#, fuzzy
-#| msgid "Username:"
 msgid "Users"
-msgstr "Käyttäjätunnus:"
+msgstr "Käyttäjät"
 
 #. Subtitle under the Users heading in Settings. These are this
 #. application's own local profiles, not Jellyfin accounts, and a locked
@@ -7306,18 +7100,15 @@ msgstr ""
 #. Heading of the Servers section of Settings. %s is the name of the local
 #. profile whose servers are listed.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
-#, fuzzy, python-format
-#| msgid "Server:"
+#, python-format
 msgid "Servers for %s"
-msgstr "Palvelin:"
+msgstr "Palvelimet käyttäjälle %s"
 
 #. Heading of the Servers section of Settings, used when no profile is
 #. named.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
-#, fuzzy
-#| msgid "Server:"
 msgid "Servers"
-msgstr "Palvelin:"
+msgstr "Palvelimet"
 
 #. Button beside a local profile in Settings that alters its numeric
 #. passcode. An imperative verb phrase.
@@ -7330,10 +7121,8 @@ msgstr "Vaihda ääni"
 #. Button beside a local profile in Settings that gives it a numeric
 #. passcode. An imperative verb phrase.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
-#, fuzzy
-#| msgid "Server:"
 msgid "Set PIN"
-msgstr "Palvelin:"
+msgstr "Aseta PIN"
 
 #. Question in the dialog that removes a local profile. %s is the profile's
 #. name; "saved logins" are the servers it is signed in to.
@@ -7356,10 +7145,9 @@ msgstr ""
 
 #. Question in the dialog that forgets a server. %s is the server's name.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
-#, fuzzy, python-format
-#| msgid "Remove Server"
+#, python-format
 msgid "Remove %s and its saved login?"
-msgstr "Poista palvelin"
+msgstr "Poistetaanko palvelin %s?"
 
 #. Title of the dialog that forgets a server.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
@@ -7382,21 +7170,15 @@ msgstr ""
 # seeded from jellyfin-web: Connect
 #. Status message after a manual retry succeeded. %s is the server's name.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
-#, fuzzy, python-format
-#| msgid "Connect"
+#, python-format
 msgid "Connected to %s."
-msgstr "Yhdistä"
+msgstr "Yhdistetty palvelimeen %s."
 
 #. Status message while a manual retry is running. %s is the server's name.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
-#, fuzzy, python-format
-#| msgid ""
-#| "Could not add server.\n"
-#| "Please check your connection information."
+#, python-format
 msgid "Connecting to %s…"
-msgstr ""
-"Ei voitu lisätä palvelinta.\n"
-"Tarkista yhteyden tiedot."
+msgstr "Yhdistetään palvelimeen %s…"
 
 #. Body of the dialog shown when a server could not be reached. %s is the
 #. server's name. This is the version for a server that IS reachable and
@@ -7419,10 +7201,9 @@ msgstr ""
 
 #. Title of that dialog. %s is the server's name.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
-#, fuzzy, python-format
-#| msgid "Could not connect to the server."
+#, python-format
 msgid "Couldn't connect to %s"
-msgstr "Palvelimeen ei voitu yhdistää."
+msgstr "Palvelimeen %s ei voitu yhdistää"
 
 #. Status message when forgetting a server failed.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
@@ -7524,17 +7305,15 @@ msgstr "Poista palvelin"
 
 #. Question in the confirmation dialog. %s is the item's name.
 #: jellyfin_mpv_shim/mpvtk_browser/tiles.py
-#, fuzzy, python-format
-#| msgid "Remove Server"
+#, python-format
 msgid "Remove %s from this playlist?"
-msgstr "Poista palvelin"
+msgstr "Poistetaanko %s tältä soittolistalta?"
 
 #. Question in the confirmation dialog. %s is the item's name.
 #: jellyfin_mpv_shim/mpvtk_browser/tiles.py
-#, fuzzy, python-format
-#| msgid "Remove Server"
+#, python-format
 msgid "Remove %s from this collection?"
-msgstr "Poista palvelin"
+msgstr "Poistetaanko %s tästä kokoelmasta?"
 
 #. Status message when Add to play queue was chosen on something the app
 #. found no playable item inside.
@@ -7623,18 +7402,14 @@ msgstr ""
 #. Tooltip of the navigation bar's dropdown that switches between Jellyfin
 #. servers.
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
-#, fuzzy
-#| msgid "Server:"
 msgid "Server"
-msgstr "Palvelin:"
+msgstr "Palvelin"
 
 #. Tooltip of the navigation bar's dropdown that switches between accounts
 #. on this server.
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
-#, fuzzy
-#| msgid "Username:"
 msgid "User"
-msgstr "Käyttäjätunnus:"
+msgstr "Käyttäjätunnus"
 
 #. Placeholder in the empty search field on the navigation bar.
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
@@ -7766,10 +7541,8 @@ msgstr ""
 #. Marker beside a quality option on the playback controls, meaning the
 #. server would re-encode the video to reach it. A noun here.
 #: jellyfin_mpv_shim/osc_bridge.py
-#, fuzzy
-#| msgid " (Transcode)"
 msgid "Transcode"
-msgstr " (transkoodaus)"
+msgstr "Transkoodaus"
 
 #. First entry of a video profile list for a narrower scope, meaning "stop
 #. overriding and follow the wider setting".
@@ -7780,10 +7553,8 @@ msgstr ""
 #. Value shown beside the SyncPlay row on the playback controls when this
 #. device is watching in sync with a group.
 #: jellyfin_mpv_shim/osc_bridge.py
-#, fuzzy
-#| msgid "SyncPlay enabled."
 msgid "SyncPlay enabled"
-msgstr "SyncPlay on käytössä."
+msgstr "SyncPlay on käytössä"
 
 #. Shown over the video while the next item is being opened.
 #: jellyfin_mpv_shim/player.py
@@ -8026,10 +7797,9 @@ msgstr "{0} poistui."
 #. Shown over the video while somebody in the watch-together group is still
 #. loading, so everyone waits. {0} is their name.
 #: jellyfin_mpv_shim/syncplay.py
-#, fuzzy, python-brace-format
-#| msgid "{0} is buffering."
+#, python-brace-format
 msgid "{0} is buffering…"
-msgstr "{0} puskuroi."
+msgstr "{0} puskuroi…"
 
 #. Warning shown when no tray icon could be created on GNOME. The quoted
 #. extension name is how it appears in the GNOME extensions site; leave it
