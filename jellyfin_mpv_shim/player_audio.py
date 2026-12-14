@@ -50,6 +50,62 @@ AUDIO_MODE_CHANNELS = {
 # once switched on the filter stayed for the rest of the session.
 AF_NIGHT_MODE = "jfnight"
 AF_AC3_ENCODE = "jfac3"
+AF_DOWNMIX = "jfdownmix"
+
+#: The Jellyfin server's own stereo downmixes (#865), so a client-side mix
+#: can match what an admin picked server-side. Copied verbatim from
+#: jellyfin MediaBrowser.Controller/MediaEncoding/DownMixAlgorithmsHelper.cs
+#: at 12.2 (ca0f16eb7c); keys are (setting value, ffmpeg channel layout).
+#: A layout with no position-identical entry gets mpv's own downmix.
+DOWNMIX_FILTERS = {
+    ('dave750', '5.1'):
+        'pan=stereo|c0=0.5*c2+0.707*c0+0.707*c4+0.5*c3|c1=0.5*c2+0.707*c1+0.707*c5+0.5*c3',
+    ('dave750', '7.1'):
+        'pan=5.1(side)|c0=c0|c1=c1|c2=c2|c3=c3|c4=0.707*c4+0.707*c6|c5=0.707*c5+0.707*c7,pan=stereo|c0=0.5*c2+0.707*c0+0.707*c4+0.5*c3|c1=0.5*c2+0.707*c1+0.707*c5+0.5*c3',
+    ('nightmode_dialogue', '5.1'):
+        'pan=stereo|c0=c2+0.30*c0+0.30*c4|c1=c2+0.30*c1+0.30*c5',
+    ('nightmode_dialogue', '7.1'):
+        'pan=5.1(side)|c0=c0|c1=c1|c2=c2|c3=c3|c4=0.707*c4+0.707*c6|c5=0.707*c5+0.707*c7,pan=stereo|c0=c2+0.30*c0+0.30*c4|c1=c2+0.30*c1+0.30*c5',
+    ('rfc7845', '3.0'):
+        'pan=stereo|c0=0.414214*c2+0.585786*c0|c1=0.414214*c2+0.585786*c1',
+    ('rfc7845', 'quad'):
+        'pan=stereo|c0=0.422650*c0+0.366025*c2+0.211325*c3|c1=0.422650*c1+0.366025*c3+0.211325*c2',
+    ('rfc7845', '5.0'):
+        'pan=stereo|c0=0.460186*c2+0.650802*c0+0.563611*c3+0.325401*c4|c1=0.460186*c2+0.650802*c1+0.563611*c4+0.325401*c3',
+    ('rfc7845', '5.1'):
+        'pan=stereo|c0=0.374107*c2+0.529067*c0+0.458186*c4+0.264534*c5+0.374107*c3|c1=0.374107*c2+0.529067*c1+0.458186*c5+0.264534*c4+0.374107*c3',
+    ('rfc7845', '6.1'):
+        'pan=stereo|c0=0.321953*c2+0.455310*c0+0.394310*c5+0.227655*c6+0.278819*c4+0.321953*c3|c1=0.321953*c2+0.455310*c1+0.394310*c6+0.227655*c5+0.278819*c4+0.321953*c3',
+    ('rfc7845', '7.1'):
+        'pan=stereo|c0=0.274804*c2+0.388631*c0+0.336565*c6+0.194316*c7+0.336565*c4+0.194316*c5+0.274804*c3|c1=0.274804*c2+0.388631*c1+0.336565*c7+0.194316*c6+0.336565*c5+0.194316*c4+0.274804*c3',
+    ('ac4', '3.0'):
+        'pan=stereo|c0=c0+0.707*c2|c1=c1+0.707*c2',
+    ('ac4', '5.0'):
+        'pan=stereo|c0=c0+0.707*c2+0.707*c3|c1=c1+0.707*c2+0.707*c4',
+    ('ac4', '5.1'):
+        'pan=stereo|c0=c0+0.707*c2+0.707*c4|c1=c1+0.707*c2+0.707*c5',
+    ('ac4', '7.0'):
+        'pan=5.0(side)|c0=c0|c1=c1|c2=c2|c3=0.707*c3+0.707*c5|c4=0.707*c4+0.707*c6,pan=stereo|c0=c0+0.707*c2+0.707*c3|c1=c1+0.707*c2+0.707*c4',
+    ('ac4', '7.1'):
+        'pan=5.1(side)|c0=c0|c1=c1|c2=c2|c3=c3|c4=0.707*c4+0.707*c6|c5=0.707*c5+0.707*c7,pan=stereo|c0=c0+0.707*c2+0.707*c4|c1=c1+0.707*c2+0.707*c5',
+}
+
+#: Side variants of mpv's bare layouts, whose surround pair sits at the back
+#: pair's indices (``mpv --audio-channels=help``). Not 6.1(back), 3.0(back)
+#: or 7.1(wide): a pan for the bare layout would mix the wrong channels.
+SAME_POSITIONS = {"5.1(side)": "5.1", "5.0(side)": "5.0", "quad(side)": "quad"}
+
+
+def downmix_filter(algorithm, layout):
+    """The ``af`` value for ``algorithm`` on a track laid out as ``layout``
+    (mpv's ``demux-channels``), or None for mpv's own downmix. The pan
+    indexes channels by position, so a layout takes a table entry only where
+    its channels sit at the same indices (``SAME_POSITIONS``)."""
+    if not layout:
+        return None
+    graph = DOWNMIX_FILTERS.get(
+        (algorithm, SAME_POSITIONS.get(layout, layout)))
+    return "lavfi=[%s]" % graph if graph else None
 
 # Night mode. dynaudnorm rather than loudnorm or acompressor: it is the one
 # designed for real-time use (loudnorm's single-pass mode buffers and drifts),
@@ -337,8 +393,7 @@ class AudioMixin:
                 # reload.
                 if mode != "optical":
                     self._set_af(AF_AC3_ENCODE, None)
-                else:
-                    self._apply_audio_filters_locked()
+                self._apply_audio_filters_locked()
                 log.info(
                     "Audio config - mode: %s, channels: %s, passthrough: %s, "
                     "night mode: %s",
@@ -398,6 +453,7 @@ class AudioMixin:
         waiting: every file load and every audio-track change re-decides.
         """
         mode = settings.audio_mode or "auto"
+        self._apply_downmix_locked(mode)
         if mode != "optical":
             return
         if not self._mpv_property("current-tracks/audio"):
@@ -410,6 +466,25 @@ class AudioMixin:
             bool(settings.audio_optical_encode_ac3),
             bool(settings.audio_passthrough_ac3))
         self._set_af(AF_AC3_ENCODE, AC3_ENCODE_FILTER if want else None)
+
+    def _apply_downmix_locked(self, mode):
+        """The server-matching downmix (#865), Stereo mode only, decided for
+        the track playing now -- a 5.1 pan left on a 7.1 or stereo track is
+        wrong, and an af outlives the item it was added for. Nothing is
+        touched while it was never asked for, so mpv's own downmix and a
+        user's own af are left alone."""
+        want = None
+        if mode == "stereo" and self._mpv_property("current-tracks/audio"):
+            want = downmix_filter(
+                settings.audio_downmix or "mpv",
+                self._mpv_property("current-tracks/audio/demux-channels"))
+        # Only when wanted or KNOWN attached: this runs on every decision,
+        # idle and shutdown included, and an unreadable chain (a dead handle)
+        # must not become an unconditional `af remove` -- on libmpv a command
+        # after terminate is a SIGSEGV (it killed the app before a restart).
+        attached = self._attached_af_labels() or ()
+        if want or AF_DOWNMIX in attached:
+            self._set_af(AF_DOWNMIX, want)
 
     def set_night_mode(self, enabled: bool):
         """Toggle night mode and apply it live (no reload needed)."""

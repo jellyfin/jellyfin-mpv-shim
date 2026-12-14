@@ -242,6 +242,7 @@ class FinishedCallbackTest(unittest.TestCase):
         with mock.patch.object(player_module.settings, "force_set_played", True), \
                 mock.patch.object(player_module.settings, "auto_play", True):
             pm.finished_callback(True, pm._play_epoch)
+        pm._reporter.drain(5.0)   # the mark is queued (queue_played_mark)
         self.assertEqual(video.played, [True], "a genuine end read as a failure")
         self.assertEqual(calls["play"], [nxt], "the queue did not advance")
 
@@ -261,6 +262,7 @@ class FinishedCallbackTest(unittest.TestCase):
         video = pm._video
         with mock.patch.object(player_module.settings, "force_set_played", True):
             pm.finished_callback(True, pm._play_epoch)
+        pm._reporter.drain(5.0)   # the mark is queued (queue_played_mark)
         self.assertEqual(video.played, [True])
 
     def test_a_seek_into_the_last_seconds_is_still_a_finish(self):
@@ -280,6 +282,7 @@ class FinishedCallbackTest(unittest.TestCase):
         with mock.patch.object(player_module.settings, "force_set_played", True), \
                 mock.patch.object(player_module.settings, "auto_play", True):
             pm.finished_callback(True, pm._play_epoch)
+        pm._reporter.drain(5.0)   # the mark is queued (queue_played_mark)
         self.assertEqual(video.played, [True], "a finish read as a failure")
         self.assertEqual(calls["play"], [nxt], "the queue did not advance")
 
@@ -300,6 +303,7 @@ class FinishedCallbackTest(unittest.TestCase):
         video = pm._video
         with mock.patch.object(player_module.settings, "force_set_played", True):
             pm.finished_callback(True, pm._play_epoch)
+        pm._reporter.drain(5.0)   # the mark is queued (queue_played_mark)
         self.assertEqual(video.played, [True])
 
     def test_video_nulled_mid_callback_is_survived(self):

@@ -198,6 +198,8 @@ local state = {
              -- auto-hide policy and the no-scrim text halo, pushed
              -- with the engage (mpvtk-hud) so setting changes stick
              hide_s = 4, hide_mode = 'hover', shadow = false,
+             -- logical px of travel that wakes the idle HUD (hud_wake_deadzone)
+             deadzone = 2,
              -- does a left click on the hidden HUD pause? off gives mpv's
              -- own modality back (drag with left, pause with right)
              click_pauses = true,
@@ -3784,7 +3786,7 @@ local function on_mouse_down()
             -- while `mpvtk_mouse` is enabled it is this branch -- not the
             -- phud binding -- that the click reaches.
             if state.phud.click_pauses then
-                state.pause_now()                    -- the lua OSC's click-anywhere
+                state.click_pause()                  -- the lua OSC's click-anywhere
             else
                 -- mpv's modality: the left button drags the window. Same
                 -- command and the same reasoning as the title bar below --
@@ -4152,8 +4154,8 @@ local function on_dbl()
         -- mbtn_left_dbl, so mpv's own MBTN_LEFT_DBL never runs and
         -- double-click stopped full-screening the moment the controls
         -- appeared -- in BOTH modes, which is why this is not conditional.
-        -- (With click-to-pause on, the pair of single clicks either side
-        -- of this cancel out, exactly as they do with the HUD hidden.)
+        -- (With click-to-pause on, the single clicks either side of this
+        -- do not pause at all: see state.click_pause.)
         --
         -- **"No node" is not "bare video" while something floats over the
         -- scene.** A modal's body, a dropdown's popup rows, a context menu
@@ -5563,7 +5565,7 @@ mp.observe_property('mouse-pos', 'native', function(_, pos)
         local known = state.phud.mx >= 0
         local moved = known and
             (math.abs(pos.x - state.phud.mx) +
-             math.abs(pos.y - state.phud.my)) > 2
+             math.abs(pos.y - state.phud.my)) > ui_px(state.phud.deadzone)
         if not known then
             -- Only while unknown, so the anchor stays the point the pointer
             -- was at when the HUD went idle and `moved` is distance
@@ -6167,6 +6169,41 @@ state.pause_now = function()
     end
 end
 
+--- A left click on bare video, with click-to-pause on. The pause waits out
+--- mpv's double-click window: a double click arrives as mbtn_left,
+--- mbtn_left_dbl, mbtn_left, and pausing on the first click stalled
+--- playback for the whole gesture before the second un-paused it (#858).
+--- A second click inside the window is that gesture's other half, so it
+--- cancels the pause; full screen comes from on_dbl or mpv's MBTN_LEFT_DBL.
+--- Only these clicks wait -- keys, Select and the right button pause at once.
+---
+--- The deferred pause is a toggle, so it fires only into the state it was
+--- clicked in: still in HUD mode, on the same file, with `pause` unchanged
+--- (a SPACE in the window already paused). A Skip click is a second click
+--- too, and cancels it (state.click_pause_cancel).
+state.click_pause = function()
+    if state.click_pause_cancel() then return end
+    local ms = mp.get_property_number('input-doubleclick-time', 300)
+    local path = mp.get_property('path')
+    local paused = mp.get_property_bool('pause')
+    state.click_pause_timer = mp.add_timeout(ms / 1000, function()
+        state.click_pause_timer = nil
+        if state.phud.mode and mp.get_property('path') == path
+                and mp.get_property_bool('pause') == paused then
+            state.pause_now()
+        end
+    end)
+end
+
+--- Drops a pending click pause; true if there was one.
+state.click_pause_cancel = function()
+    local timer = state.click_pause_timer
+    if not timer then return false end
+    timer:kill()
+    state.click_pause_timer = nil
+    return true
+end
+
 local function phud_summon_enter()
     -- Select/ENTER wakes the HUD AND toggles pause/play (the bar
     -- comes up focused + in adjust mode via the autofocus slider)
@@ -6224,6 +6261,7 @@ local function phud_skip_bind()
     end
     mp.remove_key_binding('mpvtk_summon_ENTER')
     mp.add_forced_key_binding('ENTER', 'mpvtk_skip_enter', function()
+        state.click_pause_cancel()
         send({ t = 'hudskip' })
         phud_skip_hide()
     end)
@@ -6236,6 +6274,7 @@ local function phud_skip_bind()
     if not state.phud.click_pauses then
         mp.add_forced_key_binding('mbtn_left', 'mpvtk_skip_click', function()
             if state.hit_skip() then
+                state.click_pause_cancel()
                 send({ t = 'hudskip' })
                 phud_skip_hide()
             else
@@ -6327,8 +6366,8 @@ function phud_bind_summon()
     -- button. Right-click-to-pause and double-click-to-fullscreen are
     -- mpv's own defaults and need nothing from us either way -- measured:
     -- a double click delivers mbtn_left, mbtn_left_dbl, mbtn_left, so
-    -- even with this bound the two pause toggles cancel and fullscreen
-    -- still fires.
+    -- with this bound fullscreen still fires, and state.click_pause keeps
+    -- the two clicks from pausing.
     if not state.phud.click_pauses then
         -- **The right button needs binding here, and used not to.** In mpv
         -- modality the left button drags the window and the RIGHT one
@@ -6342,6 +6381,7 @@ function phud_bind_summon()
         mp.add_forced_key_binding('mbtn_right', 'mpvtk_phud_rclick',
             function()
                 if state.hit_skip() then
+                    state.click_pause_cancel()
                     send({ t = 'hudskip' })
                     phud_skip_hide()
                 else
@@ -6353,10 +6393,11 @@ function phud_bind_summon()
     end
     mp.add_forced_key_binding('mbtn_left', 'mpvtk_phud_click', function()
         if state.hit_skip() then
+            state.click_pause_cancel()
             send({ t = 'hudskip' })
             phud_skip_hide()
         else
-            state.pause_now()
+            state.click_pause()
         end
     end)
     state.kb_summon = true
@@ -6608,6 +6649,8 @@ mp.register_script_message('mpvtk-hud', function(on, opts_json)
         state.phud.hide_s = hide ~= nil and hide or PHUD_HIDE.def
         state.phud.hide_mode = (opts and opts.mode) or 'hover'
         state.phud.shadow = (opts and opts.shadow) or false
+        local dz = opts and tonumber(opts.deadzone)
+        state.phud.deadzone = (dz and dz >= 0) and dz or 2
         -- Absent means the historical behaviour, not false: an older
         -- Python side sends no `click` and must keep click-to-pause.
         local click = opts and opts.click
@@ -6774,6 +6817,7 @@ state.phud_wake = function(kind)
     if not state.phud.mode or state.phud.shown then return end
     if state.phud.skip_show and kind == 'select' then
         -- overlay showing: Select accepts the skip, like local ENTER
+        state.click_pause_cancel()
         send({ t = 'hudskip' })
         phud_skip_hide()
     elseif kind == 'select' then

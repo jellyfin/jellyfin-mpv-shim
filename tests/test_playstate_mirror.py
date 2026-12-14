@@ -88,7 +88,7 @@ class FakeDb:
     #: test down the orphan path.
     SERVER = "srv-mirror"
 
-    def get(self, item_id):
+    def get(self, item_id, *, server_id=None):
         if self.held is not None and item_id not in self.held:
             return None
         return {"item_id": item_id, "content_server_id": self.SERVER,

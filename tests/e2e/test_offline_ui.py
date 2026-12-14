@@ -182,6 +182,14 @@ class _OfflineCase(unittest.TestCase):
         row = self.catalog.userdata(self.film).get(self.me)
         return row and row.get("played")
 
+    def assert_played_here(self, played):
+        """The button flips on screen first, and the catalog is written on
+        another thread."""
+        self.assertTrue(_e2e.wait_for(lambda: self.played_here() == played,
+                                      timeout=10),
+                        "the catalog still says played=%r"
+                        % self.played_here())
+
     def log_tail(self):
         try:
             with open(self.app.log_path, encoding="utf-8",
@@ -219,7 +227,7 @@ class MarkWatchedOfflineTest(_OfflineCase):
     def test_marking_unplayed_offline_holds_and_is_queued(self):
         self.open_film()
         self.toggle_watched()                          # played
-        self.assertEqual(1, self.played_here())
+        self.assert_played_here(1)
         self.toggle_watched()                          # deliberately unplayed
         f = self.repaint()
         self.assertFalse(self.watched_on_screen(f),
@@ -500,7 +508,7 @@ class RestartOfflineTest(_OfflineCase):
     def test_a_mark_and_its_queue_entry_survive_a_restart(self):
         self.open_film()
         self.toggle_watched()
-        self.assertEqual(1, self.played_here())
+        self.assert_played_here(1)
         self.app = _flows.relaunch(self.app, self.relay)   # still cut
         self.app.wait_for(
             lambda f: _app.shown(f, DOWNLOADED_TILE % self.film),
@@ -869,7 +877,7 @@ class ASweepHoldsAQueuedUnwatchTest(_OfflineCase):
         self.open_film()
         self.toggle_watched()                 # watched (locally)
         self.toggle_watched()                 # deliberately unwatched
-        self.assertEqual(0, self.played_here())
+        self.assert_played_here(0)
         seen = len(self.relay.requests)
         self.relay.hold(r"PlayedItems/" + self.film)
         self.relay.restore()
@@ -944,7 +952,7 @@ class ConflictsAtReconnectTest(_OfflineCase):
         self.open_film()
         self.toggle_watched()                 # watched (locally)
         self.toggle_watched()                 # deliberately unwatched
-        self.assertEqual(0, self.played_here())
+        self.assert_played_here(0)
         self._reconnect()
         self.assertFalse(self._server().get("Played"),
                          "the older server watch survived a later unwatch")

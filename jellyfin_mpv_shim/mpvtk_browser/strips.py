@@ -24,6 +24,7 @@ See docs/artwork-pipeline.md for shapes, plating and the cache policy.
 """
 
 import dataclasses
+import errno
 import logging
 import os
 import threading
@@ -32,8 +33,11 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from typing import Optional
 
-from ..mpvtk.rawimage import write_bgra
+from ..mpvtk.rawimage import home_cache_dir, write_bgra
 from . import theme
+
+#: A write the scratch tmpfs refused for room: see StripStore._divert.
+_FULL = {e for e in (getattr(errno, "EDQUOT", None), errno.ENOSPC) if e}
 
 log = logging.getLogger("mpvtk_browser.strips")
 
@@ -455,6 +459,7 @@ class StripStore:
     def __init__(self, cache_dir=None, mem_store=None, geom=None,
                  notify=None, workers=2):
         self.dir = cache_dir
+        self._diverted = False
         self.mem = mem_store  # MemoryStore for the libmpv backend, else None
         self.geom = geom or TileGeom()
         self._cache = OrderedDict()
@@ -1541,8 +1546,33 @@ class StripStore:
             src, w, h = self.mem.add(img)
             return src, w, h, counter
         src = os.path.join(self.dir, "strip%d.bgra" % counter)
-        w, h = write_bgra(img, src)
+        try:
+            w, h = write_bgra(img, src)
+        except OSError as e:
+            if e.errno not in _FULL or not self._divert(src):
+                raise
+            src = os.path.join(self.dir, "strip%d.bgra" % counter)
+            w, h = write_bgra(img, src)
         return src, w, h, counter
+
+    def _divert(self, failed):
+        """The scratch tmpfs refused a write (full, or a ``usrquota``
+        cache_dir could not see): every later strip goes to ~/.cache
+        instead, once. Strips already written stay where they are. False
+        when there is nowhere else, or this already happened."""
+        with self._lock:
+            if self._diverted:
+                # A pool worker that failed against the old dir while
+                # another thread switched: retry there; the new one failing
+                # is a real error.
+                return not failed.startswith(self.dir)
+            new = home_cache_dir("mpvtk-browser-")
+            if new is None:
+                return False
+            log.warning("Strip cache %s is full; using %s from now on",
+                        self.dir, new)
+            self.dir, self._diverted = new, True
+            return True
 
     def _free(self, src):
         if self.mem is not None:

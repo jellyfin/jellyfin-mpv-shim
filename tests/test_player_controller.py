@@ -340,11 +340,12 @@ class TestOfflineWatchedQueue(unittest.TestCase):
             return (item_id in self._complete
                     and server_id == self.SERVER_ID)
 
-        def list(self, status=None):
+        def list(self, status=None, series_id=None, strict=False, *,
+                 server_id=None):
             return self._rows
 
-        def upsert_playstate(self, item_id, *, actor, played=False,
-                             deliberate=False):
+        def upsert_playstate(self, item_id, *, actor, position_ticks=None,
+                             played=False, deliberate=False):
             # The real one refuses anything but a `sync` row, so a fake that
             # accepted everything would let a refusal look like a queue.
             from jellyfin_mpv_shim.sync.db import filing_state
@@ -355,7 +356,8 @@ class TestOfflineWatchedQueue(unittest.TestCase):
             self.deliberate.append(deliberate)
             return True
 
-        def update_userdata(self, item_id, played=False, *, actor):
+        def update_userdata(self, item_id, played=False, *, actor,
+                            position_ticks=None, allow_retreat=False):
             # `actor` defaultless, as the real one is, and for the same reason
             # `is_complete`'s scope is: a caller that forgot who the mark
             # belongs to would pass here and file it under nobody in

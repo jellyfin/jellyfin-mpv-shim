@@ -283,6 +283,27 @@ def _source_height(video):
     return None
 
 
+def _source_is_hdr(video):
+    """Whether what is about to play is HDR, from the MediaSource: True,
+    False, or None when the server does not say (no video stream, or an
+    ``Unknown`` range), which "sdr-only" treats as software. A transcode the
+    server tone-maps to SDR still reads HDR here: the source is all there is
+    before playback starts, and software is the side that cannot break."""
+    try:
+        streams = (getattr(video, "media_source", None) or {}).get(
+            "MediaStreams") or []
+        for stream in streams:
+            if stream.get("Type") != "Video":
+                continue
+            rng = stream.get("VideoRangeType") or stream.get("VideoRange")
+            if not rng or rng == "Unknown":
+                return None
+            return rng != "SDR"
+    except Exception:
+        log.debug("could not read the source range", exc_info=True)
+    return None
+
+
 def runtime_force_window_works(version):
     """Whether this mpv acts on a force-window change made while idle.
 
@@ -691,6 +712,32 @@ def _quiesce_libmpv(handle):
                       exc_info=True)
 
 
+class _ExitedMpv:
+    """`_player` once the app's exit has taken mpv (`_take_mpv_for_exit`).
+
+    Every use raises what a dead mpv raises -- the error the `_mpv_errors`
+    guards already catch -- so the shutdown steps after `player`, and any
+    thread still running, find mpv dead instead of commanding the real
+    handle: on libmpv a command to a terminated handle is a SIGSEGV, and
+    python-mpv does not check. Only the exit's own teardown holds the real
+    one. Plan: .git/triage/2026-11-08-open-items-review-d/plan.md §1."""
+
+    def __init__(self, error):
+        object.__setattr__(self, "_jms_error", error)
+        # Already shut down, so no shutdown path runs for it (_shutdown_seen).
+        object.__setattr__(self, "_jms_shutdown_seen", True)
+
+    def _dead(self, *args, **kwargs):
+        raise self._jms_error("mpv was shut down for the app's exit")
+
+    def __getattr__(self, name):
+        if name.startswith("__"):
+            raise AttributeError(name)  # introspection, not a use of mpv
+        self._dead()
+
+    __setattr__ = __delattr__ = __getitem__ = __setitem__ = __call__ = _dead
+
+
 class MpvShutDownDuringBuild(RuntimeError):
     """The mpv being built shut down before the build published it."""
 
@@ -711,7 +758,8 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
     # Re-opens that failed (`_reopen_mpv`), and the last one's error.
     _mpv_build_failures = 0
     _mpv_build_error = None
-    # A re-open failed and the app is shutting down: nothing builds again.
+    # The app is shutting down (its exit, or a failed re-open): nothing
+    # builds again.
     _mpv_exiting = False
     # Called with the error when mpv cannot be re-created; main() wires it
     # to its orderly exit. Class-level for players built with __new__.
@@ -1709,7 +1757,10 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         self._observe("mute", self._on_volume_change)
         self._observe("volume", self._on_volume_change)
         p.event_callback("file-loaded")(self._on_file_loaded)
-        self._observe("current-tracks/audio/codec", self._on_audio_codec_change)
+        self._observe("current-tracks/audio/codec", self._on_audio_track_change)
+        # The downmix is per layout: a same-codec track can change it.
+        self._observe("current-tracks/audio/demux-channels",
+                      self._on_audio_track_change)
         p.event_callback("end-file")(self._on_end_file)
         # Bound to this handle, like quit_callback: a replaced handle's late
         # shutdown must not mark or terminate its successor.
@@ -2077,7 +2128,7 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         # avoid.
         self.put_task(self.apply_audio_filters)
 
-    def _on_audio_codec_change(self, _name, _value):
+    def _on_audio_track_change(self, _name, _value):
         # Track switches change the answer as much as file changes do:
         # moving from an AC3 track (passed through) to a 5.1 AAC one needs
         # the encoder attached, or the surround is silently lost. Observed
@@ -2449,13 +2500,15 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
             log.warning("Error when processing client-message.", exc_info=True)
 
     def _notify_mpv_gone(self):
+        """False only when a handler says its render loop is still running."""
         handler = self.on_mpv_gone
         if handler is None:
-            return
+            return True
         try:
-            handler()
+            return handler() is not False
         except Exception:
             log.error("on_mpv_gone handler failed", exc_info=True)
+            return True
 
     def _notify_mpv_terminated(self):
         """mpv is really dead — see on_mpv_terminated. Runs on the terminate
@@ -3212,7 +3265,8 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
             else:
                 forced = self._forced_hwdec()
                 want = None if forced else hwdec_for(
-                    _source_height(video), self._needs_copy_hwdec())
+                    _source_height(video), self._needs_copy_hwdec(),
+                    hdr=_source_is_hdr(video))
                 if want is not None:
                     self._player.hwdec = want
         except Exception:
@@ -3461,22 +3515,28 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         else:
             self.send_timeline()
 
-        # Loading ends here, and push_playstate stops holding back: the
-        # set_paused below (SyncPlay's play_done pauses through the same call)
-        # is the first playstate this start reports. play()'s finally
-        # clears it again for every other way out.
-        self._start_in_progress = False
         if self.syncplay.is_enabled():
             self.set_speed(1)
+            # Loaded, and held for the group: "paused" is the truth now.
+            # Before play_done(), whose Ready is a blocking round trip that
+            # Cancel must not reach and playstates must not wait behind.
+            self._start_in_progress = False
+            self.push_playstate()
             self.syncplay.play_done()
         else:
             # `hold_still`, not False: a photo opened on its own was paused
             # above and this call undid it, so the picture the user asked to
             # look at started a slideshow instead. The unpause predates the
             # photo branch by five years, which is why it reads as unrelated.
-            # Still routed through set_paused rather than left to the earlier
-            # assignment, because this is also what pushes the playstate.
             self.set_paused(hold_still, False)
+            # Loading ends once the file is released, not before: a
+            # playstate is read when it is delivered, and one read before
+            # the release says "paused" (#785). The push is this start's
+            # first report -- the release's own may have been read, and held
+            # back, while the flag was still set.
+            self._start_in_progress = False
+            self.push_playstate()
+        # play()'s finally clears the flag again for every other way out.
 
         # Trickplay (scrubbing thumbnails) is video-only — skip the fetch for
         # audio so switching songs isn't slowed by a pointless request.
@@ -5409,27 +5469,120 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         self._notify_mpv_terminated()
 
 
+    @staticmethod
+    def _quit_ext_mpv(player):
+        """Ask the external mpv to quit and wait for it to exit, bounded."""
+        proc = getattr(getattr(player, "mpv_process", None), "process", None)
+        try:
+            player.command("quit")
+        except Exception:
+            # A broken pipe can mean the quit landed and mpv is exiting.
+            log.debug("could not send mpv quit", exc_info=True)
+        if proc is None:
+            return
+        try:
+            proc.wait(MPV_QUIT_WAIT)
+        except Exception:
+            log.debug("mpv did not quit before terminate", exc_info=True)
+
+    def _quit_libmpv_at_exit(self, player, was_alive):
+        """The idle-quit sequence on the real handle, joined: it has to
+        finish before exit_watchdog's os._exit. Already dead (window closed,
+        idle quit): nothing to do but let a terminate in flight finish."""
+        term = self._terminate_thread
+        if term is not None and term.is_alive():
+            self._join_terminate_for_exit(term)
+        if not was_alive:
+            return
+        # Gone BEFORE the terminate starts, unlike idle_quit: here the browser
+        # may still be drawing, and on_mpv_gone joins its render loop. A
+        # command from it during mpv_terminate_destroy is a SIGSEGV (7 in 40
+        # quits right after login, the other way round).
+        target = self._terminate_mpv
+        if not self._notify_mpv_gone():
+            # The loop holds the real handle, not _player, so the stand-in
+            # cannot cover it: quit (scripts still get "shutdown"), but leave
+            # the destroy to os._exit.
+            log.warning("render loop still running; quitting mpv without "
+                        "terminating it")
+            target = _quiesce_libmpv
+        # A thread of its own: _quiesce_libmpv must never run on mpv's event
+        # thread.
+        term = self._terminate_thread = Thread(
+            target=target, args=(player,), daemon=True
+        )
+        term.start()
+        self._join_terminate_for_exit(term)
+
+    @staticmethod
+    def _join_terminate_for_exit(term):
+        term.join(timeout=MPV_QUIT_WAIT + 2)
+        if term.is_alive():
+            log.warning("mpv terminate did not finish within %.0fs; exiting "
+                        "anyway", MPV_QUIT_WAIT + 2)
+
+    def _take_mpv_for_exit(self):
+        """main's first shutdown step takes mpv: from here `_player` is an
+        `_ExitedMpv` and mpv counts as dead and can never be re-opened.
+        Returns the real handle, for the exit's teardown only, and whether
+        mpv was alive.
+
+        On `_lock`, so a re-open already building finishes first and the
+        exit gets, and quits, the mpv it built; one arriving after finds
+        `_mpv_exiting` and builds nothing. Held for the swap only, never
+        across the joins or the quit. The browser re-attaching to that
+        build runs after the build lets go of `_lock`, so it can still
+        race the exit."""
+        error = (BrokenPipeError if is_using_ext_mpv
+                 else getattr(mpv, "ShutdownError", BrokenPipeError))
+        with self._lock:
+            with _LIFECYCLE_LOCK:
+                self._mpv_exiting = True
+            # Dead before the swap: a thread that meets the stand-in while
+            # mpv still counted as alive would win this flip in
+            # _handle_mpv_disconnect and run the lost-connection path.
+            was_alive = self._mark_mpv_dead()
+            with _LIFECYCLE_LOCK:
+                player, self._player = self._player, _ExitedMpv(error)
+        return player, was_alive
+
     def terminate(self):
-        # Before stop(): stopping can tear the window down, and the size has
-        # to be read while it still exists.
-        self._save_window_geometry()
-        # Explicitly, rather than leaving it to stop(): stop() now *halts*
-        # SyncPlay so the group survives going back to the library, and there
-        # is no coming back from a shutdown. The server would evict us when
-        # the websocket dies, but not before the group had waited on a client
-        # that is gone. in_group(), because a halted membership is exactly the
-        # one stop() would not have cleaned up.
-        if self.syncplay.in_group():
-            self.syncplay.disable_sync_play(False)
-        self.stop()
-        # After stop(), which is what queues the final report, and outside
-        # _tl_lock (the worker takes it). The worker is a daemon, so without
-        # this the last stop would be lost to interpreter exit and the server
-        # would keep showing the session as playing.
-        self._reporter.stop()
+        try:
+            # Before stop(): stopping can tear the window down, and the size
+            # has to be read while it still exists.
+            self._save_window_geometry()
+            # Explicitly, rather than leaving it to stop(): stop() now
+            # *halts* SyncPlay so the group survives going back to the
+            # library, and there is no coming back from a shutdown. The
+            # server would evict us when the websocket dies, but not before
+            # the group had waited on a client that is gone. in_group(),
+            # because a halted membership is exactly the one stop() would
+            # not have cleaned up.
+            if self.syncplay.in_group():
+                self.syncplay.disable_sync_play(False)
+            self.stop()
+            # After stop(), which is what queues the final report, and
+            # outside _tl_lock (the worker takes it). The worker is a daemon,
+            # so without this the last stop would be lost to interpreter exit
+            # and the server would keep showing the session as playing.
+            self._reporter.stop()
+            self.stop_playstates()
+        finally:
+            # Whatever raised above, the steps after this one must find mpv
+            # taken, never the real handle.
+            self._end_mpv_for_exit()
+
+    def _end_mpv_for_exit(self):
+        # Quit mpv, not just end it, so its scripts (the user's included)
+        # get "shutdown" (#866): os._exit and a SIGTERM both skip it.
+        player, was_alive = self._take_mpv_for_exit()
         if is_using_ext_mpv:
-            _mark_own_close(self._player)
-            self._player.terminate()
+            _mark_own_close(player)
+            if settings.mpv_ext_start:   # never quit an mpv the user started
+                self._quit_ext_mpv(player)
+            player.terminate()
+        else:
+            self._quit_libmpv_at_exit(player, was_alive)
 
         if self.trickplay:
             self.trickplay.stop()

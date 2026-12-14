@@ -564,7 +564,7 @@ def program_subtitle(item):
     return item.get("EpisodeTitle") or item.get("ChannelName") or ""
 
 
-def group_by_day(items, fallback=None):
+def group_by_day(items, fallback=None, key="StartDate"):
     """``[(day-label, [item, ...])]`` in start order.
 
     jellyfin-web's ``getTimersHtml`` grouping, which its channel listing
@@ -580,7 +580,7 @@ def group_by_day(items, fallback=None):
     fallback = fallback or _("Scheduled")
     groups: list = []
     for item in items:
-        start = parse_time(item.get("StartDate"))
+        start = parse_time(item.get(key))
         label = fmt_day(start) if start else fallback
         if groups and groups[-1][0] == label:
             groups[-1][1].append(item)

@@ -1027,6 +1027,7 @@ class WindowMixin:
 
         if not self._mpv_alive:
             return
+        wlog.info("browse=yield <- %s", _caller())
         self._showing_browse_bg = False
         try:
             self._player.keepaspect = True

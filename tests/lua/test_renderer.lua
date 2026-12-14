@@ -2282,6 +2282,25 @@ fake.reset_events()
 fake.send("mpvtk-debug", fake.token({ cmd = "state" }))
 ok((last_event("debug_state") or {}).phud_shown == true,
    "a single 100px move did not summon the playback HUD")
+
+-- #867: hud_wake_deadzone. Speaker vibration drifts the pointer a few
+-- pixels; a wider deadzone must swallow that, still measured as distance
+-- travelled (so #767's 1px crawl above keeps working at any width).
+fake.send("mpvtk-hud", "no")
+fake.send("mpvtk-hud", "yes", fake.token({ hide = 4, mode = "hover", deadzone = 20 }))
+fake.observe("mouse-pos", { x = 300, y = 300, hover = true })   -- anchors
+for step = 1, 15 do
+    fake.observe("mouse-pos", { x = 300 + step, y = 300, hover = true })
+end
+fake.reset_events()
+fake.send("mpvtk-debug", fake.token({ cmd = "state" }))
+ok((last_event("debug_state") or {}).phud_shown ~= true,
+   "15px of drift summoned the HUD through a 20px deadzone")
+fake.observe("mouse-pos", { x = 325, y = 300, hover = true })
+fake.reset_events()
+fake.send("mpvtk-debug", fake.token({ cmd = "state" }))
+ok((last_event("debug_state") or {}).phud_shown == true,
+   "25px of travel did not summon the HUD through a 20px deadzone")
 fake.send("mpvtk-hud", "no")
 fake.send("mpvtk-active", "yes")
 
@@ -3245,10 +3264,33 @@ local function did(cmd, arg)
     return false
 end
 
+-- #858: a click's pause waits out mpv's double-click window, so the two
+-- clicks of a double-click (mbtn_left, mbtn_left_dbl, mbtn_left) never
+-- pause playback between them. 300 ms is mpv's default doubleclick-time.
+local function past_dbl_window()
+    fake.advance(0.31)
+    fake.fire_timers()
+end
+
 hud_up({ hide = 4, mode = "hover", click = true })
 fake.key("mbtn_left")
+ok(not did("cycle", "pause"),
+   "click-to-pause on: a bare-video click must not pause inside the "
+   .. "double-click window (#858)")
+past_dbl_window()
 ok(did("cycle", "pause"),
    "click-to-pause on: a click on bare video still pauses with the HUD up")
+
+hud_up({ hide = 4, mode = "hover", click = true })
+fake.key("mbtn_left")
+fake.key("mbtn_left_dbl")
+fake.key("mbtn_left")
+past_dbl_window()
+ok(did("cycle", "fullscreen"),
+   "click-to-pause on: a double click full-screens with the HUD up")
+ok(not did("cycle", "pause"),
+   "click-to-pause on: a double click must not pause at all with the HUD "
+   .. "up (#858)")
 
 hud_up({ hide = 4, mode = "hover", click = false })
 fake.key("mbtn_left")
@@ -3321,6 +3363,82 @@ fake.log.commands = {}
 fake.key("mbtn_right")
 ok(not did("cycle", "pause"),
    "click-to-pause on: right click is not a second pause with the HUD hidden")
+
+-- #858 with the HUD hidden: mpvtk_phud_click takes the left button and
+-- mpv's own MBTN_LEFT_DBL does the full screen, so the binding only sees
+-- the two plain clicks -- the second one, inside the window, is the other
+-- half of a double click and must cancel the first one's pause.
+fake.log.commands = {}
+ok(fake.log.keybinds["mpvtk_phud_click"] ~= nil,
+   "premise: click-to-pause on binds the left button with the HUD hidden")
+fake.key("mpvtk_phud_click")
+ok(not did("cycle", "pause"),
+   "hidden HUD: a click must not pause inside the double-click window (#858)")
+past_dbl_window()
+ok(did("cycle", "pause"),
+   "hidden HUD: a single click still pauses once the window has passed")
+fake.log.commands = {}
+fake.key("mpvtk_phud_click")
+fake.advance(0.1)
+fake.key("mpvtk_phud_click")
+past_dbl_window()
+ok(not did("cycle", "pause"),
+   "hidden HUD: the two clicks of a double click must not pause (#858)")
+
+-- The deferred pause is a toggle, so it must not fire into a state other
+-- than the one it was clicked in (review round D, C2): the HUD gone, the
+-- next item, a SPACE that already paused, or a Skip click -- a second
+-- click the Skip branches routed around click_pause.
+local function armed_click()
+    fake.log.props["path"] = "a.mkv"
+    fake.log.props["pause"] = false
+    hud_up({ hide = 4, mode = "hover", click = true })
+    fake.key("mbtn_left")
+    ok(not did("cycle", "pause"), "premise: the click's pause is pending")
+end
+
+armed_click()
+fake.send("mpvtk-hud", "no")
+fake.log.commands = {}
+past_dbl_window()
+ok(not did("cycle", "pause"),
+   "a click's pause fired after the HUD disengaged (C2)")
+
+armed_click()
+fake.log.props["path"] = "b.mkv"
+past_dbl_window()
+ok(not did("cycle", "pause"),
+   "a click's pause fired into the next item (C2)")
+
+armed_click()
+fake.log.props["pause"] = true          -- SPACE paused inside the window
+past_dbl_window()
+ok(not did("cycle", "pause"),
+   "a click's pause un-paused what SPACE had just paused (C2)")
+
+fake.log.props["path"] = "a.mkv"
+fake.log.props["pause"] = false
+fake.send("mpvtk-hud", "no")
+fake.send("mpvtk-hud", "yes", fake.token({ hide = 4, mode = "hover",
+                                            click = true }))
+fake.send("mpvtk-hud-skip", "Skip Intro")
+fake.advance(1)
+ok(fake.log.keybinds["mpvtk_phud_click"] ~= nil
+   and fake.log.keybinds["mpvtk_skip_enter"] ~= nil,
+   "premise: the HUD is hidden and its Skip button is up")
+fake.log.commands = {}
+fake.key("mpvtk_phud_click")             -- off the button: a pause pends
+fake.key("mpvtk_skip_enter")             -- then Skip, inside the window
+past_dbl_window()
+ok(not did("cycle", "pause"),
+   "a click's pause fired after Skip took the second click (C2)")
+
+-- ...and the control: left alone, it still pauses.
+armed_click()
+past_dbl_window()
+ok(did("cycle", "pause"), "a single click on bare video no longer pauses")
+fake.log.props["path"] = nil
+fake.log.props["pause"] = nil
 
 -- And the release, which the pairing lint also insists on: leaving
 -- mpvtk_phud_rclick bound after the HUD disengages would be #737 again
@@ -3403,7 +3521,8 @@ ok(not did("cycle", "pause"),
 -- ------------------------ ...and in a SyncPlay group the pause is Python's
 --
 -- The renderer pauses locally by default, because `cycle pause` with no
--- round trip is what makes click-to-pause feel immediate. In a group that
+-- round trip keeps click-to-pause from lagging further than the
+-- double-click window it already waits out (#858). In a group that
 -- is not a pause at all: mpv stops, the group never hears, and the next
 -- tick drags this player back. [iw] found it by clicking the video in a
 -- group -- the keys had been fixed, the click had not.
@@ -3411,6 +3530,7 @@ ok(not did("cycle", "pause"),
 hud_up({ hide = 4, mode = "hover", click = true, syncplay = true })
 fake.reset_events()
 fake.key("mbtn_left")
+past_dbl_window()
 ok(not did("cycle", "pause"),
    "in a group, a click on bare video must not pause mpv locally")
 ok(last_event("pause") ~= nil,
@@ -3420,6 +3540,7 @@ ok(last_event("pause") ~= nil,
 hud_up({ hide = 4, mode = "hover", click = true })
 fake.reset_events()
 fake.key("mbtn_left")
+past_dbl_window()
 ok(did("cycle", "pause"),
    "outside a group the click still pauses locally")
 ok(last_event("pause") == nil,

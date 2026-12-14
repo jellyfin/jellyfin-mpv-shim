@@ -2716,8 +2716,10 @@ class MpvtkBrowser(DialogsMixin, LiveTvDialogsMixin, AuthMixin, SettingsMixin,
         self.invalidate()
 
     def on_playstate(self, state):
-        """Registered as playerManager.on_playstate. Drives browse/playback
-        state and the now-playing bar. Audio keeps the browser visible (bar +
+        """Registered as playerManager.on_playstate, which calls it on its
+        playstate relay: one at a time, in order, each read when delivered
+        (player_reporting.push_playstate). Drives browse/playback state and
+        the now-playing bar. Audio keeps the browser visible (bar +
         browsing); video stays yielded to the picture + OSC."""
         # Playback is reporting in, so the load resolved: drop the loading
         # screen (and any stale error) before anything else reads them. A
@@ -2795,13 +2797,20 @@ class MpvtkBrowser(DialogsMixin, LiveTvDialogsMixin, AuthMixin, SettingsMixin,
             self.hud.state = state   # feeds the playback HUD bar
             if self._browsing:
                 self._yield()         # video: yield the window + the OSC
-                if self._held_item() is None:
+                held = self._held_item()
+                if held is None:
                     # The stop landed between the check above and the
-                    # yield, and its enter_browse ran first. Not "a
-                    # different item": an advance mid-yield is still
-                    # playback.
+                    # yield, and its enter_browse ran first.
                     self.hud.state = None
                     self.enter_browse()
+                    return
+                if held is not _UNKNOWN and held != state.get("id"):
+                    # An advance mid-yield. If it was to a song, the song's
+                    # playstate has already put the library back and this
+                    # late yield just took it away (black background behind
+                    # music); a video must keep the window. Only the player
+                    # knows which, so it re-reports what it holds now.
+                    self._tell_controller("refresh_playstate")
                     return
             else:
                 self.invalidate()     # HUD/bar repaint (clock, pause icon)
@@ -2822,13 +2831,13 @@ class MpvtkBrowser(DialogsMixin, LiveTvDialogsMixin, AuthMixin, SettingsMixin,
     def _still_playing(self, state):
         """Whether the player still holds the item ``state`` describes.
 
-        Playstates arrive from several threads unordered: the 1 s ticker's
-        snapshot of a video could land after that video's stop had put the
-        library back, and yielding to it left the library blank after HUD
-        Back. The player clears the item before it reports a stop, so asking
-        before the yield and again after leaves the last word with the truth.
-        Not a lock across on_playstate: that deadlocks a playback start
-        (on_browse_leave -> enable_osc waits on the player's _lock).
+        Playstates arrive in order and are read when delivered, but the
+        player moves on while one is being handled: a stop can land during
+        a video's yield, which then left the library blank after HUD Back.
+        So the browser asks before the yield and again after, and the player
+        has the last word. Not a lock across on_playstate: that deadlocks a
+        playback start (on_browse_leave -> enable_osc waits on the player's
+        _lock).
         """
         held = self._held_item()
         return held is _UNKNOWN or held == state.get("id")

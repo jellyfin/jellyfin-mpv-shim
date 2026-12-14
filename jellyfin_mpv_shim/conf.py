@@ -157,7 +157,8 @@ class Settings(SettingsBase):
     remote_direct_paths: bool = False
     path_substitutions: list = []
     #: Hardware video decoding. "no" (mpv's own default and ours),
-    #: "over-1080p" (software below, hardware above), "auto" (mpv's
+    #: "over-1080p" (software below, hardware above), "sdr-only" (hardware
+    #: unless the source is HDR, #855), "auto" (mpv's
     #: whitelisted direct modes), or "auto-copy" (the same, copied back to
     #: system RAM).
     #:
@@ -640,6 +641,10 @@ class Settings(SettingsBase):
     # up at similar volumes. Independent of audio_mode, but it forces PCM --
     # a filter cannot sit downstream of a compressed passthrough stream.
     audio_night_mode: bool = False
+    # How Stereo mode mixes surround down (#865): "mpv" (its own mix) or one
+    # of the Jellyfin server's algorithms -- "dave750", "nightmode_dialogue",
+    # "rfc7845", "ac4" -- so a client-side mix can match the server's.
+    audio_downmix: str = "mpv"
     language_preference: str = "custom"
     preferred_language: str = "eng"
     force_set_played: bool = False
@@ -687,6 +692,10 @@ class Settings(SettingsBase):
     # Seconds of no input before they hide. 0 means "as soon as the
     # pointer is not on them", and forces the hover mode.
     hud_hide_secs: float = 4.0
+    # How far (logical px) the pointer must travel to wake the hidden
+    # controls (#867: speaker vibration). Distance travelled, not per event
+    # (#767). mpv's own OSC uses 0.
+    hud_wake_deadzone: int = 2
     # Let the controls shrink further on a narrow window before any of
     # them are dropped. Off is the older behaviour: they stop at 72% and
     # buttons start disappearing instead. On, they shrink until the

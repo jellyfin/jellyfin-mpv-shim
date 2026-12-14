@@ -608,9 +608,10 @@ builds a second mpv that nobody owns (#828).
   the libmpv C API, and the shim registers no mpv hooks, the one way
   libmpv's core waits on Python -- and there is no line to put that warning
   on. A `wait_property` or a `command_async` future added to the build would
-  break it. Measured 2026-10-18 on a tray re-open: the event thread's
-  `push_playstate` reaches `set_browse_window` mid-build and waits on
-  `_lock` until the publish, then continues on the built mpv. jsonipc does
+  break it. Measured 2026-10-18 on a tray re-open: the browser's handling
+  of a playstate the event thread pushed reaches `set_browse_window`
+  mid-build and waits on `_lock` until the publish, then continues on the
+  built mpv. jsonipc does
   this unprompted; on libmpv the first callback lands after the publish,
   so it was forced with a 1 s sleep after `_bind_mpv_handlers`. **One exception, after it:** on the play path the caller already
   holds `_lock`, so `on_mpv_recreated` runs under it, and the browser's
@@ -667,6 +668,12 @@ builds a second mpv that nobody owns (#828).
   tray and menu paths. A play reaches `_reopen_mpv` already holding `_lock`
   (`_play_media` is `@synchronous`), so its join happens under it, as it
   always has.
+- **The app's exit waits for a build in flight**, on `_lock`, then takes
+  and quits the mpv it built (`_take_mpv_for_exit`). A re-open after the
+  take finds `_mpv_exiting` and builds nothing. What the wait cannot cover
+  is the browser's `on_mpv_recreated`, which runs after the build releases
+  `_lock`: an attach in progress as the exit quits mpv can start its render
+  loop on the handle being terminated.
 
 `_lock` is an RLock, so the builder's own thread is the one caller that would
 get past it; `_reopen_mpv` refuses that call rather than build recursively.
@@ -766,7 +773,9 @@ hardware that needed it.
 `over-1080p` is the option that exists because **we can do what mpv cannot**: the
 source resolution is in the DTO before playback starts, so decoding can be software
 where software is fine and hardware only where it is not. Most hardware of the last
-decade decodes 1080p without help, and often looks better doing it.
+decade decodes 1080p without help, and often looks better doing it. `sdr-only` (#855)
+is the same idea on the other axis: the source's `VideoRange` is in the DTO too, and
+HDR decode is where the broken GPU/driver paths cluster.
 
 ### `deinterlace_auto` — off, which is also mpv's default
 
@@ -989,7 +998,7 @@ gpu-next, or too old) — reading it is how we find that out.
 is the whole of #739 — paste inserted nothing, for a reason that had nothing to
 do with which backends were enabled.
 
-Three facts from mpv's own source at our pin (`182fa6ca49`):
+Three facts from mpv's own source at the 2026-09 pin (`182fa6ca49`):
 
 - **Only `x11` and `wayland` implement `update_data`** — the two Linux backends.
   `win32` and `mac` do not need it.

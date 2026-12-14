@@ -667,8 +667,8 @@ config directory, and drives it only from outside:
 - **Process ownership:** the harness owns the whole process tree. On POSIX the app
   runs in its own session; on Windows it runs in a Job Object and is started
   suspended until it is in the job. `quit()` asserts a clean exit **before** anything
-  is killed. `JMS_E2E_KEEP_CONFIG=1` keeps the config dir, and its `log.txt`, after
-  a run.
+  is killed. A test that fails keeps its app's config dir, and its `log.txt`, and
+  says where on stderr; `JMS_E2E_KEEP_CONFIG=1` keeps every one.
 
 A bug the harness has found and that is not fixed yet is marked expected-failure on
 the affected backend only, citing its id (`test_app_smoke`, B7). The day it passes,

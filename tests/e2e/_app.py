@@ -39,12 +39,37 @@ import subprocess
 import sys
 import tempfile
 import time
+import unittest
 import uuid
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(
     os.path.abspath(__file__))))
 RUN_PY = os.path.join(REPO_ROOT, "run.py")
 IS_WINDOWS = os.name == "nt"
+
+
+
+#: A kept dir loses files over this: on a RAM-backed /tmp a failed run's
+#: downloads (test_store_safety's 1 GiB big.bin) are memory.
+KEEP_MAX_FILE = 10 * 1024 * 1024
+#: ...except the logs, which are what the dir is kept for.
+KEEP_ALWAYS = ("log.txt", "app.stdout.txt")
+
+
+def _drop_big_files(root):
+    for here, _dirs, names in os.walk(root):
+        for name in names:
+            if here == root and name in KEEP_ALWAYS:
+                continue
+            path = os.path.join(here, name)
+            try:
+                size = os.path.getsize(path)
+                if size > KEEP_MAX_FILE:
+                    os.remove(path)
+                    sys.stderr.write("e2e: dropped %s (%d MB)\n"
+                                     % (path, size // (1024 * 1024)))
+            except OSError:
+                pass
 
 
 class AppError(AssertionError):
@@ -197,7 +222,37 @@ WATCH = _Watch()
 #: so whichever App closes last removes it: ownership by object leaked every
 #: relaunched test's dir -- a 1 GiB big.bin per test_store_safety run, which
 #: filled a RAM-backed /tmp until the OOM killer took the desktop.
-_CREATED = set()
+#: Maps each dir to the failure count when it was made (see _failures).
+_CREATED = {}
+
+#: Failures reported in this process so far. A dir that saw one is kept, with
+#: its log.txt: an intermittent's evidence is otherwise gone by the time
+#: anyone reads the summary. Relies on unittest reporting a failure *before*
+#: running cleanups, which is 3.11+; older runners just remove the dir.
+_failures = [0]
+
+
+def _count_failures():
+    R = unittest.TestResult
+
+    def counting(orig):
+        def add(self, *a):
+            _failures[0] += 1
+            return orig(self, *a)
+        return add
+
+    for name in ("addError", "addFailure", "addUnexpectedSuccess"):
+        setattr(R, name, counting(getattr(R, name)))
+    orig_sub = R.addSubTest
+
+    def add_sub(self, test, subtest, err):
+        if err is not None:
+            _failures[0] += 1
+        return orig_sub(self, test, subtest, err)
+    R.addSubTest = add_sub
+
+
+_count_failures()
 
 
 class App:
@@ -216,7 +271,7 @@ class App:
         self.backend = backend
         if config_dir is None:
             config_dir = tempfile.mkdtemp(prefix="jms-app-")
-            _CREATED.add(config_dir)
+            _CREATED[config_dir] = _failures[0]
         self.config_dir = config_dir
         self.owns_dir = config_dir in _CREATED
         name = "jms-e2e-%s" % uuid.uuid4().hex[:12]
@@ -418,10 +473,16 @@ class App:
                 pass
         if getattr(self, "_stdout", None):
             self._stdout.close()
+        if not self.owns_dir or self.config_dir not in _CREATED:
+            return
+        failed = _failures[0] > _CREATED.pop(self.config_dir)
+        if failed:
+            sys.stderr.write("e2e: a test failed; kept %s (log.txt)\n"
+                             % self.config_dir)
+            _drop_big_files(self.config_dir)
         # JMS_E2E_KEEP_CONFIG keeps it (with log.txt) for reading afterwards.
-        if self.owns_dir and not os.environ.get("JMS_E2E_KEEP_CONFIG"):
+        elif not os.environ.get("JMS_E2E_KEEP_CONFIG"):
             shutil.rmtree(self.config_dir, ignore_errors=True)
-            _CREATED.discard(self.config_dir)
 
     def _detach(self):
         if self.mpv is not None:

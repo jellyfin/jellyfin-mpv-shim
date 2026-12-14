@@ -209,7 +209,7 @@ class BooksPage(GridPage):
                             color=theme.SUBTLE_FG))
         overview = self._overview(folder, tracks)
         if overview:
-            out.append(chrome.paragraph(
+            out.append(chrome.overview_paragraph(
                 overview, 15,
                 max(120, self.ctx.art.tiles.body_w(width)
                     - HEADER_ART - HEADER_GAP)))
@@ -415,7 +415,7 @@ class AudiobookPage(Page):
                       gap=16, align="start")]
         text = chrome.overview(item)
         if text:
-            blocks.append(chrome.paragraph(text, 17,
+            blocks.append(chrome.overview_paragraph(text, 17,
                                            art.tiles.body_w(size[0])))
         chapters = self._chapter_rows(item, server)
         if chapters is not None:
@@ -606,8 +606,8 @@ class BookPage(Page):
                       gap=16, align="start")]
         text = chrome.overview(item)
         if text:
-            blocks.append(chrome.paragraph(text, 18,
-                                           art.tiles.body_w(size[0])))
+            blocks.append(chrome.overview_paragraph(
+                text, 18, art.tiles.body_w(size[0])))
         return VScroll(Column(blocks, pad=chrome.CONTENT_PAD, gap=16),
                        id="book", flex=1,
                        offset=self.parked_scroll("book"))

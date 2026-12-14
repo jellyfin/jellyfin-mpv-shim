@@ -57,20 +57,17 @@
                 "-Dcplugins=enabled",
         "-Dsdl2-gamepad=enabled"
             ],
-            "//mpv-pin-note": "A master commit rather than v0.41.0, and deliberately NOT what Flathub publishes -- this manifest is the CI/dev one (see the jellyfin-mpv-shim module below). It carries the fix for #687: over an HDR video, vo_gpu_next tagged every overlay-add bitmap with the VIDEO's colorspace, so the SDR trickplay frames we hand it were emitted as PQ code values and the scrub preview blew out (~2.4x at mid-grey, clipping above code 180). Three commits fix it -- 345e783643 gates the inheritance on the caller asking, 654e9382c0 adds the primaries/transfer/max_luma/video_colorspace arguments to overlay-add, 1c2ff7d56b makes it per-part -- and the gate is what fixes US: script overlays now default to sRGB, so the shim needs no code change. They landed 2026-08-19/20, there is no release containing them (v0.41.0 is 2025-12-21 and release/0.41 has no backport), and cherry-picking onto v0.41.0 conflicts in vo_gpu_next.c, which has moved on. This exact commit is the one shinchiro's 20260828 Windows build was made from, so both platforms test the same mpv.",
+            "//mpv-pin-note": "The v0.42.0 release, on every platform (owner, 2026-11-07: move everything to v0.42 and leave it there unless something forces an upgrade). It contains the #687 overlay-add colorspace fix (345e783643, 654e9382c0, 1c2ff7d56b) that the previous master-commit pin existed for. mpv v0.42.0 needs libplacebo >= 7.387.0.",
             "sources": [
                 {
                     "type": "git",
                     "url": "https://github.com/mpv-player/mpv.git",
-                    "//branch-note": "No `branch` key, on purpose. flatpak-builder VERIFIES that a named branch is at the pinned commit, so `branch: master` beside a commit out of master's history breaks the build on the next upstream push -- which for mpv is most days. Commit alone is the pin that holds. flatpak/README.md, and tools/check_flatpak_pins.py reports the pairing.",
-                    "commit": "182fa6ca49f455cadb884858f386e2f00540aeb7",
-                    "//checker-floor-note": "`versions` is load-bearing, not decoration. The pin above is a master COMMIT and the checker can only order TAGS, so with no floor every run proposes v0.41.0 as an update -- which is a DOWNGRADE that would undo the #687 fix described above (it opened flathub/com.github.iwalton3.jellyfin-mpv-shim#78). Do not drop the checker to silence that: the point of keeping it is the notification when the next real mpv release lands, which is the moment to leave master. Raise the floor to the tag being left behind whenever the pin moves.",
+                    "//branch-note": "No `branch` key, on purpose. flatpak-builder VERIFIES that a named branch is at the pinned commit, so `branch: master` beside a commit out of master's history breaks the build on the next upstream push -- which for mpv is most days. Tag plus commit is the pin; tools/check_flatpak_pins.py confirms the tag still names the commit.",
+                    "tag": "v0.42.0",
+                    "commit": "b0841e8c4d156b8403dc1876c4cbd9011eb583f3",
                     "x-checker-data": {
                         "type": "git",
-                        "tag-pattern": "^v([\\d.]+)$",
-                        "versions": {
-                            ">": "0.41.0"
-                        }
+                        "tag-pattern": "^v([\\d.]+)$"
                     }
                 }
             ],
@@ -221,8 +218,8 @@
                         {
                             "type": "git",
                             "url": "https://code.videolan.org/videolan/libplacebo.git",
-                            "tag": "v7.360.1",
-                            "commit": "cee9b076f2c63104ccfd497fa79c39a867293ec4",
+                            "tag": "v7.387.0",
+                            "commit": "275f7dea27924cdd34ab2e6c20e448b6bc4fab65",
                             "x-checker-data": {
                                 "type": "git",
                                 "tag-pattern": "^v([\\d.]+)$"

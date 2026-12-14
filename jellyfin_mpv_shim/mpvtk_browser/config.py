@@ -50,6 +50,7 @@ AUDIO_PASSTHROUGH_KEYS = [
 # elsewhere rather than shown as a control that quietly does nothing.
 AUDIO_MODE_ONLY = {
     "audio_optical_encode_ac3": {"optical"},
+    "audio_downmix": {"stereo"},
 }
 
 # Exactly one of these is shown, because they are the same question asked of
@@ -102,7 +103,8 @@ BACKGROUND_DEPENDENT = ("start_minimized",)
 #: chosen and go when it is left -- which is right: the form describes the
 #: configuration, and the restart banner covers the gap.
 HUD_ONLY = ("hud_grab_keys", "hud_wake_key", "hud_scrim", "hud_autohide",
-            "hud_hide_secs", "hud_auto_scale", "mouse_click_pauses")
+            "hud_hide_secs", "hud_wake_deadzone", "hud_auto_scale",
+            "mouse_click_pauses")
 
 #: Settings that tune trickplay and so do nothing with `thumbnail_enable`
 #: off. Hidden rather than disabled, per docs/settings-curation.md §2.
@@ -267,7 +269,7 @@ TAB_SECTIONS = {
         (_("Player Controls"), ["osc_style", "thumbnail_enable",
                                 "hud_grab_keys", "hud_wake_key",
                                 "hud_scrim", "hud_autohide", "hud_hide_secs",
-                                "hud_auto_scale",
+                                "hud_wake_deadzone", "hud_auto_scale",
                                 "mouse_chapter_nav", "mouse_click_pauses",
                                 "trickplay_fast_mode"]),
         (_("Playback"), ["auto_play", "hwdec", "network_buffer",
@@ -277,7 +279,7 @@ TAB_SECTIONS = {
         # Passthrough keys are listed in full here; sections() drops the
         # ones the selected mode cannot carry.
         (_("Audio"), ["audio_device", "audio_exclusive",
-                      "audio_mode", "audio_night_mode"]
+                      "audio_mode", "audio_downmix", "audio_night_mode"]
                      + [k for _c, k in AUDIO_PASSTHROUGH_KEYS]
                      + ["audio_optical_encode_ac3"]),
         (_("Subtitles & Languages"), ["subtitle_size", "subtitle_color",
@@ -447,6 +449,7 @@ LABELED_ENUMS = {
     "hwdec": [
         (_("Off (software decoding)"), "no"),
         (_("Only above 1080p"), "over-1080p"),
+        (_("Only for SDR video"), "sdr-only"),
         (_("On"), "auto"),
         (_("Copy (advanced)"), "auto-copy"),
     ],
@@ -634,6 +637,15 @@ LABELED_ENUMS = {
         (_("Direct3D 11 (Windows only)"), "d3d11"),
         (_("OpenGL (compatibility)"), "opengl"),
     ],
+    # The Jellyfin server's own algorithms, named as its dashboard names
+    # them, so a user can match what their server does (#865).
+    "audio_downmix": [
+        (_("MPV (default)"), "mpv"),
+        (_("Dave750"), "dave750"),
+        (_("Nightmode Dialogue"), "nightmode_dialogue"),
+        (_("RFC 7845"), "rfc7845"),
+        (_("AC-4"), "ac4"),
+    ],
     "audio_mode": [
         (_("Default (auto)"), "auto"),
         (_("Force Stereo"), "stereo"),
@@ -730,12 +742,14 @@ LABEL_OVERRIDES = {
     "hud_scrim": _("Shading Behind the Player Controls"),
     "hud_autohide": _("When the Player Controls Hide"),
     "hud_hide_secs": _("Hide the Player Controls After (seconds)"),
+    "hud_wake_deadzone": _("Mouse Movement to Show the Player Controls (pixels)"),
     "hud_auto_scale": _("Shrink the Player Controls on a Narrow Window"),
     "mouse_chapter_nav": _("Mouse Back/Forward Buttons Skip Chapters"),
     "audio_mode": _("Audio Output Mode"),
     "audio_device": _("Audio Output Device"),
     "audio_exclusive": _("Take the Device Exclusively"),
     "audio_night_mode": _("Night Mode (Auto Volume Adj)"),
+    "audio_downmix": _("Stereo Downmix"),
     "shader_pack_enable": _("Enable Video Playback Profiles"),
     "shader_pack_subtype": _("Profile Group"),
     "shader_pack_remember": _("Remember Last Used Profile"),
@@ -1099,6 +1113,8 @@ NOTES = {
                       "the pointer is on them, paused or not."),
     "hud_hide_secs": _("0 hides them as soon as the pointer is not on "
                        "them, and forces \"Hide unless hovered\"."),
+    "hud_wake_deadzone": _("Raise it if a nudged or vibrating mouse keeps "
+                           "bringing the controls up."),
     "hud_auto_scale": _("Narrowing the window shrinks the controls until "
                         "the smallest button reaches the accessibility "
                         "minimum, instead of dropping buttons sooner. "
@@ -1142,6 +1158,9 @@ NOTES = {
                           "A+ buttons in the reader change this too."),
     "comic_fit": _("How a comic page is fitted to the window when you open "
                    "it. The reader's own buttons change this too."),
+    "audio_downmix": _("How surround is mixed to two channels. The others "
+                       "are the ones a Jellyfin server offers, so you can "
+                       "match yours. Nightmode Dialogue favours speech."),
     "audio_night_mode": _("Evens out loud effects and quiet dialogue. This "
                           "turns passthrough off while it is enabled, because "
                           "the volume has to be adjusted before your receiver "

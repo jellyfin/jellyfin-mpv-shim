@@ -308,12 +308,26 @@ class MprisService:
             log.debug("MPRIS cover fetch failed", exc_info=True)
         if not path:
             return
+        # The art goes onto whatever is current, decided under one hold of
+        # the lock: a snapshot read earlier can be older than a real publish
+        # since, and replaying it reverted that one. Only the props change --
+        # the time stamp and the seek detector belong to real publishes.
         with self._lock:
             self._art[source] = path
             snapshot, item = self._snapshot, self._item
-        if snapshot and not snapshot.get("stopped") \
-                and art_source(item or {}) == source:
-            self.publish(snapshot, _Held(item))
+            if not snapshot or snapshot.get("stopped") \
+                    or art_source(item or {}) != source:
+                return
+            props = player_props(snapshot,
+                                 metadata_for(snapshot, item, path))
+            changed = {k: v for k, v in props.items()
+                       if self._props.get(k) != v}
+            self._props = props
+        if changed and self.bus is not None:
+            try:
+                self.bus.emit_changed(changed)
+            except Exception:
+                log.debug("MPRIS art publish failed", exc_info=True)
 
     def get(self, iface, prop):
         if iface == ROOT_IFACE:
@@ -390,14 +404,6 @@ class MprisService:
             self.controls.set_volume(value)
 
 
-class _Held:
-    """Carries ``item`` for re-publishing from the art thread."""
-
-    def __init__(self, item):
-        self.item = item
-        self.client = None
-
-
 # -- Gio -------------------------------------------------------------------
 
 
@@ -419,6 +425,10 @@ _PLAYER_SIG = dict(_SIG, Position="x", Rate="d", MinimumRate="d",
 
 
 class _GioBus:
+    #: Seconds start() waits for the session bus before carrying on without
+    #: it. A slower bus is adopted when it arrives, not abandoned half-up.
+    SETUP_WAIT = 5
+
     def __init__(self, service):
         self.service = service
         self.conn = None
@@ -427,12 +437,16 @@ class _GioBus:
         self._reg = []
         self._owner = None
         self.thread = None
+        self._state_lock = threading.Lock()
+        self._stopped = False
+        self._late = False
 
-    def start(self):
-        import gi
+    def start(self, Gio=None, GLib=None):
+        if Gio is None:
+            import gi
 
-        gi.require_version("Gio", "2.0")
-        from gi.repository import Gio, GLib
+            gi.require_version("Gio", "2.0")
+            from gi.repository import Gio, GLib
 
         self.Gio, self.GLib = Gio, GLib
         ready = threading.Event()
@@ -448,34 +462,63 @@ class _GioBus:
                     self._reg.append(self.conn.register_object(
                         OBJECT_PATH, iface, self._on_call, self._on_get,
                         self._on_set))
-                self._owner = Gio.bus_own_name_on_connection(
-                    self.conn, BUS_NAME, Gio.BusNameOwnerFlags.NONE,
-                    None, None)
-                self.loop = GLib.MainLoop.new(self.context, False)
+                with self._state_lock:
+                    if self._stopped:       # stop() came while we set up
+                        self._release()
+                        return
+                    self._owner = Gio.bus_own_name_on_connection(
+                        self.conn, BUS_NAME, Gio.BusNameOwnerFlags.NONE,
+                        None, None)
+                    self.loop = GLib.MainLoop.new(self.context, False)
             except Exception as exc:
+                if self._late:
+                    log.info("MPRIS: the late session bus failed: %s", exc)
                 failure.append(exc)
                 ready.set()
                 return
+            if self._late:
+                log.info("MPRIS media controls registered as %s, late.",
+                         BUS_NAME)
             ready.set()
-            self.loop.run()
+            # A stop() from here until run() starts quits a loop that is
+            # not running, which GLib drops. This runs once it is.
+            check = GLib.idle_source_new()
+            check.set_callback(self._quit_if_stopped)
+            check.attach(self.context)
+            if not self._stopped:
+                self.loop.run()
 
         self.thread = threading.Thread(target=run, name="mpris",
                                        daemon=True)
         self.thread.start()
-        ready.wait(5)
+        if not ready.wait(self.SETUP_WAIT):
+            self._late = True
+            log.info("MPRIS: the session bus is slow; registering when it "
+                     "answers.")
+            return
         if failure:
             raise failure[0]
-        if self.loop is None:
-            raise RuntimeError("MPRIS bus did not come up")
 
-    def stop(self):
+    def _quit_if_stopped(self, *_):
+        if self._stopped:
+            self.loop.quit()
+        return False            # once
+
+    def _release(self):
         try:
             if self._owner is not None:
                 self.Gio.bus_unown_name(self._owner)
+                self._owner = None
             for reg in self._reg:
                 self.conn.unregister_object(reg)
+            self._reg = []
         except Exception:
             log.debug("MPRIS unregister failed", exc_info=True)
+
+    def stop(self):
+        with self._state_lock:
+            self._stopped = True
+            self._release()
         if self.loop is not None:
             self.loop.quit()
         if self.thread is not None:
@@ -515,6 +558,8 @@ class _GioBus:
         return True
 
     def emit_changed(self, changed):
+        if self.loop is None:       # not up yet (a slow bus), or stopped
+            return
         GLib = self.GLib
         body = GLib.Variant("(sa{sv}as)", (
             PLAYER_IFACE,
@@ -525,6 +570,8 @@ class _GioBus:
                               "PropertiesChanged", body)
 
     def emit(self, member, signature, args):
+        if self.loop is None:
+            return
         self.conn.emit_signal(None, OBJECT_PATH, PLAYER_IFACE, member,
                               self.GLib.Variant(signature, args))
 
@@ -623,7 +670,8 @@ def start(player_manager):
         return False
     service.bus = bus
     _service, _bus = service, bus
-    log.info("MPRIS media controls registered as %s.", BUS_NAME)
+    if not bus._late:   # a late one logs when it arrives
+        log.info("MPRIS media controls registered as %s.", BUS_NAME)
     return True
 
 

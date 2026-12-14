@@ -111,7 +111,9 @@ class DoubleSignaturesTest(unittest.TestCase):
         for rel, node, real, shared in audit.doubles():
             fake = audit._methods(node)
             for name in shared:
-                if audit.more_permissive(fake[name], reals[real][name]):
+                if (audit.more_permissive(fake[name], reals[real][name])
+                        or audit.less_permissive(fake[name],
+                                                 reals[real][name])):
                     live.add((rel, node.name, name))
         dead = sorted(set(audit.ACCEPTED_SIGNATURES) - live)
         self.assertFalse(

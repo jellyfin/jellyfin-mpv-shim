@@ -21,10 +21,12 @@ if __name__ == "__main__":
     sys.path.insert(0, os.path.dirname(
         os.path.dirname(os.path.abspath(__file__))))
 
+import errno
 import os
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 from tests import _tmpdirs
 
@@ -189,6 +191,66 @@ class WriteTest(unittest.TestCase):
         self.assertEqual(
             input_conf.migrate(s, "/nonexistent-dir/input.conf"), [])
         self.assertEqual(s.kb_pause, "P")
+
+
+    def test_the_file_and_its_directory_reach_the_disk(self):
+        """The user's mpv config, rewritten: flushed before the rename, and
+        the directory after it, or a power cut can leave it empty."""
+        from jellyfin_mpv_shim import durable
+
+        path = self._path()
+        calls = []
+        real_fsync, real_replace = os.fsync, os.replace
+
+        def fsync(fd):
+            calls.append("fsync")
+            return real_fsync(fd)
+
+        def replace(src, dst):
+            calls.append("replace")
+            return real_replace(src, dst)
+
+        with mock.patch("os.fsync", fsync), \
+                mock.patch("os.replace", replace), \
+                mock.patch.object(durable, "fsync_dir",
+                                  lambda d: calls.append("fsync_dir")):
+            self.assertTrue(input_conf.migrate(_settings(kb_pause="P"), path))
+        self.assertEqual(["fsync", "replace", "fsync_dir"],
+                         [c for c in calls
+                          if c in ("fsync", "replace", "fsync_dir")][-3:])
+        self.assertIn("fsync", calls[:calls.index("replace")])
+
+
+class FailedMigrationLogsTheSeeksTest(unittest.TestCase):
+    """A failed migration still advances config_version, and seek distances
+    left the schema in v4, so they are lost: logged as lines to copy
+    (owner, 2026-11-21: "Log them, accept"). The kb_* settings are kept."""
+
+    RAW = {"seek_up": 30, "config_version": 3}
+
+    def migrate(self, **kw):
+        path = _tmpdirs.tmpfile("input.conf", "jms-inputconf-")
+        settings = _settings(**kw)
+        with self.assertLogs("input_conf", level="WARNING") as caught:
+            self.assertEqual([], input_conf.migrate(settings, path,
+                                                    raw=self.RAW))
+        return settings, "\n".join(caught.output)
+
+    def test_a_refused_write_logs_them(self):
+        def refused(*_a, **_k):
+            raise PermissionError(errno.EACCES, "Access is denied")
+
+        with mock.patch("os.replace", refused):
+            settings, out = self.migrate(kb_pause="P")
+        self.assertIn("up seek 30", out)
+        self.assertEqual("P", settings.kb_pause)
+
+    def test_an_unwritable_binding_logs_them_too(self):
+        # A lone surrogate is not UTF-8: the write fails with something
+        # other than an OSError.
+        settings, out = self.migrate(kb_pause="\ud800")
+        self.assertIn("up seek 30", out)
+        self.assertEqual("\ud800", settings.kb_pause)
 
 
 class OwnConfigDirTest(unittest.TestCase):

@@ -1151,12 +1151,13 @@ class TileRenderer:
         return Box(w=box[0], h=box[1], bg=theme.PLACEHOLDER_BG, radius=6,
                    id=node_id)
     def _tile(self, item, geom, image_type="Primary", parent_item=False,
-              inherit=True, labels=None):
+              inherit=True, labels=None, parent_art=True):
         """One tile. ``parent_item`` draws an Episode as its *series* —
         the show's name and the show's poster instead of the episode's name
         over the episode still — which is what a Latest-TV row is a list of.
         It changes which image is fetched, not the tile's shape: the caller's
-        ``geom`` still decides that."""
+        ``geom`` still decides that. ``parent_art=False`` keeps the caption
+        and the episode's own ``image_type`` (Upcoming)."""
         ud = item.get("UserData") or {}
         pos = ud.get("PlaybackPositionTicks") or 0
         rt = item.get("RunTimeTicks") or 0
@@ -1185,7 +1186,7 @@ class TileRenderer:
             # recording is an ordinary item again and keeps its resume bar,
             # because neither branch applies to it.
             progress = live_tv.program_progress(item) or progress
-        if parent_item and item.get("Type") == "Episode":
+        if parent_item and parent_art and item.get("Type") == "Episode":
             # The series' poster, via SeriesId/ParentBackdropItemId — see
             # LibrarySource.image_spec. Poster art, so it fits the poster
             # tile the row is already drawing.
@@ -1298,7 +1299,7 @@ class TileRenderer:
     def tile_row(self, title, items, row_id, geom=None, image_type="Primary",
                   on_click=None, parent_item=False,
                   inherit=True, see_all=None, autofocus_first=False,
-                  lazy=False):
+                  lazy=False, parent_art=True):
         """A titled horizontal carousel, full width.
 
         The strip runs edge to edge and carries its own margins *inside* the
@@ -1322,7 +1323,8 @@ class TileRenderer:
             args = (title, items, row_id)
             kw = dict(geom=geom, image_type=image_type, on_click=on_click,
                       parent_item=parent_item, inherit=inherit,
-                      see_all=see_all, autofocus_first=autofocus_first)
+                      see_all=see_all, autofocus_first=autofocus_first,
+                      parent_art=parent_art)
             n = len(items)
             stand_in = self._tile_row(
                 title, items, row_id, geom, see_all,
@@ -1335,7 +1337,8 @@ class TileRenderer:
             self.image_map(items, row_id, geom, image_type,
                            on_click=on_click, parent_item=parent_item,
                            inherit=inherit,
-                           autofocus_first=autofocus_first))
+                           autofocus_first=autofocus_first,
+                           parent_art=parent_art))
 
     def _tile_row(self, title, items, row_id, geom, see_all, content):
         heading = self.section_heading(title, row_id, see_all)
@@ -1468,7 +1471,8 @@ class TileRenderer:
 
     def image_map(self, items, prefix, geom=None, image_type="Primary",
                    on_click=None, async_=False, parent_item=False,
-                   inherit=True, labels=None, autofocus_first=False):
+                   inherit=True, labels=None, autofocus_first=False,
+                   parent_art=True):
         geom = geom or self.art.geom
         # A None is a slot a windowed list has not filled yet (see
         # pagination.spread). It still occupies its place -- the row is the
@@ -1477,7 +1481,8 @@ class TileRenderer:
         # index, so every unfilled slot in the library shares one cached
         # blank instead of minting one per position.
         tiles = [self._tile(it, geom, image_type, parent_item, inherit,
-                            labels) if it else Tile(key="_pending%d" % n)
+                            labels, parent_art=parent_art)
+                 if it else Tile(key="_pending%d" % n)
                  for n, it in enumerate(items)]
         s = self.art.strips.strip(tiles, geom, async_=async_)
         regions = []

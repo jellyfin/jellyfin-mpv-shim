@@ -346,6 +346,17 @@ class TestLongDropdownScroll(unittest.TestCase):
             time.sleep(0.2)
         self.assertEqual(self.picked, [(1, "Item 1")])
 
+    def _state_when(self, pred, timeout=4):
+        """The renderer's state once ``pred`` holds, polled: it answers
+        asynchronously, and one read after a fixed sleep failed this class
+        on a loaded run (review round D, C22). The last state if never."""
+        deadline = time.time() + timeout
+        st = self.app.debug_state() or {}
+        while not pred(st) and time.time() < deadline:
+            time.sleep(0.05)
+            st = self.app.debug_state() or {}
+        return st
+
     def _geo(self):
         st = self.app.debug_state()
         self.assertTrue(st and st.get("dd_geo"), "no popup geometry")
@@ -362,8 +373,10 @@ class TestLongDropdownScroll(unittest.TestCase):
         # grab the thumb and drag it to the bottom of the track
         self.app.debug(cmd="down", x=x, y=track_y + th / 2)
         self.app.debug(cmd="moveto", x=x, y=track_y + track_h)
-        time.sleep(0.4)
-        _st2, g2 = self._geo()
+        st2 = self._state_when(
+            lambda s: (s.get("dd_geo") or {}).get("off", 0) > 0)
+        self.assertTrue(st2.get("dd_geo"), "no popup geometry")
+        g2 = st2["dd_geo"]
         self.app.debug(cmd="up", x=x, y=track_y + track_h)
         self.assertGreater(g2["off"], 0, "dragging the thumb did not scroll")
         self.assertEqual(self.picked, [],
@@ -376,12 +389,13 @@ class TestLongDropdownScroll(unittest.TestCase):
         self.assertTrue(self.app.ready.wait(15))
         time.sleep(0.5)
         self.app.debug(cmd="moveto", id="under-btn")
-        time.sleep(0.3)
-        self.assertEqual(self.app.debug_state().get("hover"), "under-btn",
+        st = self._state_when(lambda s: s.get("hover") == "under-btn")
+        self.assertEqual(st.get("hover"), "under-btn",
                          "fixture is wrong: the button never hovers")
         # ...and stops once a popup is over the page
         self.app.debug(cmd="click", id="long-dd")
-        time.sleep(0.4)
+        self.assertTrue(self._state_when(lambda s: s.get("dd_open"))
+                        .get("dd_open"), "popup did not open")
         self.app.debug(cmd="moveto", id="under-btn")
         time.sleep(0.3)
         self.assertIsNone(self.app.debug_state().get("hover"),

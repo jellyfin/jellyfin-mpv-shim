@@ -115,7 +115,8 @@ class FakeManager:
         tombstones resolve to the same content key the rows carry."""
         return CONTENT_SERVER
 
-    def enqueue(self, server_uuid, item_id, item_type, origin=ORIGIN_USER):
+    def enqueue(self, server_uuid, item_id, item_type, include_watched=False,
+                origin=ORIGIN_USER):
         self.enqueued.append((server_uuid, item_id, item_type, origin))
         # Write the row the real one would. Recording the call and nothing
         # else made every pass see a virgin catalog, so no test could observe
@@ -143,7 +144,9 @@ class FakeManager:
                 SyncManager._record_permanent_failure(
                     self, self.db.get(pending["item_id"]))
 
-    def delete(self, item_id=None, only_if_auto=False, **kw):
+    def delete(self, item_id=None, series_id=None, season_id=None,
+               watched_only=False, watched_all=False, playlist_id=None,
+               only_if_auto=False, playlist_server_id=None):
         """Models `only_if_auto`, which is the whole subject of the reaper's
         claim: a fake that ignored it would delete rows the real manager
         refuses to, making the race untestable while reporting a pass."""
