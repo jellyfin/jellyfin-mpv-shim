@@ -8,7 +8,7 @@ msgstr ""
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-10-24 02:13-0400\n"
 "PO-Revision-Date: 2026-12-16 10:29+0000\n"
-"Last-Translator: Manuel Cid <manuelcidrodriguez@gmail.com>\n"
+"Last-Translator: miluchin <milumiluchin@gmail.com>\n"
 "Language-Team: Galician <https://translate.jellyfin.org/projects/jellyfin/"
 "jellyfin-mpv-shim/gl/>\n"
 "Language: gl\n"
@@ -221,24 +221,20 @@ msgstr "Intentar saltar os anuncios"
 #. Button drawn over the video during a preview of a coming episode.
 #. Pressing it jumps past it. An imperative verb phrase.
 #: jellyfin_mpv_shim/media.py
-#, fuzzy
 msgid "Skip Preview"
-msgstr "Saltar introdución"
+msgstr "Saltar previsualización"
 
 #. Confirmation drawn over the video after a preview was jumped past. Past
 #. tense.
 #: jellyfin_mpv_shim/media.py
-#, fuzzy
 msgid "Skipped Preview"
-msgstr "Introdución saltada"
+msgstr "Previsualización saltada"
 
 #. Prompt drawn over the video offering to jump past a preview, shown when
 #. the viewer seeks into it.
 #: jellyfin_mpv_shim/media.py
-#, fuzzy
-#| msgid "Seek to Skip Intro"
 msgid "Seek to Skip Preview"
-msgstr "Intentar saltar a introdución"
+msgstr "Intentar saltar a previsualización"
 
 #. Button drawn over the video during a "previously on" recap. Pressing it
 #. jumps past it. An imperative verb phrase.
@@ -261,10 +257,8 @@ msgstr "Intentar saltar o resumo"
 #. Button drawn over the video while an episode's opening titles play.
 #. Pressing it jumps past them. An imperative verb phrase.
 #: jellyfin_mpv_shim/media.py
-#, fuzzy
-#| msgid "Skipped Intro"
 msgid "Skip Intro"
-msgstr "Introdución Saltada"
+msgstr "Saltar introdución"
 
 #. Confirmation drawn over the video after the opening titles were jumped
 #. past. Past tense.
@@ -430,10 +424,8 @@ msgstr "Cambiar Perfil de Reprodución de Vídeo"
 #. settings menu of the playback controls.
 #: jellyfin_mpv_shim/menu.py jellyfin_mpv_shim/mpvtk_browser/hud.py
 #: jellyfin_mpv_shim/osc_bridge.py
-#, fuzzy
-#| msgid "Quit and Mark Unwatched"
 msgid "Quit and Mark Unplayed"
-msgstr "Saír e Marcar como Non visto"
+msgstr "Saír e Marcar como Non emitido"
 
 #. Saves a still of the current frame. On the in-player menu and on the
 #. settings menu of the playback controls. An imperative verb here.
@@ -506,7 +498,6 @@ msgstr "Sen Transcodificación"
 #. Entry in the transcode quality menu, meaning the highest quality on
 #. offer.
 #: jellyfin_mpv_shim/menu.py jellyfin_mpv_shim/osc_bridge.py
-#, fuzzy
 msgid "Maximum"
 msgstr "Máxima"
 
