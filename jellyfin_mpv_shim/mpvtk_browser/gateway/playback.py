@@ -13,7 +13,8 @@ log = logging.getLogger("mpvtk_browser.gateway.playback")
 
 
 class PlaybackMixin(GatewayCore):
-    def on_browse_enter(self):
+    def on_browse_enter(self, page=True):
+        """The answer, and ``page``, are `set_browse_window`'s."""
         from ...player import playerManager
         # mpvtk_active tells the player the in-window UI is on screen — it
         # gates the idle-quit and makes `q` return to the library.
@@ -26,7 +27,8 @@ class PlaybackMixin(GatewayCore):
         playerManager.mpvtk_active = True
         # Logo-free, free-resizing browse window (not force_window()'s menu
         # splash) — removes the Jellyfin icon and stops aspect-ratio snapping.
-        if playerManager.set_browse_window(True) is False:
+        window = playerManager.set_browse_window(True, page=page)
+        if window is False:
             # A video started while it waited for mpv, and keeps the window.
             # The browser's enter_browse reads this as the decline.
             return False
@@ -42,6 +44,7 @@ class PlaybackMixin(GatewayCore):
         # places it ends. The other is on_minimize; see there.
         playerManager.clear_deinterlace_override()
         playerManager.clear_aspect_override()
+        return window
 
     def apply_browser_fullscreen(self):
         """Push a just-written ``browser_fullscreen`` at the window (#729).

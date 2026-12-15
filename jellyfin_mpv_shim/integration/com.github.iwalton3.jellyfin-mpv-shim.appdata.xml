@@ -75,7 +75,6 @@
   <provides>
     <binary>jellyfin-mpv-shim</binary>
   </provides>
-  <launchable type="desktop-id">com.github.iwalton3.jellyfin-mpv-shim.desktop</launchable>
 
   <content_rating type="oars-1.1" />
   <releases>

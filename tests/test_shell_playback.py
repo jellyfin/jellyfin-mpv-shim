@@ -633,7 +633,8 @@ class TestHudScrimAndAutohide(unittest.TestCase):
     def setUp(self):
         from jellyfin_mpv_shim.conf import settings
         self.settings = settings
-        for key in ("hud_scrim", "hud_autohide", "hud_hide_secs"):
+        for key in ("hud_scrim", "hud_autohide", "hud_hide_secs",
+                    "hud_wake_deadzone"):
             self.addCleanup(setattr, settings, key, getattr(settings, key))
 
     def _browser(self):
@@ -762,9 +763,11 @@ class TestHudScrimAndAutohide(unittest.TestCase):
 
         self.settings.hud_autohide = "always"
         self.settings.hud_hide_secs = 1.5
+        self.settings.hud_wake_deadzone = 12
         opts = HudMixin().hud_key_opts()
         self.assertEqual(opts["mode"], "always")
         self.assertEqual(opts["hide"], 1.5)
+        self.assertEqual(opts["deadzone"], 12)
 
 
 class TestPlaybackHudMenusAndFavorite(unittest.TestCase):
@@ -913,6 +916,37 @@ class TestPlaybackHudMenusAndFavorite(unittest.TestCase):
         self.assertTrue(any("quality" in l.lower() for l in labels),
                         "Video Quality is unreachable at this width: %r"
                         % (labels,))
+
+    def test_the_aspect_menu_offers_both_fills_as_one_choice(self):
+        """#853. The fill rows and the ratio rows are one choice, so only
+        one carries the tick: with a zoom in effect, Auto is not ticked
+        even though no aspect is forced."""
+        b, ctl = self._browser()
+        ctl.get_fill = lambda: "zoom"
+        b.hud.menu = "aspect"
+        nodes, handlers = build_scene(b, (1280, 720))
+        menu = next(n for n in nodes if n.get("id") == "hud-menu")
+        items = menu["items"]
+        zoom = items.index("Zoom to fill (crop)")
+        stretch = items.index("Stretch to fill")
+        self.assertTrue(menu["icons"][zoom])
+        self.assertFalse(menu["icons"][items.index("Auto")])
+        self.assertFalse(menu["icons"][stretch])
+        handlers["hud-menu"]["select"](stretch, items[stretch])
+        self.assertIn(("set_fill", ("stretch",)), ctl.transport)
+
+    def test_every_way_mpv_says_no_forced_ratio_ticks_auto(self):
+        """-1 is mpv's default and -2 its "no container ratio either"; a
+        `video-aspect-override` in the user's mpv.conf can hold both."""
+        for held, auto in ((-1.0, True), (-2.0, True), (4 / 3, False)):
+            with self.subTest(held):
+                b, ctl = self._browser()
+                ctl.get_aspect = lambda held=held: held
+                b.hud.menu = "aspect"
+                nodes, _h = build_scene(b, (1280, 720))
+                menu = next(n for n in nodes if n.get("id") == "hud-menu")
+                self.assertEqual(
+                    auto, bool(menu["icons"][menu["items"].index("Auto")]))
 
     def test_settings_menu_back_and_dismiss(self):
         b, _ctl = self._browser()
@@ -1228,7 +1262,7 @@ class TestPlaybackLifecycle(unittest.TestCase):
         b.minimize()
         film = {"stopped": False, "is_audio": False, "id": "m1",
                 "position": 0, "duration": 10}
-        self.ctl.on_browse_enter = lambda: b.on_playstate(film)
+        self.ctl.on_browse_enter = lambda page: b.on_playstate(film)
         b.enter_browse()
         self.assertFalse(b._browsing)
         self.assertEqual(app.active[-1], False,
@@ -1256,7 +1290,7 @@ class TestPlaybackLifecycle(unittest.TestCase):
         b.minimize()
         b.on_playstate({"stopped": False, "is_audio": False, "id": "m1",
                         "position": 0, "duration": 10})
-        self.ctl.on_browse_enter = lambda: False
+        self.ctl.on_browse_enter = lambda page: False
         b.enter_browse()
         return b, app
 
@@ -1301,7 +1335,7 @@ class TestPlaybackLifecycle(unittest.TestCase):
         b.on_playstate({"stopped": False, "is_audio": False, "id": "m1",
                         "position": 0, "duration": 10})
 
-        def declined():
+        def declined(page):
             app.claim_keys(("SPACE",))
             return False
 
@@ -2423,6 +2457,15 @@ class TestPlaybackInfoPanel(unittest.TestCase):
         self.assertNotIn("…", flat)
 
 
+def _wait(predicate, timeout=3.0):
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        if predicate():
+            return True
+        time.sleep(0.01)
+    return predicate()
+
+
 class AStaleVideoPlaystateTest(unittest.TestCase):
     """A snapshot of a video that has since stopped does not take the window.
 
@@ -2471,3 +2514,31 @@ class AStaleVideoPlaystateTest(unittest.TestCase):
         b = self._browser(["v1"])
         b.on_playstate(dict(self.VIDEO))
         self.assertFalse(b._browsing)
+
+    SONG = {"stopped": False, "is_audio": True, "id": "a1",
+            "position": 0.0, "duration": 200.0}
+
+    def _advancing_to(self, now):
+        """The film's snapshot passed the check; by the yield the player had
+        moved on to ``now``. The player's refresh re-pushes what it holds."""
+        b = self._browser(["v1", now["id"]])
+        b.controller.refresh_playstate = lambda: b.on_playstate(dict(now))
+        return b
+
+    def test_an_advance_to_a_song_during_the_yield_puts_the_library_back(self):
+        """A film skipped half a second in, onto a song: the song's
+        playstate puts the library back, and the film's late one must not
+        then yield the window to video under it (black background, HUD mode,
+        behind music). The yield asks again and lets the player's current
+        state have the last word."""
+        b = self._advancing_to(self.SONG)
+        b.on_playstate(dict(self.VIDEO))
+        self.assertTrue(b._browsing, "the film's late yield took the library "
+                                     "away from the song")
+        self.assertEqual(1, b.controller.entered)
+
+    def test_an_advance_to_another_video_still_keeps_the_window(self):
+        b = self._advancing_to(dict(self.VIDEO, id="v2"))
+        b.on_playstate(dict(self.VIDEO))
+        self.assertFalse(b._browsing, "re-entered browse over the next video")
+        self.assertEqual(0, b.controller.entered)

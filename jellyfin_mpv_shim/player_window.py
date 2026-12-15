@@ -115,12 +115,23 @@ class WindowMixin:
 
         def stop(self, leave_group: bool = ...) -> None: ...
 
+        # A page is one of the doors out of a picture force (#853), like
+        # the library and minimize; the force is the player's.
+        def clear_aspect_override(self) -> None: ...
+
         def idle_quit(self, reason: str = ...) -> None: ...
 
         def _handle_mpv_disconnect(self) -> None: ...
 
         # ReportingMixin.
         def upd_player_hide(self) -> None: ...
+
+    #: A comic page is the loaded file. `set_browse_window(True)` is called
+    #: again whenever something stops, up to 5 s late (the timeline thread),
+    #: and leaves the page alone while the browser wants one there. `_loading`
+    #: is set before a start clears this: in between, "no page" would read as
+    #: a page that was lost, and it would be loaded over the film.
+    _page_up = False
 
     #: mpv's ``--target-colorspace-hint``, spelled once. Both backends expose
     #: options as attributes with the dashes turned into underscores.
@@ -230,6 +241,18 @@ class WindowMixin:
         wlog.info("colorspace hint restored to %r <- %s",
                   self._colorspace_hint, _caller())
 
+    def _write_window(self, **props):
+        """The one writer of the window's shape and paint: ``keepaspect``,
+        ``force_window`` and ``background`` (in the order given).
+
+        Five sites flipped ``keepaspect`` on their own, and the stretched-
+        film bug was two of them landing in the wrong order
+        (`PictureViewHandoffTest`). Callers keep their own guards and
+        catches; `tests/test_source_invariants.py` keeps new writers out.
+        """
+        for name, value in props.items():
+            setattr(self._player, name, value)
+
     def _set_force_window(self, value):
         """Single authority for force_window.
 
@@ -254,7 +277,7 @@ class WindowMixin:
             # the tray come back where the user left it.
             self._save_window_geometry()
             size = self._reopen_window_size()
-        self._player.force_window = value
+        self._write_window(force_window=value)
         if not value:
             # Only once the window is gone. Writing geometry while it still
             # exists is a resize *command* (see _sync_window_geometry), and on
@@ -530,6 +553,11 @@ class WindowMixin:
             if not self._current_is_audio():
                 return False
             self.stop()
+        # Before the writes: the stop above has the browser claim the window
+        # again, on another thread.
+        self._page_up = True
+        # A zoom, stretch or ratio forced for the film is not the page's.
+        self.clear_aspect_override()
         from .player import _mpv_errors     # per call: see the module docs
         try:
             # **keepaspect, first.** set_browse_window turns it OFF so the
@@ -538,7 +566,7 @@ class WindowMixin:
             # loaded to fill the window. A comic page came out distorted,
             # and video-zoom had no visible effect at all, because a
             # stretched picture already fills the window at every zoom.
-            self._player.keepaspect = True
+            self._write_window(keepaspect=True)
             # A shader pack is for moving pictures. It sits on the mpv
             # instance until something takes it off, so an anime-upscaling
             # chain would run over every comic page -- at 1600x2400 or
@@ -612,7 +640,7 @@ class WindowMixin:
                 # Nothing is playing, so the window is the library's: back
                 # to free resizing, or the next resize snaps to the shape
                 # of the comic page that just left.
-                self._player.keepaspect = False
+                self._write_window(keepaspect=False)
         except _mpv_errors:
             self._handle_mpv_disconnect()
         except Exception:
@@ -632,6 +660,7 @@ class WindowMixin:
         # inherited the suspension would play unshaded. _play_media resumes
         # too, so this is belt and braces on the path that has no video.
         self._resume_shaders_after_still()
+        self._page_up = False
         if not self._mpv_alive or self._video is not None:
             return
         if self.mpvtk_active:
@@ -644,8 +673,12 @@ class WindowMixin:
         that fits the picture in the window — so 0 is "fits" and 1 is twice
         that. ``mpvtk_browser.gateway.picture`` turns a reading mode into
         one.
+
+        Not over a film, playing or still opening: a page can be extracted
+        after one was started. Not "only while a page is up" either, because
+        `show_picture` can be deferred and this run before it.
         """
-        if not self._mpv_alive:
+        if not self._library_showing() or self._loading:
             return
         from .player import _mpv_errors     # per call: see the module docs
         try:
@@ -660,7 +693,7 @@ class WindowMixin:
         except Exception:
             wlog.debug("could not set the picture view", exc_info=True)
 
-    def set_browse_window(self, enabled: bool):
+    def set_browse_window(self, enabled: bool, page: bool = True):
         """Persistent window for the in-window mpvtk browser.
 
         With the in-window UI there is exactly one window, and its state is
@@ -668,6 +701,7 @@ class WindowMixin:
 
             state                          playback_abort  force_window
             library browser                yes             yes
+            a comic page (`_page_up`)      no              yes
             media playing                  no              yes
             "minimized" (tray only)        yes             no
             cast to, library not open      no              no
@@ -684,8 +718,15 @@ class WindowMixin:
         background) and free resizing (keepaspect-window=no, like the mpvtk
         demo) so the window doesn't snap to a media aspect ratio.
 
+        ``page`` is whether the browser wants a comic page in the window. One
+        it does not want is stopped here like any other file: clearing it goes
+        through ``run_action``, which can defer or drop it. A caller that does
+        not know the route leaves the page alone.
+
         Returns False when it declined: mpv had to be built, and a video
-        started while this waited for it. None otherwise."""
+        started while this waited for it. True when the window is empty now,
+        so a page the browser thinks is there is not. None otherwise: a page
+        is up, or a start or playback has the window."""
         from .player import _mpv_errors
 
         # getattr throughout: a trace that raises is worse than no trace, and
@@ -716,13 +757,16 @@ class WindowMixin:
                           "<- %s", _caller())
                 return False
         release_failed = False
+        page_up = (page and self._page_up and self._video is None
+                   and not self._loading)
         try:
             if enabled:
                 try:
                     # A UI window resizes freely; keeping the aspect would
                     # snap it to whatever was last played. Restored by
-                    # browse_yield() for real video.
-                    self._player.keepaspect = False
+                    # browse_yield() for real video. A comic page keeps it.
+                    if not page_up:
+                        self._write_window(keepaspect=False)
                 except Exception:
                     pass  # older mpv without the property; harmless
                 # An idle window's colorspace has to keep tracking the
@@ -743,9 +787,9 @@ class WindowMixin:
                 # mpv then paints its own background there — black against
                 # the UI's dark grey. These are global vo options, so they
                 # survive the file change.
-                self._player.background = "color"
+                self._write_window(background="color")
                 self._player.background_color = BROWSE_BG_HEX
-                self._player.force_window = True
+                self._write_window(force_window=True)
                 self._player.keep_open = True
                 self._player.image_display_duration = "inf"
                 # force_window with nothing loaded is an empty window
@@ -770,7 +814,8 @@ class WindowMixin:
                 # torn down mid-read — which is what made these look like
                 # random TLS/network faults rather than us aborting our own
                 # playback.
-                if self._video is None and not self._showing_browse_bg:
+                if (self._video is None and not self._showing_browse_bg
+                        and not page_up):
                     if self._loading:
                         # Deferred, not skipped. Stopping here is what used to
                         # abort our own in-flight open; but simply dropping it
@@ -782,14 +827,17 @@ class WindowMixin:
                     else:
                         self._player.command("stop")
                         self._showing_browse_bg = True
-                        self._browse_bg_deferred = False
+                        self._page_up = self._browse_bg_deferred = False
                 self._apply_browse_fullscreen()
+                if (self._showing_browse_bg and self._video is None
+                        and not self._loading):
+                    return True
             else:
                 try:
-                    self._player.keepaspect = True
+                    self._write_window(keepaspect=True)
                 except Exception:
                     pass
-                self._showing_browse_bg = False
+                self._showing_browse_bg = self._page_up = False
                 self._player.image_display_duration = 1
                 self._player.keep_open = False
                 # Same _loading guard as the enable branch above: _video is
@@ -982,8 +1030,6 @@ class WindowMixin:
     def _window_command(self, *args):
         from .player import _mpv_errors
 
-        if not self._mpv_alive:
-            return False
         try:
             self._player.command(*args)
             return True
@@ -1047,9 +1093,10 @@ class WindowMixin:
 
         if not self._mpv_alive:
             return
-        self._showing_browse_bg = False
+        wlog.info("browse=yield <- %s", _caller())
+        self._showing_browse_bg = self._page_up = False
         try:
-            self._player.keepaspect = True
+            self._write_window(keepaspect=True)
             if settings.fullscreen and not self.fullscreen_disable:
                 self._player.fs = True
             try:
@@ -1064,8 +1111,8 @@ class WindowMixin:
                 # those are the user's own mpv.conf values, and with
                 # mpv_ext_no_ovr they are deliberately theirs (#886).
                 pristine = getattr(self, "_background_pristine", None) or {}
-                self._player.background = pristine.get(
-                    "background", MPV_DEFAULT_BACKGROUND)
+                self._write_window(background=pristine.get(
+                    "background", MPV_DEFAULT_BACKGROUND))
                 self._player.background_color = pristine.get(
                     "background_color", MPV_DEFAULT_BACKGROUND_HEX)
             except Exception:
@@ -1095,7 +1142,7 @@ class WindowMixin:
                 return
         try:
             if enabled:
-                self._player.force_window = True
+                self._write_window(force_window=True)
                 self._player.keep_open = True
                 self._player.image_display_duration = "inf"
                 self._player.play(get_resource("logo.png"))

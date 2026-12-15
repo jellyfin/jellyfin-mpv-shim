@@ -14,6 +14,7 @@
 #     wildly different cost.
 # ---------------------------------------------------------------------------
 
+import contextlib
 import functools
 import logging
 import os
@@ -231,6 +232,12 @@ if hasattr(mpv, "ShutdownError"):
 else:
     _mpv_errors = (BrokenPipeError, TimeoutError)
 
+def _mpv_refusal():
+    """What a closed handle raises (`mpv_guard`): the backend's own
+    dead-mpv error, so the `_mpv_errors` guards already catch it."""
+    return getattr(mpv, "ShutdownError", BrokenPipeError)
+
+
 # How long to wait for an mpv command's reply once the app is quitting.
 # Only the external (jsonipc) backend needs it: a command there is a
 # request/response over a socket waited for with
@@ -280,6 +287,27 @@ def _source_height(video):
                 return int(stream["Height"])
     except Exception:
         log.debug("could not read the source height", exc_info=True)
+    return None
+
+
+def _source_is_hdr(video):
+    """Whether what is about to play is HDR, from the MediaSource: True,
+    False, or None when the server does not say (no video stream, or an
+    ``Unknown`` range), which "sdr-only" treats as software. A transcode the
+    server tone-maps to SDR still reads HDR here: the source is all there is
+    before playback starts, and software is the side that cannot break."""
+    try:
+        streams = (getattr(video, "media_source", None) or {}).get(
+            "MediaStreams") or []
+        for stream in streams:
+            if stream.get("Type") != "Video":
+                continue
+            rng = stream.get("VideoRangeType") or stream.get("VideoRange")
+            if not rng or rng == "Unknown":
+                return None
+            return rng != "SDR"
+    except Exception:
+        log.debug("could not read the source range", exc_info=True)
     return None
 
 
@@ -658,8 +686,32 @@ def _mark_own_close(handle):
         _set_shutdown_seen(handle)
 
 
+def _outgoing(handle):
+    """The teardown an mpv owes, recorded when it is marked dead and read by
+    the re-open that replaces it: ``arranged`` is set once it has a running
+    thread and nothing of mpv's end is still to land, ``until`` is when the
+    re-opens waiting for it give up. On the handle, so it cannot be another
+    one's, and through `__dict__` for the reason `_shutdown_seen` gives."""
+    return handle.__dict__.setdefault(
+        "_jms_outgoing", {"arranged": Event(), "until": None})
+
+
+def _started_by_us(handle):
+    """Whether this mpv is a process the app started. An mpv the user runs
+    (`mpv_ext_start: false`) is never quit or killed. The handle's own
+    answer, not the setting's: that one is about the next launch."""
+    return getattr(handle, "__dict__", {}).get("mpv_process") is not None
+
+
+def mpv_quit_wait():
+    """Seconds mpv gets to quit at the app's exit (`mpv_quit_wait_secs`)."""
+    return max(1, settings.mpv_quit_wait_secs)
+
+
 #: How long a libmpv quit may take before the handle is destroyed anyway.
 MPV_QUIT_WAIT = 3.0
+#: How long re-opens wait, in all, for the previous mpv to be gone.
+OUTGOING_WAIT = 10.0
 
 
 def _quiesce_libmpv(handle):
@@ -673,20 +725,25 @@ def _quiesce_libmpv(handle):
     overlap the destroy. This is the order python-mpv's own warning gives.
     Never from the event thread: every caller runs `_terminate_mpv` on a
     thread of its own. A wedged core is destroyed anyway, after
-    `MPV_QUIT_WAIT`."""
+    `MPV_QUIT_WAIT`.
+
+    A handler of our own, **never unregistered**, and not the library's
+    `prepare_and_wait_for_event`: that takes its handler out of the list
+    python-mpv is walking, which can make the walk step over the one behind
+    it -- the guard's wait for the event client (`mpv_guard`)."""
     try:
         if handle.core_shutdown:
             return              # the user closed the window: already down
-        # catch_errors=False: otherwise any observer raising while the core
-        # winds down ends this wait early, and terminate() races it again.
-        with handle.prepare_and_wait_for_event("shutdown",
-                                               timeout=MPV_QUIT_WAIT,
-                                               catch_errors=False):
-            handle.quit()
+        down = Event()
+        handle.event_callback("shutdown")(lambda _event: down.set())
+        handle.quit()
+        if not down.wait(MPV_QUIT_WAIT):
+            log.debug("mpv did not shut down within %.0fs of its quit",
+                      MPV_QUIT_WAIT)
     except Exception as exc:
         # By name: a stand-in backend without the class would make the
         # except clause itself raise, killing the terminate thread.
-        if type(exc).__name__ != "ShutdownError":  # waiting ends in this
+        if type(exc).__name__ != "ShutdownError":  # it got there first
             log.debug("mpv did not shut down cleanly before terminate",
                       exc_info=True)
 
@@ -711,7 +768,8 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
     # Re-opens that failed (`_reopen_mpv`), and the last one's error.
     _mpv_build_failures = 0
     _mpv_build_error = None
-    # A re-open failed and the app is shutting down: nothing builds again.
+    # The app is shutting down (its exit, or a failed re-open): nothing
+    # builds again.
     _mpv_exiting = False
     # Called with the error when mpv cannot be re-created; main() wires it
     # to its orderly exit. Class-level for players built with __new__.
@@ -902,6 +960,12 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         #: alone. Same rule as `_render_written` above, at a property that
         #: has no preset behind it. Re-read per mpv -- see _init_mpv.
         self._aspect_pristine = _UNSET
+        #: The gear menu's Zoom/Stretch to fill (#853): "zoom", "stretch" or
+        #: None, with the aspect force's lifetime. Zoom owns `panscan` the
+        #: way that force owns `video-aspect-override`; stretch IS an aspect
+        #: force, at the window's ratio.
+        self._fill = None
+        self._panscan_pristine = _UNSET
         #: Bumped when the session the playback HUD belonged to ends.
         #: `run_action` stamps every DEFERRED ui action with the value it
         #: saw and the drain drops one whose stamp has moved. A gear-menu
@@ -1010,11 +1074,7 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         # Wait for a previous instance's terminate to finish before a re-open
         # builds a new one — see _terminate_thread. Joining (not polling) also
         # avoids the libmpv segfault from touching a handle mid-teardown.
-        term = self._terminate_thread
-        if term is not None and term.is_alive():
-            term.join(timeout=10)
-            if term.is_alive():
-                log.warning("Previous mpv terminate did not finish in time.")
+        self._await_outgoing()
         self._terminate_thread = None
 
         # Discard tasks the outgoing instance queued while tearing down. Its
@@ -1022,7 +1082,7 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         # finished_callbacks onto evt_queue; if they survive into the re-opened
         # session the pump runs them against the NEW video — _handle_mpv_shutdown
         # nulls self._video, after which the new player's eof is ignored and
-        # auto-advance silently stops. Unless the join above timed out, the
+        # auto-advance silently stops. Unless the wait above ran out, the
         # old event thread is dead and nothing re-queues after this drain;
         # a timeout is given up on (docs/do-not-fix.md F53).
         while True:
@@ -1040,6 +1100,48 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
             except Exception:
                 log.debug("Stopping previous trickplay failed", exc_info=True)
             self.trickplay = None
+
+    def _begin_terminate(self, handle, at_exit=False):
+        """The one way a terminate starts. Started before it is published:
+        a re-open joins what it finds, and `join` on a thread that has not
+        started raises.
+
+        Last in whatever ends an mpv: from here a re-open may go ahead, so
+        anything the old one's end does to shared state -- dropping the
+        video, queueing a task -- has to have happened."""
+        term = Thread(target=self._terminate_mpv, args=(handle,),
+                      kwargs={"at_exit": at_exit}, daemon=True)
+        term.start()
+        self._terminate_thread = term
+        _outgoing(handle)["arranged"].set()
+        return term
+
+    def _await_outgoing(self):
+        """Before building on top of a dead mpv: wait until its teardown is
+        arranged, then for it to finish. mpv counts as dead from the instant
+        it says so, a moment before its teardown exists, and a re-open in
+        that moment found nothing to join and lost the new video to the old
+        one's shutdown. `OUTGOING_WAIT` covers both waits, and both of a
+        re-open's calls here; then it is given up on (do-not-fix F53)."""
+        handle = getattr(self, "_player", None)
+        if self._mpv_alive or self._mpv_exiting:
+            return
+        outgoing = getattr(handle, "__dict__", {}).get("_jms_outgoing")
+        if outgoing is None:        # none yet, or one still being built
+            return
+        if outgoing["until"] is None:
+            outgoing["until"] = time.monotonic() + OUTGOING_WAIT
+
+        def left():
+            return max(0.0, outgoing["until"] - time.monotonic())
+
+        arranged = outgoing["arranged"].wait(left())
+        term = self._terminate_thread
+        if term is not None and term is not threading.current_thread():
+            term.join(left())
+            arranged = arranged and not term.is_alive()
+        if not arranged:
+            log.warning("Previous mpv terminate did not finish in time.")
 
     def _effective_osc_style(self):
         """The OSC style this mpv should be built with.
@@ -1165,7 +1267,7 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
             # Only now: both backends assign their own bookkeeping through
             # __setattr__ on the way up, and some of it really is a plain
             # Python attribute. See mpv_guard.arm.
-            mpv_guard.arm(player)
+            mpv_guard.arm(player, refuse_with=_mpv_refusal())
             return player
 
     def _init_mpv(self, caller=None):
@@ -1259,10 +1361,7 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
             _set_shutdown_seen(player)
             self._mpv_building = None
         self._mark_mpv_dead()
-        self._terminate_thread = Thread(
-            target=self._terminate_mpv, args=(player,), daemon=True
-        )
-        self._terminate_thread.start()
+        self._begin_terminate(player)
 
     def _configure_new_mpv(self, osc_style):
         """Everything `_init_mpv` does to a handle once it exists."""
@@ -1291,6 +1390,7 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         # again, and the previous handle's value is not this one's. The
         # OVERRIDE deliberately survives -- _play_media re-asserts it.
         self._aspect_pristine = _UNSET
+        self._panscan_pristine = _UNSET
         self._snapshot_render_pristine()
         self._snapshot_background_pristine()
 
@@ -1427,7 +1527,7 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
 
         self._bind_mpv_handlers()
 
-        self._showing_browse_bg = False
+        self._showing_browse_bg = self._page_up = False
         if settings.enable_gui:
             # One window is shared by the browser and playback and the user
             # sizes it to suit, so mpv must not resize it on their behalf.
@@ -1448,20 +1548,37 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         """The one place `_mpv_alive` goes True. A handle that shut down
         while it was being built is a failed build, not a live mpv."""
         with _LIFECYCLE_LOCK:
-            if _shutdown_seen(player):
+            # From here mpv's "shutdown" closes the handle and marks it dead
+            # in one step (`_mark_mpv_dead`); before it, mid-build, the
+            # guard only closes it and the check below fails the build.
+            # Installed BEFORE the check: the guard may have closed the
+            # handle with the player's handler still to run, and one that
+            # closes it after the check finds this hook.
+            mpv_guard.on_shutdown(player, functools.partial(
+                self._mark_mpv_dead, player, close=True))
+            if _shutdown_seen(player) or mpv_guard.is_closed(player):
                 raise MpvShutDownDuringBuild(
                     "mpv shut down before its build finished")
             self._mpv_building = None
             self._mpv_alive = True
 
-    def _mark_mpv_dead(self, player=None):
+    def _mark_mpv_dead(self, player=None, close=False):
         """The one place `_mpv_alive` goes False. With `player`, only while
         it is still the current handle: a superseded handle's late terminate
-        must not mark its successor dead. Returns whether it flipped."""
+        must not mark its successor dead. Returns whether it flipped.
+
+        ``close`` also closes `player` (`mpv_guard`) in the same step, so no
+        call can be refused while mpv still counts as alive -- a refusal
+        there would win the flip in `_handle_mpv_disconnect` and run the
+        lost-connection path for a window the user closed."""
         with _LIFECYCLE_LOCK:
+            if close:
+                mpv_guard.mark_closed(player)
             if player is not None and player is not self._player:
                 return False
             was_alive = self._mpv_alive
+            if was_alive:
+                _outgoing(self._player)     # before anyone can see it dead
             self._mpv_alive = False
             return was_alive
 
@@ -1477,12 +1594,9 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         caller = player_window._caller()
         failures = self._mpv_build_failures
         # The previous mpv's terminate, outside `_lock`, so nothing else that
-        # takes it waits on a dying mpv too. `_teardown_player` joins it again,
+        # takes it waits on a dying mpv too. `_teardown_player` waits again,
         # which is then instant. A play arrives here holding `_lock` already.
-        term = self._terminate_thread
-        if (term is not None and term is not threading.current_thread()
-                and not self._mpv_alive):
-            term.join(timeout=10)
+        self._await_outgoing()
         with self._lock:
             if self._mpv_alive:
                 return True
@@ -1702,6 +1816,10 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         # ways to get half of it.
         self._observe("window-maximized", self._on_border_change)
         self._observe("fullscreen", self._on_border_change)
+        # A stretch to fill follows the window, and the file's rotation, which
+        # mpv knows only once the file is open.
+        self._observe("osd-dimensions", self._on_stretch_moved)
+        self._observe("video-params/rotate", self._on_stretch_moved)
         self._observe("eof-reached", self._on_eof_reached)
         self._observe("playback-abort", self._on_playback_abort)
         self._observe("seeking", self._on_seeking)
@@ -1710,7 +1828,10 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         self._observe("mute", self._on_volume_change)
         self._observe("volume", self._on_volume_change)
         p.event_callback("file-loaded")(self._on_file_loaded)
-        self._observe("current-tracks/audio/codec", self._on_audio_codec_change)
+        self._observe("current-tracks/audio/codec", self._on_audio_track_change)
+        # The downmix is per layout: a same-codec track can change it.
+        self._observe("current-tracks/audio/demux-channels",
+                      self._on_audio_track_change)
         p.event_callback("end-file")(self._on_end_file)
         # Bound to this handle, like quit_callback: a replaced handle's late
         # shutdown must not mark or terminate its successor.
@@ -2050,6 +2171,10 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         else:
             self.syncplay.on_buffer_done()
 
+    def _on_stretch_moved(self, _name, _value):
+        if self._fill == "stretch":
+            self.put_task(self._fit_stretch)
+
     def _on_volume_change(self, _name, _value):
         """Volume or mute moved -- tell the UI now rather than on the tick.
 
@@ -2078,7 +2203,7 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         # avoid.
         self.put_task(self.apply_audio_filters)
 
-    def _on_audio_codec_change(self, _name, _value):
+    def _on_audio_track_change(self, _name, _value):
         # Track switches change the answer as much as file changes do:
         # moving from an AC3 track (passed through) to a 5.1 AAC one needs
         # the encoder attached, or the surround is silently lost. Observed
@@ -2134,13 +2259,11 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         # the action thread under _lock, serialized against stop()/play().
         self.should_send_timeline = False
         self.put_task(self._handle_mpv_shutdown)
-        # The next re-open joins this (see _teardown_player), so a cast
-        # landing right after a user-close can't build the new instance
-        # while this one is still tearing down.
-        self._terminate_thread = Thread(
-            target=self._terminate_mpv, args=(handle,), daemon=True
-        )
-        self._terminate_thread.start()
+        # The next re-open waits for this, so a cast landing right after a
+        # user-close can't build the new instance while this one is still
+        # tearing down -- and after the task above, which that re-open drops
+        # with the rest of the queue (_teardown_player).
+        self._begin_terminate(handle)
 
     #: What makes the shim's seek different from mpv's, and so what is worth
     #: claiming a key for. Only ``use_web_seek`` is left: the six seek
@@ -3126,7 +3249,8 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         self.pause_ignore = True
         self.do_not_handle_pause = True
         self.url = url
-        self._showing_browse_bg = False   # real media replaces the backdrop
+        # Real media replaces the backdrop.
+        self._showing_browse_bg = False
         # A start supersedes any browse background a previous one deferred.
         self._browse_bg_deferred = False
         # Real media wants the user's colorspace hint back, HDR passthrough
@@ -3213,7 +3337,8 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
             else:
                 forced = self._forced_hwdec()
                 want = None if forced else hwdec_for(
-                    _source_height(video), self._needs_copy_hwdec())
+                    _source_height(video), self._needs_copy_hwdec(),
+                    hdr=_source_is_hdr(video))
                 if want is not None:
                     self._player.hwdec = want
         except Exception:
@@ -3254,12 +3379,19 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         # `video-aspect-override` in the user's own mpv.conf, at every item,
         # for a feature they had not touched -- there is no aspect setting,
         # so this client has no default to assert.
-        if self._aspect_override is not None:
-            try:
-                self._write_aspect(self._aspect_override)
-            except Exception:
-                log.debug("could not apply the aspect override",
-                          exc_info=True)
+        # A fill is for the moving picture (#853): a photo taking over ends
+        # it, like the library does. Before the aspect below, which would
+        # otherwise re-assert a stretch onto the photo.
+        if self._fill is not None and getattr(video, "is_photo", False):
+            self.clear_aspect_override()
+        try:
+            with self._picture_lock:
+                if self._fill == "zoom":
+                    self._write_panscan(1.0)
+                if self._aspect_override is not None:
+                    self._write_aspect(self._aspect_override)
+        except Exception:
+            log.debug("could not apply the picture's force", exc_info=True)
         self._apply_render_presets()
         # How long mpv holds a still. BEFORE play(), not after the load
         # succeeds: this is what mpv reports as the file's `duration`, so
@@ -3313,6 +3445,8 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         self._sync_window_geometry()
         clear_mpv_errors()
         self._loading = True
+        # ...and a comic page, not before `_loading` (see `_page_up`).
+        self._page_up = False
         # Tell the UI a load is in flight. Until this existed the window just
         # went blank for however long the load took (up to playback_timeout),
         # with nothing to distinguish "still loading" from "silently failed".
@@ -3462,22 +3596,28 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         else:
             self.send_timeline()
 
-        # Loading ends here, and push_playstate stops holding back: the
-        # set_paused below (SyncPlay's play_done pauses through the same call)
-        # is the first playstate this start reports. play()'s finally
-        # clears it again for every other way out.
-        self._start_in_progress = False
         if self.syncplay.is_enabled():
             self.set_speed(1)
+            # Loaded, and held for the group: "paused" is the truth now.
+            # Before play_done(), whose Ready is a blocking round trip that
+            # Cancel must not reach and playstates must not wait behind.
+            self._start_in_progress = False
+            self.push_playstate()
             self.syncplay.play_done()
         else:
             # `hold_still`, not False: a photo opened on its own was paused
             # above and this call undid it, so the picture the user asked to
             # look at started a slideshow instead. The unpause predates the
             # photo branch by five years, which is why it reads as unrelated.
-            # Still routed through set_paused rather than left to the earlier
-            # assignment, because this is also what pushes the playstate.
             self.set_paused(hold_still, False)
+            # Loading ends once the file is released, not before: a
+            # playstate is read when it is delivered, and one read before
+            # the release says "paused" (#785). The push is this start's
+            # first report -- the release's own may have been read, and held
+            # back, while the flag was still set.
+            self._start_in_progress = False
+            self.push_playstate()
+        # play()'s finally clears the flag again for every other way out.
 
         # Trickplay (scrubbing thumbnails) is video-only — skip the fetch for
         # audio so switching songs isn't slowed by a pointless request.
@@ -3707,8 +3847,6 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         still funnels through here so ``_stats_shown`` stays truthful and
         clear_stats() can reliably put the overlay away when the library
         returns."""
-        if not self._mpv_alive:
-            return
         try:
             self._player.command("script-binding", "stats/display-stats-toggle")
             self._stats_shown = not self._stats_shown
@@ -3917,6 +4055,15 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
     #: default; `__init__` still sets the instance attribute.
     _hud_generation = 0
     _aspect_pristine = _UNSET
+    _panscan_pristine = _UNSET
+    _fill = None
+    #: Held for one write of `video-aspect-override` or `panscan` together
+    #: with what is remembered about it: the force, and what mpv came in
+    #: with. A lock of its own because the way to the library clears both and
+    #: must not wait for ``_lock`` (`clear_aspect_override`). Taken after
+    #: ``_lock``, never before it, and nothing else is done under it: no
+    #: `_handle_mpv_disconnect`, which takes ``_lock`` (`_picture`).
+    _picture_lock = threading.RLock()
     #: A playback was announced (play_cmd) and its end (stop_cmd) has not
     #: run yet. See playback_started.
     _stop_owed = False
@@ -3926,13 +4073,24 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
     #: made `aspect_forced` answer yes to the row that turns forcing off.
     _ASPECT_AUTO = ("-1", "-1.0", -1, -1.0)
 
+    @contextlib.contextmanager
+    def _picture(self):
+        """`_picture_lock`, with an mpv that went away dealt with outside
+        it."""
+        try:
+            with self._picture_lock:
+                yield
+        except _mpv_errors:
+            self._handle_mpv_disconnect()
+
     def _write_aspect(self, value):
         """Write the property, remembering what it held the first time.
 
         Nothing else in this client writes `video-aspect-override` and no
         setting maps to it, so whatever is there before our first write is
         the user's -- and handing THAT back is what clearing means. Callers
-        hold ``_lock``.
+        hold ``_picture_lock``, and have looked under it whether the force
+        is still wanted: the way to the library may have just ended it.
         """
         if self._aspect_pristine is _UNSET:
             try:
@@ -3959,11 +4117,10 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         if value is None or value in self._ASPECT_AUTO:
             self.clear_aspect_override()
             return
-        self._aspect_override = value
-        try:
+        with self._picture():
+            self._drop_fill()       # a ratio row replaces a fill
+            self._aspect_override = value
             self._write_aspect(value)
-        except _mpv_errors:
-            self._handle_mpv_disconnect()
 
     def clear_aspect_override(self):
         """Drop the aspect force. Called on the way back to the library and
@@ -3985,18 +4142,96 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         inline on the browser's loop thread, and the lock is held for the
         whole of a playback start -- taking it here would freeze the window
         for that stretch, which is the freeze ``run_action`` exists to
-        avoid. The ordering this used to lose is settled by
-        ``end_hud_session`` instead, one door up.
+        avoid. ``_picture_lock`` is only ever held for a write or two. What a
+        playback start still has queued is settled by ``end_hud_session``,
+        one door up.
         """
-        self._aspect_override = None
-        if self._aspect_pristine is _UNSET:
+        with self._picture():
+            self._drop_fill()
+            self._aspect_override = None
+            self._hand_back("video_aspect_override", "_aspect_pristine")
+
+    def _hand_back(self, prop, kept):
+        """Give mpv back what it came in with, if we ever wrote ``prop``.
+        Under ``_picture_lock``."""
+        if getattr(self, kept) is _UNSET:
             return
         try:
-            self._player.video_aspect_override = self._aspect_pristine
+            setattr(self._player, prop, getattr(self, kept))
+            # Handed back, so what is there from now on is the user's again:
+            # kept, every later way to the library wrote this one over it.
+            setattr(self, kept, _UNSET)
+        except _mpv_errors:
+            raise
+        except Exception:
+            log.debug("could not hand back %s", prop, exc_info=True)
+
+    def _write_panscan(self, value):
+        """`_write_aspect` for `panscan`: what mpv held before our first
+        write is the user's, and clearing hands that back."""
+        if self._panscan_pristine is _UNSET:
+            try:
+                self._panscan_pristine = self._player.panscan
+            except Exception:
+                log.debug("could not read the panscan mpv came in with",
+                          exc_info=True)
+                self._panscan_pristine = 0.0
+        self._player.panscan = value
+
+    def _drop_fill(self):
+        """End a zoom or stretch to fill; the aspect half of a stretch is
+        the caller's (it is an aspect force, cleared with that). Under
+        ``_picture_lock``."""
+        self._fill = None
+        self._hand_back("panscan", "_panscan_pristine")
+
+    @synchronous("_lock")
+    def set_fill(self, kind):
+        """The gear menu's fill rows (#853): "zoom" crops the picture to the
+        window (`panscan`), "stretch" forces the window's aspect onto it,
+        None ends either. One at a time, and a ratio row replaces them.
+
+        **Stretch is not `keepaspect=no`**: that is the window's property
+        (STARTHERE, "Two ambushes"). The ratio is the window's and follows
+        it, and the file's rotation, through `_fit_stretch`."""
+        self.clear_aspect_override()
+        if kind is None:
+            return
+        if kind not in ("zoom", "stretch"):
+            raise ValueError(kind)
+        with self._picture():
+            self._fill = kind
+            if kind == "zoom":
+                self._write_panscan(1.0)
+        self._fit_stretch()
+
+    @synchronous("_lock")
+    def _fit_stretch(self):
+        """Give the picture the window's ratio, if that is not what it has.
+        mpv applies the override before the file's rotation, so a video lying
+        on its side takes the inverse."""
+        if self._fill != "stretch":
+            return
+        try:
+            dims = self._player.osd_dimensions or {}
+            width, height = dims.get("w"), dims.get("h")
+            if not width or not height:
+                log.debug("no window size to stretch to: %r", dims)
+                return
+            if (self._mpv_property("video-params/rotate") or 0) % 180 == 90:
+                width, height = height, width
+            ratio = width / height
         except _mpv_errors:
             self._handle_mpv_disconnect()
-        except Exception:
-            log.debug("could not clear the aspect override", exc_info=True)
+            return
+        with self._picture():
+            if self._fill == "stretch" and ratio != self._aspect_override:
+                self._aspect_override = ratio
+                self._write_aspect(ratio)
+
+    def fill(self):
+        """Which fill is in effect, for the gear rows' checks."""
+        return self._fill
 
     def aspect_forced(self):
         """Whether a session force is in effect, for the gear row's way back
@@ -4813,6 +5048,10 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         if self._browse_bg_deferred:
             self._browse_bg_deferred = False
             self._showing_browse_bg = True
+            # The library asked during the start and was told it was busy. A
+            # comic reader has to hear that the window is free, and its page
+            # gone.
+            self.push_playstate(stopped=True)
 
     def cancel_load(self):
         """Abandon a playback start that is still in flight.
@@ -5155,8 +5394,6 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         # (on_browse_leave/enter -> enable_osc), so waiting here stalled the
         # delivering thread and let a later playstate overtake the handoff
         # (the jsonipc HUD flap, and the shape of a deadlock).
-        if not self._mpv_alive:
-            return
         try:
             self._player.command("script-message", command, *args)
         except _mpv_errors:
@@ -5299,7 +5536,7 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
             # this is cleared when the browser minimizes, so a minimized app
             # *does* idle-quit — which is most of the point of minimizing.
             return
-        if is_using_ext_mpv and not settings.mpv_ext_start:
+        if is_using_ext_mpv and not _started_by_us(self._player):
             # Never kill an mpv the user launched themselves.
             return
         wlog.info("QUIT: %s (video=%d mpvtk=%d)", reason,
@@ -5309,10 +5546,7 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         player = self._player
         self._teardown_player()
         self._mark_mpv_dead()
-        self._terminate_thread = Thread(
-            target=self._terminate_mpv, args=(player,), daemon=True
-        )
-        self._terminate_thread.start()
+        self._begin_terminate(player)
         # The handle is no longer ours: let attached UIs stop pushing to it.
         # NOT the point at which they may free buffers mpv reads by address —
         # terminate is still running on the thread above. That is
@@ -5363,12 +5597,9 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
             self.put_task(self.exec_stop_cmd)
         # If we spawned this (now unresponsive) mpv, make sure it's gone —
         # otherwise the next play() starts a second instance on top of a
-        # possibly still-running one. The next re-open joins this thread (see
-        # _teardown_player) so the new instance isn't built concurrently.
-        self._terminate_thread = Thread(
-            target=self._terminate_mpv, args=(self._player,), daemon=True
-        )
-        self._terminate_thread.start()
+        # possibly still-running one. The next re-open waits for this, so it
+        # comes after the video has been dropped above.
+        self._begin_terminate(self._player)
         self._notify_mpv_gone()
         if video:
             # The server still thinks we're playing; report the stop with the
@@ -5392,7 +5623,10 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
             self.exec_stop_cmd()
 
 
-    def _terminate_mpv(self, player=None):
+    def _terminate_mpv(self, player=None, at_exit=False):
+        """The one way an mpv of ours ends, on every path: quit, wait for
+        "shutdown", then `mpv_guard.close` -- refuse calls, drain the ones
+        inside, free. Never on mpv's event thread."""
         wlog.info("terminating the mpv instance")
         if player is None:
             player = self._player
@@ -5400,37 +5634,128 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         _mark_own_close(player)
         if not is_using_ext_mpv:
             _quiesce_libmpv(player)
+        elif at_exit and _started_by_us(player):
+            # Never quit an mpv the user started; terminate below only
+            # drops our connection to it.
+            self._quit_ext_mpv(player)
         try:
-            player.terminate()
+            freed = mpv_guard.close(player, MPV_QUIT_WAIT)
         except Exception:
             log.debug("Error terminating mpv", exc_info=True)
+            freed = True
+        if not freed:
+            # Still allocated, so mpv may still read what it was given.
+            return
         log.info("mpv instance terminated")
         # Now — and not before — it is safe to release buffers mpv was
         # reading by address.
         self._notify_mpv_terminated()
 
 
+    @staticmethod
+    def _quit_ext_mpv(player):
+        """Ask the external mpv to quit and wait for it to exit, bounded.
+        The close that follows is what ends one that did not."""
+        mpv_guard.only_close_frees(player)
+        proc = getattr(getattr(player, "mpv_process", None), "process", None)
+        try:
+            player.command("quit")
+        except Exception:
+            # A broken pipe can mean the quit landed and mpv is exiting.
+            log.debug("could not send mpv quit", exc_info=True)
+        if proc is None:
+            return
+        try:
+            proc.wait(mpv_quit_wait())
+        except Exception:
+            log.debug("mpv did not quit before terminate", exc_info=True)
+
+    def _quit_mpv_at_exit(self, player, was_alive):
+        """The idle-quit sequence, joined: it has to finish before
+        exit_watchdog's os._exit. Already dead (window closed, idle quit):
+        nothing to do but let a terminate in flight finish."""
+        term = self._terminate_thread
+        if term is not None and term.is_alive():
+            self._join_terminate_for_exit(term, player)
+        if not was_alive:
+            return
+        # Gone BEFORE the terminate starts, unlike idle_quit: here the browser
+        # may still be drawing, and on_mpv_gone stops its render loop first.
+        # A loop that outlives that is covered by the handle itself: its
+        # calls are refused once mpv shuts down and drained before the free.
+        self._notify_mpv_gone()
+        # A thread of its own: _quiesce_libmpv must never run on mpv's event
+        # thread.
+        self._join_terminate_for_exit(
+            self._begin_terminate(player, at_exit=True), player)
+
+    @staticmethod
+    def _join_terminate_for_exit(term, player):
+        wait = mpv_quit_wait()
+        term.join(wait)
+        if not term.is_alive():
+            return
+        if not _started_by_us(player):
+            log.warning("mpv terminate did not finish within %.0fs; exiting "
+                        "anyway", wait)
+            return
+        # The app is about to end, and the library's own kill is further off
+        # than that: left alone this mpv would outlive it.
+        log.warning("mpv did not quit within %.0fs; killing it", wait)
+        try:
+            player.mpv_process.process.kill()
+        except Exception:
+            log.debug("could not kill mpv", exc_info=True)
+        term.join(2)            # the terminate reaps it
+
+    def _take_mpv_for_exit(self):
+        """main's first shutdown step takes mpv: from here mpv counts as
+        dead and can never be re-opened. Returns the handle and whether mpv
+        was alive.
+
+        On `_lock`, so a re-open already building finishes first and the
+        exit gets, and quits, the mpv it built; one arriving after finds
+        `_mpv_exiting` and builds nothing. Held for the flip only, never
+        across the joins or the quit. Anything still holding the handle
+        after that -- the browser re-attaching to that build after the
+        build let go of `_lock` included -- is refused by the handle once
+        the exit has quit it (`mpv_guard`)."""
+        with self._lock:
+            with _LIFECYCLE_LOCK:
+                self._mpv_exiting = True
+            was_alive = self._mark_mpv_dead()
+        return self._player, was_alive
+
     def terminate(self):
-        # Before stop(): stopping can tear the window down, and the size has
-        # to be read while it still exists.
-        self._save_window_geometry()
-        # Explicitly, rather than leaving it to stop(): stop() now *halts*
-        # SyncPlay so the group survives going back to the library, and there
-        # is no coming back from a shutdown. The server would evict us when
-        # the websocket dies, but not before the group had waited on a client
-        # that is gone. in_group(), because a halted membership is exactly the
-        # one stop() would not have cleaned up.
-        if self.syncplay.in_group():
-            self.syncplay.disable_sync_play(False)
-        self.stop()
-        # After stop(), which is what queues the final report, and outside
-        # _tl_lock (the worker takes it). The worker is a daemon, so without
-        # this the last stop would be lost to interpreter exit and the server
-        # would keep showing the session as playing.
-        self._reporter.stop()
-        if is_using_ext_mpv:
-            _mark_own_close(self._player)
-            self._player.terminate()
+        try:
+            # Before stop(): stopping can tear the window down, and the size
+            # has to be read while it still exists.
+            self._save_window_geometry()
+            # Explicitly, rather than leaving it to stop(): stop() now
+            # *halts* SyncPlay so the group survives going back to the
+            # library, and there is no coming back from a shutdown. The
+            # server would evict us when the websocket dies, but not before
+            # the group had waited on a client that is gone. in_group(),
+            # because a halted membership is exactly the one stop() would
+            # not have cleaned up.
+            if self.syncplay.in_group():
+                self.syncplay.disable_sync_play(False)
+            self.stop()
+            # After stop(), which is what queues the final report, and
+            # outside _tl_lock (the worker takes it). The worker is a daemon,
+            # so without this the last stop would be lost to interpreter exit
+            # and the server would keep showing the session as playing.
+            self._reporter.stop()
+            self.stop_playstates()
+        finally:
+            # Whatever raised above, mpv is quit and the steps after this one
+            # find it dead.
+            self._end_mpv_for_exit()
+
+    def _end_mpv_for_exit(self):
+        # Quit mpv, not just end it, so its scripts (the user's included)
+        # get "shutdown" (#866): os._exit and a SIGTERM both skip it.
+        self._quit_mpv_at_exit(*self._take_mpv_for_exit())
 
         if self.trickplay:
             self.trickplay.stop()
@@ -5482,8 +5807,6 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         return self._player
 
     def show_text(self, text: str, duration: int, level: int = 1):
-        if not self._mpv_alive:
-            return
         try:
             self._player.show_text(text, str(duration), level)
         except _mpv_errors:
@@ -5511,8 +5834,6 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
             return self._default_osd_back_color, self._default_osd_font_size, None
 
     def set_osd_settings(self, back_color: str, font_size: int, border_style=None):
-        if not self._mpv_alive:
-            return
         try:
             self._player.osd_back_color = back_color
             self._player.osd_font_size = font_size

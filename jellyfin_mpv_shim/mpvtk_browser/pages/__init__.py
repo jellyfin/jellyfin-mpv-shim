@@ -29,6 +29,7 @@ from .livetv import ChannelPage, LiveTvPage, ProgramPage
 from .search import SearchPage
 from .season import SeasonPage
 from .series import SeriesPage
+from .upcoming import UpcomingPage
 
 #: kind -> Page subclass.
 PAGES = {
@@ -58,6 +59,7 @@ PAGES = {
     SearchPage.kind: SearchPage,
     SeasonPage.kind: SeasonPage,
     SeriesPage.kind: SeriesPage,
+    UpcomingPage.kind: UpcomingPage,
 }
 
 __all__ = ["PAGES", "Page", "PageContext"]

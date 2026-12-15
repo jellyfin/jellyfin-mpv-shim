@@ -805,7 +805,8 @@ class ProgramPage(Page):
                      color=theme.SUBTLE_FG)], gap=6, align="center"))
         text = chrome.overview(item)
         if text:
-            blocks.append(chrome.paragraph(text, 18, tiles.body_w(w)))
+            blocks.append(chrome.overview_paragraph(text, 18,
+                                                    tiles.body_w(w)))
         return VScroll(chrome.header_body(blocks[0], blocks[1:], gap=16,
                                           full_bleed=full_bleed),
                        id="program", flex=1,

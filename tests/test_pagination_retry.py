@@ -40,15 +40,17 @@ class _Runner:
     def __init__(self):
         self.invalidations = 0
 
-    def run(self, work, on_done, epoch, on_error=None, always=None):
+    def run(self, work, on_done, epoch, on_error=None, always=None,
+            premise=None):
         try:
             try:
                 result = work()
             except Exception as exc:
-                if on_error is not None:
+                if on_error is not None and (premise is None or premise()):
                     on_error(exc)
                 return
-            on_done(result)
+            if premise is None or premise():
+                on_done(result)
         finally:
             if always is not None:
                 always()

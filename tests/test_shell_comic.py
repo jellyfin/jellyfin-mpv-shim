@@ -234,6 +234,70 @@ class TestTheVoIsNotPaintedOver(ComicHarness):
             "the VO is showing a page")
 
 
+class AnotherFileTookThePagesPlaceTest(ComicHarness):
+    """A song keeps the library up, so the reader never yields the window,
+    and its page is gone all the same."""
+
+    def test_it_comes_back_when_the_song_stops(self):
+        browser = self.open_comic()
+        build_scene(browser)
+        for n in range(3):
+            browser.on_playstate({"id": "s1", "is_audio": True,
+                                  "title": "Song", "stopped": False})
+            browser.controller.page_up = False
+            browser.controller.window_busy = True
+            shown = len(browser.controller.pictures)
+            browser.enter_browse()          # a mirror summon, say
+            build_scene(browser)
+            self.assertEqual(shown, len(browser.controller.pictures),
+                             "the page came back over the song")
+            browser.controller.window_busy = False
+            browser.on_playstate({"stopped": True})
+            build_scene(browser)
+            self.assertEqual(shown + 1, len(browser.controller.pictures),
+                             "round %d: the reader stayed blank" % n)
+
+    def test_a_page_still_up_is_not_loaded_again(self):
+        """It would jump back to its top."""
+        browser = self.open_comic()
+        build_scene(browser)
+        shown = len(browser.controller.pictures)
+        for _ in range(3):
+            browser.on_playstate({"stopped": True})
+            build_scene(browser)
+        self.assertEqual(shown, len(browser.controller.pictures))
+
+    def test_not_over_a_film_that_is_opening(self):
+        """Nothing is playing yet as far as the browser knows, and the page
+        loaded now would be loaded over the film."""
+        browser = self.open_comic()
+        build_scene(browser)
+        for n in range(3):
+            browser.controller.page_up = False
+            browser.controller.window_busy = True
+            shown = len(browser.controller.pictures)
+            browser.enter_browse()
+            build_scene(browser)
+            self.assertEqual(shown, len(browser.controller.pictures))
+            # Cancelled: the player says the window is free.
+            browser.controller.window_busy = False
+            browser.on_playstate({"stopped": True})
+            build_scene(browser)
+            self.assertEqual(shown + 1, len(browser.controller.pictures),
+                             "round %d: the reader stayed blank" % n)
+
+    def test_only_the_reader_asks_for_a_page(self):
+        browser = self.open_comic()
+        build_scene(browser)
+        asked = browser.controller.wanted_a_page
+        browser.enter_browse()
+        self.assertIs(True, asked[-1])
+        browser.go_back()
+        for _ in range(3):
+            browser.on_playstate({"stopped": True})
+            self.assertIs(False, asked[-1])
+
+
 class TestOpening(ComicHarness):
     def test_a_downloaded_comic_opens_on_its_first_page(self):
         browser = self.open_comic()

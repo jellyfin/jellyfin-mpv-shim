@@ -583,6 +583,35 @@ class TestNavBack(unittest.TestCase):
         self.assertIsNone(self.b._dialog)
         self.assertEqual(self.b.route["kind"], "grid", "stack must not pop")
 
+    def test_a_dialog_closes_the_way_escape_closes_it(self):
+        """Four dialogs keep state of their own and drop it as they close.
+        BACK closed the dialog and left that, and the answer they were
+        waiting for then opened them again over whatever came next."""
+        book = {"Id": "bk", "Name": "B", "Type": "Book",
+                "Path": "/b/b.cbz", "RunTimeTicks": 200 * 10000}
+        for name, state, opens in (
+                ("download", "_dl", lambda: self.b._open_download(
+                    {"Id": "s1", "Name": "S", "Type": "Series"})),
+                ("book progress", "_bkprog",
+                 lambda: self.b._open_book_progress(dict(book))),
+                ("recording", "_timer_dlg", lambda: self.b._open_timer_editor(
+                    "srv1", {"Id": "tm1"})),
+                ("guide settings", "_guide_dlg",
+                 lambda: self.b._open_guide_settings("srv1", {}, ()))):
+            for how in ("back", "escape"):
+                with self.subTest(dialog=name, how=how):
+                    pool = self.b._pool = _DeferredPool()
+                    opens()
+                    self.assertIsNotNone(getattr(self.b, state))
+                    if how == "back":
+                        self.assertTrue(self.b.on_back())
+                    else:
+                        self.b._dialog().on_dismiss()
+                    self.assertIsNone(self.b._dialog)
+                    pool.drain()
+                    self.assertIsNone(self.b._dialog, "it came back")
+                    self.assertIsNone(getattr(self.b, state))
+
     def test_closes_a_tile_menu_first(self):
         self.b.navigate({"kind": "grid", "server": "srv1",
                          "parent_id": "lib1", "title": "Movies"})

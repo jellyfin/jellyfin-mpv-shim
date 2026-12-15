@@ -7,7 +7,7 @@ msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-10-24 02:13-0400\n"
-"PO-Revision-Date: 2026-12-01 12:04+0000\n"
+"PO-Revision-Date: 2026-12-10 03:23+0000\n"
 "Last-Translator: Vitalijus <vitalijus.n@gmail.com>\n"
 "Language-Team: Lithuanian <https://translate.jellyfin.org/projects/jellyfin/"
 "jellyfin-mpv-shim/lt/>\n"
@@ -2821,19 +2821,19 @@ msgstr "Bibliotekos naršyklė viso ekrano režimu"
 #. General > Input).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Block Player Keybinds While Browsing"
-msgstr "Naršant išjungti grotuvo sparčiuosius klavišus"
+msgstr "Naršant išjungti leistuvo sparčiuosius klavišus"
 
 #. Label of the checkbox for the "hud_grab_keys" setting (Settings >
 #. Playback > Player Controls).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Always Bind Arrow Keys to Player Controls"
-msgstr "Visada priskirti rodyklių klavišus grotuvo valdymui"
+msgstr "Visada priskirti rodyklių klavišus leistuvo valdymui"
 
 #. Label of the text field for the "hud_wake_key" setting (Settings >
 #. Playback > Player Controls).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Player Controls Activation Key"
-msgstr "Grotuvo valdiklių aktyvavimo klavišas"
+msgstr "Leistuvo valdiklių aktyvavimo klavišas"
 
 #. Label of the text field for the "ui_select_key" setting (under Advanced
 #. on the General tab of Settings).
@@ -2845,13 +2845,13 @@ msgstr "Pasirinkti raktą"
 #. Player Controls).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Shading Behind the Player Controls"
-msgstr "Grotuvo valdiklių fono užtamsinimas"
+msgstr "Leistuvo valdiklių fono užtamsinimas"
 
 #. Label of the dropdown for the "hud_autohide" setting (Settings >
 #. Playback > Player Controls).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "When the Player Controls Hide"
-msgstr "Kada paslėpti grotuvo valdiklius"
+msgstr "Kada paslėpti leistuvo valdiklius"
 
 #. Label of the number field for the "hud_hide_secs" setting (Settings >
 #. Playback > Player Controls).
@@ -2985,6 +2985,13 @@ msgid ""
 "assume the original audio is Japanese; if yours is not, choose Custom and "
 "write the rules yourself."
 msgstr ""
+"„Su subtitrais“ palieka originalų garsą ir prideda pilnus subtitrus jūsų "
+"kalba. „Dubliuota“ teikia pirmenybę garsui jūsų kalba su užrašų ir dainų "
+"subtitrais, o ten, kur dubliuotos versijos nėra, grįžta prie versijos su "
+"subtitrais. Pora „tik serialams“ palieka filmus tokius, kokius pasirenka "
+"serveris. Versijų su subtitrais išankstinės nuostatos laiko, kad originalus "
+"garsas yra japonų kalba; jei jūsų kitoks, pasirinkite „Pasirinktinis“ ir "
+"parašykite taisykles patys."
 
 #. Explanation shown under the "Language" setting (Settings > General >
 #. This Device).
@@ -3266,6 +3273,13 @@ msgid ""
 "library a solid background, so the script's idle screen cannot show through "
 "it."
 msgstr ""
+"Pagal numatytuosius nustatymus naudojami MPV klavišų priskyrimai. "
+"Paspauskite ENTER, kad grotuvo valdiklius valdytumėte klaviatūra. „Be "
+"grotuvo valdiklių“ palieka atkūrimą be jokių elementų; biblioteka, spartieji "
+"klavišai ir meniu klavišas vis tiek veikia. Pasirinkite „Pasirinktiniai "
+"ekrano valdikliai“, kai esate įdiegę savo OSC scenarijų: jis išjungia paties "
+"MPV OSC ir suteikia bibliotekai vientisą foną, kad scenarijaus laukimo "
+"ekranas pro ją nesimatytų."
 
 #. Explanation shown under the "Scroll Wheel Pixels" setting (Settings >
 #. Browse > Library Browser).

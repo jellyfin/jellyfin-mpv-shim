@@ -98,6 +98,49 @@ class KeysAcrossAFilmTest(_InputCase):
         self.assertEqual(0, self.app.quit(timeout=30))
 
 
+class SyncPlayInTheLibraryTest(_InputCase):
+    """Joining a group from the library claims pause and seek keys for the
+    player (`jms_keys`, enabled on top of the stack). In the library those
+    keys still belong to the renderer: RIGHT moves focus. Plan
+    2026-11-21-mpv-ownership-refactor, L21."""
+
+    def _dialog(self):
+        self.app.click("nav-syncplay")
+        return self.app.wait_for(lambda f: _app.shown(f, "sp-close"),
+                                 timeout=15, what="the SyncPlay dialog")
+
+    def _leave(self):
+        try:
+            if _app.shown(self._dialog(), "sp-leave"):
+                self.app.click("sp-leave")
+        except Exception:
+            pass
+
+    def test_right_moves_focus_after_joining_a_group(self):
+        self._dialog()
+        self.app.click("sp-new")
+        self.addCleanup(self._leave)
+        self.app.wait_for(lambda f: not _app.shown(f, "sp-close"),
+                          timeout=10, what="the dialog to close on New Group")
+        # The precondition, so a pass is not a group that never formed:
+        # the player's section holds RIGHT.
+        self.assertTrue(
+            _e2e.wait_for(lambda: any(
+                b.get("section") == "jms_keys" and b.get("key") == "RIGHT"
+                for b in self.app.prop("input-bindings") or []),
+                timeout=20),
+            "joining the group never claimed RIGHT")
+
+        self.app.move_to("nav-home")
+        f, first = ArrowsFollowTheLayoutTest.press(self, "DOWN")
+        was = f["nav"]
+        f, right = ArrowsFollowTheLayoutTest.press(self, "RIGHT")
+        self.assertGreater(right["x"], first["x"],
+                           "RIGHT went to %s from %s" % (f["nav"], was))
+        self.assertTrue(self.app.prop("idle-active"),
+                        "RIGHT started something instead of moving focus")
+
+
 class ArrowsFollowTheLayoutTest(_InputCase):
     """Row 33, the direction half, on the shipped app's own Home. Elsewhere
     an arrow is only shown to move focus at all (test_input_routing), the

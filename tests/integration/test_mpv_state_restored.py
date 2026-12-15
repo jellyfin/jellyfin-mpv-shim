@@ -45,7 +45,7 @@ import _harness as h  # noqa: E402
 
 player_module = h.import_player_with_fake_mpv()
 
-from test_picture_options import _Base  # noqa: E402
+from test_picture_options import _Base, make_video  # noqa: E402
 
 
 #: Properties that legitimately differ after a round trip, each with the
@@ -382,6 +382,324 @@ class RestoresMpvStateTest(_Base):
         self.pm.set_fullscreen(False)
         self._return_to_the_library()
         self._assert_restored(before, "toggling fullscreen during playback")
+
+
+
+class FillToTheWindowTest(_Base):
+    """#853: the gear menu's Zoom to fill (``panscan``) and Stretch to fill
+    (``video-aspect-override`` at the window's ratio). Owned like the aspect
+    force beside them: the session keeps it across queue items, and the
+    way back to the library, a minimize and a picture each hand back what
+    mpv held before (plan 2026-11-21-mpv-ownership-refactor, L19/L26)."""
+
+    _baseline = RestoresMpvStateTest._baseline
+    _snapshot = RestoresMpvStateTest._snapshot
+    _return_to_the_library = RestoresMpvStateTest._return_to_the_library
+    _assert_restored = RestoresMpvStateTest._assert_restored
+
+    def setUp(self):
+        super().setUp()
+        patch = mock.patch("jellyfin_mpv_shim.player.playerManager", self.pm)
+        patch.start()
+        self.addCleanup(patch.stop)
+        # mpv's own; the fake does not report it unless told.
+        self.pm._player.osd_dimensions = {"w": 1600, "h": 400}
+
+    def fill(self, kind):
+        from jellyfin_mpv_shim.mpvtk_browser.gateway.hud import HudMixin
+
+        hud = HudMixin()
+        hud._act = lambda fn: fn(self.pm)
+        hud.set_fill(kind)
+        return hud
+
+    def test_zoom_crops_and_lasts_the_session(self):
+        self.play()
+        hud = self.fill("zoom")
+        self.assertEqual(1.0, self.pm._player.panscan)
+        self.assertEqual("zoom", hud.get_fill())
+        self.play()                         # the next episode
+        self.assertEqual(1.0, self.pm._player.panscan)
+        self.assertEqual(2, self.pm.journal.count("mpv.set:panscan=1.0"),
+                         "not re-asserted for the next item")
+
+    def test_stretch_takes_the_windows_shape(self):
+        self.play()
+        hud = self.fill("stretch")
+        self.assertAlmostEqual(4.0, float(
+            self.pm._player.video_aspect_override), places=3)
+        self.assertEqual("stretch", hud.get_fill())
+        self.fill("zoom")                   # one or the other, never both
+        self.assertEqual(-1.0, float(self.pm._player.video_aspect_override))
+
+    def test_a_ratio_row_replaces_a_fill(self):
+        self.play()
+        hud = self.fill("zoom")
+        hud.set_aspect("4:3")
+        self.assertIsNone(hud.get_fill())
+        self.assertNotEqual(1.0, self.pm._player.panscan)
+
+    def test_each_way_out_hands_back_what_mpv_held(self):
+        from jellyfin_mpv_shim.mpvtk_browser.gateway.playback import (
+            PlaybackMixin)
+
+        def photo():
+            video = make_video()
+            video.is_photo = True
+            done = threading.Event()
+
+            def answer():
+                while not done.wait(0.02):
+                    self.pm._player.fire_property("duration", 5.0)
+
+            threading.Thread(target=answer, daemon=True).start()
+            try:
+                with mock.patch.object(player_module.settings,
+                                       "playback_timeout", 2):
+                    self.pm._play_media(video, "http://x.invalid/p.jpg",
+                                        is_initial_play=True)
+            finally:
+                done.set()
+
+        def picture():
+            self.pm.stop()
+            self.assertTrue(self.pm.show_picture("/x.invalid/page.png"))
+
+        doors = {"the library": lambda: PlaybackMixin().on_browse_enter(),
+                 "a minimize": lambda: PlaybackMixin().on_minimize(),
+                 "a comic page": picture,
+                 "a photo in the queue": photo}
+        for door, go in doors.items():
+            for kind in ("zoom", "stretch"):
+                with self.subTest(door=door, fill=kind):
+                    self.pm._player.panscan = 0.25          # the user's own
+                    self.pm._player.video_aspect_override = 2.35
+                    self.pm.mpvtk_active = True
+                    self.play()
+                    self.fill(kind)
+                    go()
+                    self.assertEqual(0.25, self.pm._player.panscan)
+                    self.assertEqual(2.35, float(
+                        self.pm._player.video_aspect_override))
+                    self.assertIsNone(self.pm._fill)
+
+    def test_what_the_user_sets_after_a_fill_stays(self):
+        """The value was handed back on the first way to the library, and
+        then again on every later one, over whatever the user had set."""
+        from jellyfin_mpv_shim.mpvtk_browser.gateway.playback import (
+            PlaybackMixin)
+
+        self.pm.mpvtk_active = True
+        self.play()
+        self.fill("stretch")
+        self.fill("zoom")
+        PlaybackMixin().on_browse_enter()
+        self.pm._player.panscan = 0.5
+        self.pm._player.video_aspect_override = 1.85
+        for _ in range(3):
+            self.play()
+            PlaybackMixin().on_browse_enter()
+            self.assertEqual(0.5, self.pm._player.panscan)
+            self.assertEqual(1.85, float(
+                self.pm._player.video_aspect_override))
+
+    def bound(self):
+        """The player's own observers, which `build_player` leaves out."""
+        self.pm._bind_mpv_handlers()
+
+    def resize(self, w, h_):
+        """mpv reporting a window size, and the pump that answers it."""
+        self.pm._player.fire_property("osd-dimensions", {"w": w, "h": h_})
+        self.pm.update()
+
+    def aspect_writes(self):
+        return self.pm.journal.count("mpv.set:video_aspect_override")
+
+    def test_stretch_follows_the_window(self):
+        self.bound()
+        self.play()
+        self.fill("stretch")
+        for w, h_ in ((800, 400), (400, 400), (1920, 1080)):
+            self.resize(w, h_)
+            self.assertAlmostEqual(w / h_, float(
+                self.pm._player.video_aspect_override))
+        writes = self.aspect_writes()
+        for _ in range(3):
+            self.resize(1920, 1080)
+            self.resize(3840, 2160)         # the same shape, larger
+        self.assertEqual(writes, self.aspect_writes(),
+                         "written again with the shape unchanged")
+
+    def test_a_resize_is_nothing_to_the_other_modes(self):
+        self.bound()
+        self.play()
+        for kind in (None, "zoom"):
+            self.fill(kind)
+            writes = self.aspect_writes()
+            for w in (800, 900, 1000):
+                self.resize(w, 400)
+            self.assertEqual(writes, self.aspect_writes(), kind)
+
+    def test_a_video_on_its_side_takes_the_inverse(self):
+        """Known only once the file is open, so it corrects what the next
+        item was started with -- in both directions."""
+        self.bound()
+        self.play()
+        self.fill("stretch")
+        for rotate, want in ((90, 0.25), (0, 4.0), (270, 0.25), (180, 4.0)):
+            self.play()
+            self.pm._player.raw_properties["video-params/rotate"] = rotate
+            for observer in self.pm._player._property_observers[
+                    "video-params/rotate"]:
+                observer("video-params/rotate", rotate)
+            self.pm.update()
+            self.assertAlmostEqual(want, float(
+                self.pm._player.video_aspect_override), msg=rotate)
+
+    def test_a_resize_queued_as_the_library_returns_forces_nothing(self):
+        from jellyfin_mpv_shim.mpvtk_browser.gateway.playback import (
+            PlaybackMixin)
+
+        self.bound()
+        self.pm.mpvtk_active = True
+        self.play()
+        self.fill("stretch")
+        self.pm._player.fire_property("osd-dimensions", {"w": 800, "h": 400})
+        PlaybackMixin().on_browse_enter()
+        for _ in range(3):
+            self.pm.update()
+        self.assertEqual(-1.0, float(self.pm._player.video_aspect_override))
+        self.assertIsNone(self.pm._aspect_override)
+
+    def test_the_library_returning_during_a_write_wins(self):
+        """That way out runs on the browser's thread and does not wait for
+        the player's lock, so it can land inside any of these."""
+        self.bound()
+        self.pm.mpvtk_active = True
+        player = type(self.pm._player)
+        write = player.__setattr__
+        doors = {
+            "stretch chosen": (None, lambda: self.fill("stretch")),
+            "a refit": ("stretch", lambda: self.resize(800 + 100 * round_, 400)),
+            "the next film, stretched": ("stretch", self.play),
+            "zoom chosen": (None, lambda: self.fill("zoom")),
+            "the next film, zoomed": ("zoom", self.play),
+            "a ratio row": (None, lambda: self.pm.set_aspect("16:9")),
+            "the next film, with a ratio": ("16:9", self.play),
+        }
+        for round_ in range(3):
+            for door, (before, go) in doors.items():
+                with self.subTest(door=door, round=round_):
+                    self.pm.clear_aspect_override()
+                    self.pm._player.panscan = 0.25          # the user's own
+                    self.pm._player.video_aspect_override = 2.35
+                    self.play()
+                    if before == "16:9":
+                        self.pm.set_aspect(before)
+                    elif before:
+                        self.fill(before)
+                    back = threading.Thread(
+                        target=self.pm.clear_aspect_override, daemon=True)
+
+                    def set_(mpv, name, value):
+                        if name in ("panscan", "video_aspect_override") \
+                                and back.ident is None:
+                            back.start()
+                            back.join(0.2)
+                        write(mpv, name, value)
+
+                    with mock.patch.object(player, "__setattr__", set_):
+                        go()
+                    self.assertIsNotNone(back.ident, "the premise")
+                    back.join(5)
+                    self.assertFalse(back.is_alive())
+                    self.assertEqual(0.25, self.pm._player.panscan)
+                    self.assertEqual(2.35, float(
+                        self.pm._player.video_aspect_override))
+                    self.assertIsNone(self.pm._aspect_override)
+                    self.assertIsNone(self.pm._fill)
+
+    def test_nor_does_one_that_returns_while_the_window_is_measured(self):
+        self.bound()
+        self.play()
+        read = self.pm._mpv_property
+
+        def rotate(name):
+            self.pm.clear_aspect_override()
+            return read(name)
+
+        for width in (800, 900, 1000):
+            self.fill("stretch")
+            with mock.patch.object(self.pm, "_mpv_property", rotate):
+                self.resize(width, 400)
+            self.assertEqual(-1.0, float(
+                self.pm._player.video_aspect_override))
+            self.assertIsNone(self.pm._aspect_override)
+
+    def test_the_way_to_the_library_does_not_wait_for_a_playback_start(self):
+        """Which holds the player's lock for all of it."""
+        self.play()
+        self.fill("stretch")
+        held, go = threading.Event(), threading.Event()
+
+        def start():
+            with self.pm._lock:
+                held.set()
+                go.wait(5)
+
+        starting = threading.Thread(target=start, daemon=True)
+        starting.start()
+        self.assertTrue(held.wait(5))
+        back = threading.Thread(target=self.pm.clear_aspect_override,
+                                daemon=True)
+        back.start()
+        back.join(2)
+        waited = back.is_alive()
+        go.set()
+        starting.join(5)
+        self.assertFalse(waited)
+        self.assertEqual(-1.0, float(self.pm._player.video_aspect_override))
+
+    def test_an_mpv_that_is_gone_is_dealt_with_outside_the_small_lock(self):
+        """Dealing with it takes the player's lock, and whoever holds that
+        may be about to write."""
+        self.play()
+        self.fill("stretch")
+        player = type(self.pm._player)
+        write, dealing = player.__setattr__, threading.Event()
+
+        def gone(mpv, name, value):
+            if name == "video_aspect_override":
+                raise BrokenPipeError()
+            write(mpv, name, value)
+
+        def deal():
+            dealing.set()
+            with self.pm._lock:
+                pass
+
+        with mock.patch.object(player, "__setattr__", gone), \
+                mock.patch.object(self.pm, "_handle_mpv_disconnect", deal), \
+                self.pm._lock:
+            back = threading.Thread(target=self.pm.clear_aspect_override,
+                                    daemon=True)
+            back.start()
+            self.assertTrue(dealing.wait(5))
+            free = self.pm._picture_lock.acquire(timeout=1)
+            if free:
+                self.pm._picture_lock.release()
+        back.join(5)
+        self.assertTrue(free)
+        self.assertFalse(back.is_alive())
+
+    def test_a_session_that_fills_leaves_mpv_as_it_found_it(self):
+        before = self._baseline()
+        self.play()
+        self.fill("zoom")
+        self.play()
+        self.fill("stretch")
+        self._return_to_the_library()
+        self._assert_restored(before, "zoom then stretch to fill")
 
 
 if __name__ == "__main__":

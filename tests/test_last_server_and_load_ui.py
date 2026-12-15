@@ -73,7 +73,7 @@ class FakeController:
         return True
 
     # The browser touches these on browse/yield transitions.
-    def on_browse_enter(self):
+    def on_browse_enter(self, page=True):
         pass
 
     def on_browse_leave(self):

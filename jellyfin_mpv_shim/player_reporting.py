@@ -24,12 +24,14 @@ Before editing this file, read ``docs/mpv-backends.md``.
 """
 
 import logging
+import threading
 import time
 from typing import TYPE_CHECKING, Any, Callable, Optional
 
 from .books import AUDIOBOOK_TYPE
 from .i18n import _
 from .media import segment_labels
+from .serial_relay import SerialRelay
 from .utils import item_is_audio, none_fallback, synchronous
 
 log = logging.getLogger("player")
@@ -83,12 +85,22 @@ def _discord_on():
     return discord_presence
 
 
+#: Guards `_playstate_owed`. A leaf: held for two assignments, never across
+#: a read of mpv or a call out.
+_PLAYSTATE_LOCK = threading.Lock()
+
+
 class ReportingMixin:
     """Session reporting and now-playing publication for ``PlayerManager``."""
 
     #: Set by the UI (see PlayerManager.__init__); a class default so the
     #: mixin reports a stop without one.
     on_stopped_at: Optional[Callable[..., None]] = None
+    #: A playstate read is owed: None, or whether a stop was signalled since
+    #: the last read began. Class-level, like the relay, for players built
+    #: with __new__.
+    _playstate_owed: Optional[bool] = None
+    _playstate_relay: Optional[SerialRelay] = None
 
     if TYPE_CHECKING:
         # Owned by PlayerManager, not by this mixin. Listed so the coupling
@@ -114,174 +126,210 @@ class ReportingMixin:
         def _handle_mpv_disconnect(self) -> None: ...
 
     def push_playstate(self, stopped=False):
-        """Feed the browser's now-playing bar a compact snapshot on each
-        playback state change. Never raises and never takes MPV's lock itself —
-        a bar refresh must never disturb playback. During a re-open its callback
-        can wait on `_lock` for the build (docs/mpv-backends.md section 8). A
-        ``stopped`` payload tells the bar to hide."""
+        """Tell the now-playing bar and MPRIS that playback state changed.
+        Never raises, never blocks and never takes MPV's lock.
+
+        Only a signal: the snapshot is read on the relay's thread when it is
+        delivered (`_deliver_playstate`), so every state delivered was read
+        after every earlier one. Read here, on the caller's thread, a stop
+        built before a new item could reach the browser after that item's
+        own state and put the library back over it (F1). Signals waiting for
+        a read coalesce into one; a stop among them still counts
+        (`_read_playstate`)."""
+        if self.on_playstate is None and not _mpris_on():
+            return
+        with _PLAYSTATE_LOCK:
+            queued = self._playstate_owed is not None
+            self._playstate_owed = bool(self._playstate_owed) or stopped
+            relay = self._playstate_relay
+            if relay is None:
+                relay = self._playstate_relay = SerialRelay(
+                    self._deliver_playstate, "playstate")
+        if not queued:
+            relay()
+
+    def stop_playstates(self):
+        """The app's exit: nothing is delivered after this. Bounded."""
+        relay = self._playstate_relay
+        if relay is not None:
+            relay.stop()
+
+    def _deliver_playstate(self):
+        """The relay's half of push_playstate. During a re-open the bar's
+        callback can wait on `_lock` for the build (docs/mpv-backends.md
+        section 8). A ``stopped`` payload tells the bar to hide."""
+        with _PLAYSTATE_LOCK:
+            stopped, self._playstate_owed = bool(self._playstate_owed), None
+        try:
+            payload, video = self._read_playstate(stopped)
+        except Exception:
+            log.debug("could not read the playstate", exc_info=True)
+            return
+        if payload is None:
+            return
+        bar = self.on_playstate
+        if bar is not None:
+            try:
+                bar(payload)
+            except Exception:
+                log.exception("the playstate handler failed")
+        if _mpris_on():
+            from . import mpris
+
+            mpris.publish(payload, video)
+
+    def _read_playstate(self, stopped):
+        """``(payload, video)``, or ``(None, video)`` while a start holds
+        reports back. ``stopped`` is whether a stop was signalled."""
         from .player import _mpv_errors
 
-        bar = self.on_playstate
-        mpris_on = _mpris_on()
-        if bar is None and not mpris_on:
-            return
-        video = None
-
-        def cb(payload):
-            if bar is not None:
-                bar(payload)
-            if mpris_on:
-                from . import mpris
-
-                mpris.publish(payload, video)
-
-        try:
-            video = self._video
-            try:
-                aborted = self._player.playback_abort
-            except _mpv_errors:
-                aborted = True
-            if not stopped and self._start_in_progress:
-                # **Nothing is reported until the start has finished.** Two
-                # ways a mid-start snapshot lies, both shipped:
-                #
-                # - Before `_video` is assigned the player looks stopped, and
-                #   the browser read that as "playback ended" and dropped its
-                #   loading screen over the start. The volume write before the
-                #   file is handed over always pushes; so do the ticker and
-                #   skippable-segment transitions.
-                # - After it, the file is held paused until `_play_media`
-                #   releases it (#785), so a snapshot says "paused". The
-                #   now-playing bar appeared on it, and a SPACE pressed then
-                #   was deferred behind the start's lock and toggled the
-                #   released file back to paused.
-                #
-                # `_play_media` clears the flag just before the release, whose
-                # set_paused is the first push. An explicit stopped=True still
-                # reports: that is how a cancelled or failed start ends.
-                return
-            if stopped or video is None or aborted:
-                cb({"stopped": True})
-                return
-            item = getattr(video, "item", None) or {}
-            try:
-                pos = self._player.playback_time
-                duration = self._player.duration
-                paused = self._player.pause
-                volume = self._player.volume
-                muted = self._player.mute
-                fullscreen = getattr(self._player, "fullscreen", None)
-            except _mpv_errors:
-                cb({"stopped": True})
-                return
-            ranges = None
-            try:
-                cache = self._player.demuxer_cache_state
-                if cache:
-                    ranges = [
-                        [float(r["start"]), float(r["end"])]
-                        for r in cache.get("seekable-ranges") or []
-                    ]
-            except Exception:
-                ranges = None
-            # Chapters ride the snapshot rather than being read per frame.
-            # The video HUD asks the player for them while it draws, which
-            # is fine because it is only up during playback; the audio bar
-            # is on screen for as long as the browser is, and on the jsonipc
-            # backend every property read is an IPC round trip. They cannot
-            # change within one item anyway, so pushing them with the rest
-            # costs one extra read per state change and makes the bar free.
+        video = self._video
+        if stopped and video is None:
+            # Every explicit stop clears `_video` before it signals. This one
+            # reports even mid-start: it is how a cancelled or failed start
+            # ends. A stop whose read finds a live item reports that item.
+            return {"stopped": True}, video
+        if self._start_in_progress:
+            # **Nothing is reported until the start has finished.** Two
+            # ways a mid-start snapshot lies, both shipped:
             #
-            # This is what makes an audiobook navigable: a single .m4b is one
-            # item whose chapters live in the file, so mpv is the only thing
-            # that knows them -- the item's own Chapters array is the
-            # server's scene index and is empty for one.
-            chapters = []
-            try:
-                for chapter in (self._player.chapter_list or []):
-                    chapters.append({"title": chapter.get("title") or "",
-                                     "time": float(chapter.get("time") or 0.0)})
-            except Exception:
-                chapters = []
-            skip = self._hud_skip
-            cb({
-                "stopped": False,
-                # The rule, not a copy of it: the browser routes browse
-                # vs HUD mode on this flag, so a second answer here would
-                # hand the window away on the states it disagreed about.
-                "is_audio": item_is_audio(item),
-                # A book, not a song. The now-playing bar grows two things
-                # for one -- skip-back-10 / skip-forward-30, and chapter
-                # ticks on the scrubber -- because an audiobook is listened
-                # to in hours across weeks, and "I missed that sentence" and
-                # "skip the recap" are gestures nobody makes at a song.
-                "is_audiobook": item.get("Type") == AUDIOBOOK_TYPE,
-                # How many entries the queue holds. The bar hides its
-                # previous/next buttons on a chaptered audiobook that is
-                # alone in the queue: there a .m4b IS the whole book, so
-                # those two buttons can only stop playback, sitting either
-                # side of the chapter arrows that are the real answer.
-                # Read off the queue rather than has_next/has_prev so one
-                # number covers both, and so "is there anything else at
-                # all" is answerable without knowing which end you are at.
-                "queue_len": _queue_len(video),
-                # Moves whenever the queue is written (Media.publish_queue);
-                # the browser's queue view re-reads when it does.
-                "queue_rev": getattr(getattr(video, "parent", None),
-                                     "queue_rev", None),
-                # A still image. The HUD hides its scrubber and time
-                # readout for one: mpv reports a 5s "duration" from
-                # --image-display-duration, which is real -- that is when
-                # the next photo arrives -- but scrubbing within it means
-                # nothing, and a progress bar crawling across a photo reads
-                # as a video about to end.
-                "is_photo": item.get("Type") == "Photo",
-                "skip_label": (segment_labels(skip.type)[0]
-                               if skip is not None else None),
-                # Which queue entry this is, so the browser's queue view
-                # can move its now-playing highlight without refetching.
-                "id": getattr(video, "item_id", None),
-                # Which server it came from. The headless cast screen fetches
-                # the playing item to show it, and defaulting to the
-                # browser's *selected* server would fetch the wrong thing —
-                # or nothing — whenever they differ.
-                "server_uuid": _server_uuid_of(video),
-                "title": item.get("Name") or "",
-                # Where an episode came from. The title alone is a lot less
-                # useful than it looks ("Pilot", "Part One"), so the video
-                # HUD shows these above it — the audio bar has its own
-                # artist/album lines and ignores them. Raw fields, not a
-                # formatted string: the view decides how to lay them out.
-                #
-                # Only for a real Episode: ParentIndexNumber/IndexNumber are
-                # generic ordinals. A MusicVideo carries disc and track there
-                # and is MediaType Video, so it reaches the HUD — and would
-                # have been labelled "S1E3".
-                "series_name": (item.get("SeriesName") or ""
-                                if item.get("Type") == "Episode" else ""),
-                "season": (item.get("ParentIndexNumber")
-                           if item.get("Type") == "Episode" else None),
-                "episode": (item.get("IndexNumber")
-                            if item.get("Type") == "Episode" else None),
-                "artist": ", ".join(item.get("Artists") or []),
-                "album": item.get("Album") or "",
-                "position": float(pos) if pos is not None else 0.0,
-                "duration": (float(duration) if duration is not None
-                             else float(video.get_duration() or 0.0)),
-                "paused": bool(paused),
-                "volume": int(volume) if volume is not None else 100,
-                "muted": bool(muted),
-                "favorite": bool((item.get("UserData") or {}).get("IsFavorite")),
-                "repeat": self.repeat_mode,
-                "fullscreen": bool(fullscreen),
-                # buffered/seekable ranges in seconds, for the HUD's
-                # seek-bar shading (None when the demuxer has none)
-                "ranges": ranges,
-                # [{"title", "time"}], empty when the file has none.
-                "chapters": chapters,
-            })
+            # - Before `_video` is assigned the player looks stopped, and
+            #   the browser read that as "playback ended" and dropped its
+            #   loading screen over the start. The volume write before the
+            #   file is handed over always pushes; so do the ticker and
+            #   skippable-segment transitions.
+            # - After it, the file is held paused until `_play_media`
+            #   releases it (#785), so a snapshot says "paused". The
+            #   now-playing bar appeared on it, and a SPACE pressed then
+            #   was deferred behind the start's lock and toggled the
+            #   released file back to paused.
+            #
+            # `_play_media` clears the flag and pushes once the file is
+            # released; on SyncPlay, before play_done(), with the file still
+            # held for the group, so that first report says "paused".
+            return None, video
+        try:
+            aborted = self._player.playback_abort
+        except _mpv_errors:
+            aborted = True
+        if video is None or aborted:
+            return {"stopped": True}, video
+        item = getattr(video, "item", None) or {}
+        try:
+            pos = self._player.playback_time
+            duration = self._player.duration
+            paused = self._player.pause
+            volume = self._player.volume
+            muted = self._player.mute
+            fullscreen = getattr(self._player, "fullscreen", None)
+        except _mpv_errors:
+            return {"stopped": True}, video
+        ranges = None
+        try:
+            cache = self._player.demuxer_cache_state
+            if cache:
+                ranges = [
+                    [float(r["start"]), float(r["end"])]
+                    for r in cache.get("seekable-ranges") or []
+                ]
         except Exception:
-            log.debug("push_playstate failed", exc_info=True)
+            ranges = None
+        # Chapters ride the snapshot rather than being read per frame.
+        # The video HUD asks the player for them while it draws, which
+        # is fine because it is only up during playback; the audio bar
+        # is on screen for as long as the browser is, and on the jsonipc
+        # backend every property read is an IPC round trip. They cannot
+        # change within one item anyway, so pushing them with the rest
+        # costs one extra read per state change and makes the bar free.
+        #
+        # This is what makes an audiobook navigable: a single .m4b is one
+        # item whose chapters live in the file, so mpv is the only thing
+        # that knows them -- the item's own Chapters array is the
+        # server's scene index and is empty for one.
+        chapters = []
+        try:
+            for chapter in (self._player.chapter_list or []):
+                chapters.append({"title": chapter.get("title") or "",
+                                 "time": float(chapter.get("time") or 0.0)})
+        except Exception:
+            chapters = []
+        skip = self._hud_skip
+        return {
+            "stopped": False,
+            # The rule, not a copy of it: the browser routes browse
+            # vs HUD mode on this flag, so a second answer here would
+            # hand the window away on the states it disagreed about.
+            "is_audio": item_is_audio(item),
+            # A book, not a song. The now-playing bar grows two things
+            # for one -- skip-back-10 / skip-forward-30, and chapter
+            # ticks on the scrubber -- because an audiobook is listened
+            # to in hours across weeks, and "I missed that sentence" and
+            # "skip the recap" are gestures nobody makes at a song.
+            "is_audiobook": item.get("Type") == AUDIOBOOK_TYPE,
+            # How many entries the queue holds. The bar hides its
+            # previous/next buttons on a chaptered audiobook that is
+            # alone in the queue: there a .m4b IS the whole book, so
+            # those two buttons can only stop playback, sitting either
+            # side of the chapter arrows that are the real answer.
+            # Read off the queue rather than has_next/has_prev so one
+            # number covers both, and so "is there anything else at
+            # all" is answerable without knowing which end you are at.
+            "queue_len": _queue_len(video),
+            # Moves whenever the queue is written (Media.publish_queue);
+            # the browser's queue view re-reads when it does.
+            "queue_rev": getattr(getattr(video, "parent", None),
+                                 "queue_rev", None),
+            # A still image. The HUD hides its scrubber and time
+            # readout for one: mpv reports a 5s "duration" from
+            # --image-display-duration, which is real -- that is when
+            # the next photo arrives -- but scrubbing within it means
+            # nothing, and a progress bar crawling across a photo reads
+            # as a video about to end.
+            "is_photo": item.get("Type") == "Photo",
+            "skip_label": (segment_labels(skip.type)[0]
+                           if skip is not None else None),
+            # Which queue entry this is, so the browser's queue view
+            # can move its now-playing highlight without refetching.
+            "id": getattr(video, "item_id", None),
+            # Which server it came from. The headless cast screen fetches
+            # the playing item to show it, and defaulting to the
+            # browser's *selected* server would fetch the wrong thing —
+            # or nothing — whenever they differ.
+            "server_uuid": _server_uuid_of(video),
+            "title": item.get("Name") or "",
+            # Where an episode came from. The title alone is a lot less
+            # useful than it looks ("Pilot", "Part One"), so the video
+            # HUD shows these above it — the audio bar has its own
+            # artist/album lines and ignores them. Raw fields, not a
+            # formatted string: the view decides how to lay them out.
+            #
+            # Only for a real Episode: ParentIndexNumber/IndexNumber are
+            # generic ordinals. A MusicVideo carries disc and track there
+            # and is MediaType Video, so it reaches the HUD — and would
+            # have been labelled "S1E3".
+            "series_name": (item.get("SeriesName") or ""
+                            if item.get("Type") == "Episode" else ""),
+            "season": (item.get("ParentIndexNumber")
+                       if item.get("Type") == "Episode" else None),
+            "episode": (item.get("IndexNumber")
+                        if item.get("Type") == "Episode" else None),
+            "artist": ", ".join(item.get("Artists") or []),
+            "album": item.get("Album") or "",
+            "position": float(pos) if pos is not None else 0.0,
+            "duration": (float(duration) if duration is not None
+                         else float(video.get_duration() or 0.0)),
+            "paused": bool(paused),
+            "volume": int(volume) if volume is not None else 100,
+            "muted": bool(muted),
+            "favorite": bool((item.get("UserData") or {}).get("IsFavorite")),
+            "repeat": self.repeat_mode,
+            "fullscreen": bool(fullscreen),
+            # buffered/seekable ranges in seconds, for the HUD's
+            # seek-bar shading (None when the demuxer has none)
+            "ranges": ranges,
+            # [{"title", "time"}], empty when the file has none.
+            "chapters": chapters,
+        }, video
 
     def get_timeline_options(self, finished=False, video=None):
         from .player import _mpv_errors

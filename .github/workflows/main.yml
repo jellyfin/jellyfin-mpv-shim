@@ -37,18 +37,18 @@ jobs:
         #
         # We ship a loader now (see "Build the Vulkan loader" below), which
         # is what upstream mpv's own Windows builds do, so the import is
-        # satisfied and the pin can follow releases again. It has to: the
-        # fix for #687 -- SDR trickplay frames blown out over HDR video,
-        # because vo_gpu_next tagged every overlay-add bitmap with the
-        # video's colorspace -- is in mpv master only, and 20260828 is the
-        # first pinnable build that has it (mpv 182fa6ca49, the same commit
-        # the flatpak manifest pins).
+        # satisfied and the pin can follow releases. 20261105 is mpv v0.42.0
+        # plus one "Update MPV_VERSION" commit (3138fc8eea), the release
+        # every platform is on. Not mpv's own v0.42.0 libmpv: that build has
+        # no sdl2-gamepad, which the shim's gamepad support needs. shinchiro
+        # deletes releases after ~2 months; the three dev 7z files are backed
+        # up by the maintainer (sha256 in the release's asset digests).
         #
         # "Check what libmpv needs" still runs on every build, and now
         # verifies that the loader is really beside the DLL rather than
         # taking the allowance on trust -- so a build that stops shipping it
         # fails here instead of on a user's machine.
-        tag: '20261017'
+        tag: '20261105'
         fileName: 'mpv-dev-x86_64-v3*.7z'
     - name: Install dependencies
       timeout-minutes: 15
@@ -142,7 +142,7 @@ jobs:
         repository: 'shinchiro/mpv-winbuild-cmake'
         # Pinned, not held down -- we ship the Vulkan loader now; see
         # build-win64 above.
-        tag: '20261017'
+        tag: '20261105'
         fileName: 'mpv-dev-x86_64-[0-9]*-git-*.7z'
     - name: Install dependencies
       timeout-minutes: 15
@@ -244,7 +244,7 @@ jobs:
         repository: 'shinchiro/mpv-winbuild-cmake'
         # Pinned, not held down -- we ship the Vulkan loader now; see
         # build-win64 above.
-        tag: '20261017'
+        tag: '20261105'
         fileName: 'mpv-dev-aarch64-*.7z'
     - name: Install dependencies
       timeout-minutes: 15
@@ -393,11 +393,11 @@ jobs:
         include:
         - arch: arm64
           runner: macos-15
-          mpv: 'mpv-v0.41.0-macos-15-arm.zip'
+          mpv: 'mpv-v0.42.0-macos-15-arm.zip'
           target: '15.0'
         - arch: x86_64
           runner: macos-15-intel
-          mpv: 'mpv-v0.41.0-macos-15-intel.zip'
+          mpv: 'mpv-v0.42.0-macos-15-intel.zip'
           target: '15.0'
     runs-on: ${{ matrix.runner }}
     env:
@@ -414,7 +414,7 @@ jobs:
       uses: robinraju/release-downloader@v1
       with:
         repository: 'mpv-player/mpv'
-        tag: 'v0.41.0'
+        tag: 'v0.42.0'
         fileName: ${{ matrix.mpv }}
         out-file-path: macos
     - name: Install dependencies

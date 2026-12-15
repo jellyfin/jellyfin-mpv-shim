@@ -39,7 +39,7 @@
 {"click": true, "fill": "2e3138", "h": 40.0, "hover": {"fill": "3a3e46"}, "id": "se-more", "radius": 6, "sc": "season", "t": "rect", "w": 81.3, "x": 555.9, "y": 128.0}
 {"c": "e8e8e8", "h": 18.0, "id": "r.1.0.0.1.5.0", "path": "m 0 0 l 0 0 m 24 24 l 24 24 m 6 10 b 4.9 10 4 10.9 4 12 b 4 13.1 4.9 14 6 14 b 7.1 14 8 13.1 8 12 b 8 10.9 7.1 10 6 10 m 18 10 b 16.9 10 16 10.9 16 12 b 16 13.1 16.9 14 18 14 b 19.1 14 20 13.1 20 12 b 20 10.9 19.1 10 18 10 m 12 10 b 10.9 10 10 10.9 10 12 b 10 13.1 10.9 14 12 14 b 13.1 14 14 13.1 14 12 b 14 10.9 13.1 10 12 10", "sc": "season", "t": "icon", "w": 18.0, "x": 565.9, "y": 139.0}
 {"align": "left", "c": "e8e8e8", "h": 20.0, "id": "r.1.0.0.1.5.1", "sc": "season", "size": 16, "t": "text", "text": "More", "w": 36.3, "x": 590.9, "y": 138.0}
-{"align": "left", "c": "e8e8e8", "h": 22.5, "id": "r.1.0.0.2", "sc": "season", "size": 18, "t": "text", "text": "Where the show finds its feet.", "w": 1238.0, "x": 16.0, "y": 180.0}
+{"align": "left", "c": "e8e8e8", "h": 22.5, "id": "r.1.0.0.2.0.0", "sc": "season", "size": 18, "t": "text", "text": "Where the show finds its feet.", "w": 1238.0, "x": 16.0, "y": 180.0}
 {"h": 179.0, "id": "ep-0#strip", "ih": 179, "iw": 1032, "sc": "season", "src": "bitmap#0", "t": "img", "v": "v#1", "w": 1032.0, "x": 16.0, "y": 214.5}
 {"click": true, "ctx": true, "h": 179, "hev": true, "hover": {"bc": "00a4dc", "bw": 3}, "id": "ep-0-e0", "ring": true, "sc": "season", "t": "rect", "w": 240, "x": 16.0, "y": 214.5}
 {"click": true, "ctx": true, "h": 179, "hev": true, "hover": {"bc": "00a4dc", "bw": 3}, "id": "ep-0-e1", "ring": true, "sc": "season", "t": "rect", "w": 240, "x": 280.0, "y": 214.5}

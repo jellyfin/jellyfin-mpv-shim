@@ -139,5 +139,36 @@ class TheDiagnosticNamesTheSourceThatWasUsedTest(unittest.TestCase):
                             _accounts.source_of(account, ADDRESS))
 
 
+class EachServerGetsItsOwnPasswordTest(unittest.TestCase):
+    """A run that cannot read the published files (the Windows VM) still
+    holds sessions to two servers with two random admin passwords; the
+    single variable handed the 8097 session 8096's password, every gate."""
+
+    def _resolve(self, environ, address):
+        with mock.patch.object(_accounts, "facts_for", return_value={}), \
+                mock.patch.dict(os.environ, environ, clear=True):
+            return (_accounts.password_for(_accounts.ADMIN_ACCOUNT, address),
+                    _accounts.source_of(_accounts.ADMIN_ACCOUNT, address))
+
+    def test_a_per_port_variable_wins_for_its_port_only(self):
+        environ = {_accounts.ADMIN_PASSWORD_ENV: "generic",
+                   _accounts.ADMIN_PASSWORD_ENV + "_8097": "for-8097"}
+        self.assertEqual(
+            self._resolve(environ, "http://192.168.122.1:8097"),
+            ("for-8097", "$" + _accounts.ADMIN_PASSWORD_ENV + "_8097"))
+        self.assertEqual(
+            self._resolve(environ, "http://192.168.122.1:8096"),
+            ("generic", "$" + _accounts.ADMIN_PASSWORD_ENV))
+
+    def test_the_file_still_wins_over_a_per_port_variable(self):
+        facts = dict(FACTS[1][1])
+        environ = {_accounts.ADMIN_PASSWORD_ENV + "_8096": "for-8096"}
+        with mock.patch.object(_accounts, "facts_for", return_value=facts), \
+                mock.patch.dict(os.environ, environ, clear=True):
+            self.assertEqual(
+                _accounts.password_for(_accounts.ADMIN_ACCOUNT, ADDRESS),
+                "from-the-file")
+
+
 if __name__ == "__main__":
     unittest.main()

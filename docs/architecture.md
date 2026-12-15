@@ -394,7 +394,9 @@ new copy that finds the lock held hands off to the dying process and exits.
 failure it guards against is a step that never returns, and anything placed after
 such a step is unreachable by definition. `SHUTDOWN_DEADLINE` is 20 s, generous
 because a step legitimately waiting out a socket timeout must not be cut off and
-blamed for it. `GRACE_SECONDS` is 3.0 and is a budget for **all** stragglers
+blamed for it. `main` adds to it whatever `mpv_quit_wait_secs` gives mpv beyond its
+default 5 s (`mpv_shim.shutdown_deadline`): that is the user's choice, not a wedged
+step, and `exit_watchdog` itself knows no settings. `GRACE_SECONDS` is 3.0 and is a budget for **all** stragglers
 together, not each: most are a socket read about to time out, and waiting lets them
 end normally and keeps the log quiet.
 
@@ -734,9 +736,19 @@ miss a transition however the server came back. See `docs/offline-sync.md` §3.
 the log names the step that hung even when the dump is unavailable:
 
 ```
-exit_watchdog.arm()  →  bound_ipc_replies()  →  player, timeline, action thread,
-sync manager, clients, user interface, instance lock  →  exit_watchdog.finish()
+exit_watchdog.arm()  →  bound_ipc_replies()  →  player, mpris, timeline,
+action thread, sync manager, clients, user interface, instance lock
+→  exit_watchdog.finish()
 ```
+
+**`player` quits mpv (#866) and takes it** (`PlayerManager._take_mpv_for_exit`):
+from there mpv counts as dead and cannot be re-opened, and the exit quits it through
+the one close every path uses. The handle itself refuses every call once mpv has shut
+down and is freed only after the calls already inside have returned (`mpv_guard`), so
+every later step, any thread still running and the browser's render loop -- which holds
+the same object -- find mpv dead rather than commanding a terminated libmpv, which is a
+SIGSEGV. The take waits on `_lock` for a re-open still building, and quits the mpv it
+built (`docs/mpv-backends.md` §8).
 
 `bound_ipc_replies()` covers every quit path: mpv is about to go away either way and
 no reply is worth minutes now (`docs/mpv-backends.md` §1). Every step is wrapped individually — **one component failing

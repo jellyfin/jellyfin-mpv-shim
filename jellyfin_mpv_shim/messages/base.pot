@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: jellyfin-mpv-shim\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-01 07:52+0000\n"
+"POT-Creation-Date: 2026-12-12 18:57-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1996,6 +1996,13 @@ msgstr ""
 msgid "Only above 1080p"
 msgstr ""
 
+#. A choice in the "hwdec" (Hardware Decoding) dropdown (Settings > Playback):
+#. hardware decoding is used except for HDR video. "SDR" = standard dynamic
+#. range; keep the abbreviation.
+#: jellyfin_mpv_shim/mpvtk_browser/config.py
+msgid "Only for SDR video"
+msgstr ""
+
 #. Choice in the "Hardware Decoding" dropdown (Settings > Playback >
 #. Playback); stored as "auto".
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
@@ -2412,6 +2419,36 @@ msgstr ""
 msgid "OpenGL (compatibility)"
 msgstr ""
 
+#. A choice in the "audio_downmix" (Stereo Downmix) dropdown, Settings > Playback >
+#. Audio: let the MPV player mix surround to stereo itself. "MPV" is a name.
+#: jellyfin_mpv_shim/mpvtk_browser/config.py
+msgid "MPV (default)"
+msgstr ""
+
+#. A choice in the "audio_downmix" (Stereo Downmix) dropdown: a named downmix
+#. algorithm the Jellyfin server also offers. A proper name; normally untranslated.
+#: jellyfin_mpv_shim/mpvtk_browser/config.py
+msgid "Dave750"
+msgstr ""
+
+#. A choice in the "audio_downmix" (Stereo Downmix) dropdown: the Jellyfin
+#. server's downmix that keeps speech loud. Translate as Jellyfin does.
+#: jellyfin_mpv_shim/mpvtk_browser/config.py
+msgid "Nightmode Dialogue"
+msgstr ""
+
+#. A choice in the "audio_downmix" (Stereo Downmix) dropdown: the downmix
+#. defined by the standard RFC 7845. Normally untranslated.
+#: jellyfin_mpv_shim/mpvtk_browser/config.py
+msgid "RFC 7845"
+msgstr ""
+
+#. A choice in the "audio_downmix" (Stereo Downmix) dropdown: the Dolby AC-4
+#. downmix coefficients. Normally untranslated.
+#: jellyfin_mpv_shim/mpvtk_browser/config.py
+msgid "AC-4"
+msgstr ""
+
 #. Choice in the "Audio Output Mode" dropdown (Settings > Playback >
 #. Audio); stored as "auto".
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
@@ -2810,6 +2847,11 @@ msgstr ""
 msgid "Block Player Keybinds While Browsing"
 msgstr ""
 
+#. Settings > General > This Device: checkbox label. Turns on scrolling lists by dragging them, for touch screens.
+#: jellyfin_mpv_shim/mpvtk_browser/config.py
+msgid "Drag to Scroll"
+msgstr ""
+
 #. Label of the checkbox for the "hud_grab_keys" setting (Settings >
 #. Playback > Player Controls).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
@@ -2846,6 +2888,20 @@ msgstr ""
 msgid "Hide the Player Controls After (seconds)"
 msgstr ""
 
+#. Label of the number field for the "mpv_quit_wait_secs" setting (Settings >
+#. General, among the advanced settings): how long the video player, MPV, gets
+#. to shut down when the app closes. MPV is a product name.
+#: jellyfin_mpv_shim/mpvtk_browser/config.py
+msgid "Time for MPV to Quit (seconds)"
+msgstr ""
+
+#. Label of the number field for the "hud_wake_deadzone" setting (Settings >
+#. Playback > Player Controls): how many pixels the mouse must move before the
+#. hidden playback controls appear.
+#: jellyfin_mpv_shim/mpvtk_browser/config.py
+msgid "Mouse Movement to Show the Player Controls (pixels)"
+msgstr ""
+
 #. Label of the checkbox for the "hud_auto_scale" setting (Settings >
 #. Playback > Player Controls).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
@@ -2874,6 +2930,12 @@ msgstr ""
 #. Playback > Audio).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Take the Device Exclusively"
+msgstr ""
+
+#. Label of a dropdown in Settings > Playback > Audio, shown only with "Force
+#. Stereo": how surround sound is mixed down to two channels.
+#: jellyfin_mpv_shim/mpvtk_browser/config.py
+msgid "Stereo Downmix"
 msgstr ""
 
 #. Label of the checkbox for the "shader_pack_enable" setting (Settings >
@@ -3008,6 +3070,13 @@ msgstr ""
 msgid ""
 "Turn this on for a controller whose A button is on the right rather than at "
 "the bottom (Switch Pro, most 8BitDo pads)."
+msgstr ""
+
+#. Settings > General > This Device: the note under the "Drag to Scroll" checkbox.
+#: jellyfin_mpv_shim/mpvtk_browser/config.py
+msgid ""
+"For touch screens: dragging a list, a popup or a dialog scrolls it instead "
+"of clicking."
 msgstr ""
 
 #. Explanation shown under the "Block Player Keybinds While Browsing"
@@ -3412,6 +3481,12 @@ msgid ""
 "hovered\"."
 msgstr ""
 
+#. Help text under the "hud_wake_deadzone" setting (Settings > Playback >
+#. Player Controls). "Raise it" = set a larger number of pixels.
+#: jellyfin_mpv_shim/mpvtk_browser/config.py
+msgid "Raise it if a nudged or vibrating mouse keeps bringing the controls up."
+msgstr ""
+
 #. Explanation shown under the "Shrink the Player Controls on a Narrow
 #. Window" setting (Settings > Playback > Player Controls).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
@@ -3419,6 +3494,17 @@ msgid ""
 "Narrowing the window shrinks the controls until the smallest button reaches "
 "the accessibility minimum, instead of dropping buttons sooner. Off keeps the "
 "older, larger floor."
+msgstr ""
+
+#. Explanation shown under the "Time for MPV to Quit (seconds)" setting
+#. (Settings > General, among the advanced settings). "Scripts" are add-ons
+#. the user installed for MPV; "external" means a separate MPV program rather
+#. than the built-in one.
+#: jellyfin_mpv_shim/mpvtk_browser/config.py
+msgid ""
+"How long MPV may take to quit when the app closes. Your own MPV scripts can "
+"finish their work in that time. An external MPV that the app started is "
+"ended by force after it."
 msgstr ""
 
 #. Explanation shown under the "Mouse Back/Forward Buttons Skip Chapters"
@@ -3502,6 +3588,14 @@ msgstr ""
 msgid ""
 "How a comic page is fitted to the window when you open it. The reader's own "
 "buttons change this too."
+msgstr ""
+
+#. Help text under "Stereo Downmix" (Settings > Playback > Audio). "The others"
+#. = the dropdown's other choices besides "MPV (default)".
+#: jellyfin_mpv_shim/mpvtk_browser/config.py
+msgid ""
+"How surround is mixed to two channels. The others are the ones a Jellyfin "
+"server offers, so you can match yours. Nightmode Dialogue favours speech."
 msgstr ""
 
 #. Explanation shown under the "Night Mode (Auto Volume Adj)" setting
@@ -4472,6 +4566,20 @@ msgstr ""
 msgid "Playback Info"
 msgstr ""
 
+#. Playback controls, gear menu, Aspect Ratio submenu: a row that scales the
+#. video up until it fills the whole window, cutting off whatever overflows
+#. the edges (no black bars). Shown with a tick when chosen.
+#: jellyfin_mpv_shim/mpvtk_browser/hud.py
+msgid "Zoom to fill (crop)"
+msgstr ""
+
+#. Playback controls, gear menu, Aspect Ratio submenu: a row that stretches the
+#. video to the window's exact shape, distorting it rather than cropping it
+#. (no black bars). Shown with a tick when chosen.
+#: jellyfin_mpv_shim/mpvtk_browser/hud.py
+msgid "Stretch to fill"
+msgstr ""
+
 #. Means "nothing chosen, and the feature is off". The first entry of the
 #. SyncPlay list on the playback controls, and of the video-profile list.
 #: jellyfin_mpv_shim/mpvtk_browser/hud.py jellyfin_mpv_shim/osc_bridge.py
@@ -5361,11 +5469,38 @@ msgstr ""
 msgid "Zoom in"
 msgstr ""
 
+#. Heading of a row on an episode's detail page listing the other episodes of
+#. its season. {0} is the season's name, e.g. "Season 1".
+#: jellyfin_mpv_shim/mpvtk_browser/pages/detail.py
+#, python-brace-format
+msgid "More from {0}"
+msgstr ""
+
+#. Stands in for {0} in "More from {0}" when the season has no name:
+#. the season the episode on screen belongs to.
+#: jellyfin_mpv_shim/mpvtk_browser/pages/detail.py
+msgid "This Season"
+msgstr ""
+
 #. Heading of the row of items similar to the one being viewed. Jellyfin
 #. Web uses the same phrase.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/detail.py
 #: jellyfin_mpv_shim/mpvtk_browser/pages/series.py
 msgid "More Like This"
+msgstr ""
+
+#. Small text button under an item's description on its detail page,
+#. shown once the full description is open; collapses it back to a few
+#. lines.
+#: jellyfin_mpv_shim/mpvtk_browser/pages/detail.py
+msgid "Show less"
+msgstr ""
+
+#. Small text button under an item's description on its detail page,
+#. shown when a long description has been cut to a few lines; opens the
+#. rest of it.
+#: jellyfin_mpv_shim/mpvtk_browser/pages/detail.py
+msgid "Show more"
 msgstr ""
 
 #. Action on an episode's menu that opens the page of the series it belongs
@@ -5507,6 +5642,14 @@ msgstr ""
 #. the broadcasters that made the items.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/grid.py
 msgid "Networks"
+msgstr ""
+
+#. A TV library button (and the screen it opens) listing episodes that have
+#. not aired yet, grouped by air date. Also the fallback heading for such
+#. episodes with no date.
+#: jellyfin_mpv_shim/mpvtk_browser/pages/grid.py
+#: jellyfin_mpv_shim/mpvtk_browser/pages/upcoming.py
+msgid "Upcoming"
 msgstr ""
 
 #. Button above a library grid, and the title of the page it opens, listing
@@ -6162,6 +6305,12 @@ msgstr ""
 #. there.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/series.py
 msgid "Seasons"
+msgstr ""
+
+#. Shown on a TV library's Upcoming screen when the server lists no episodes
+#. that have yet to air.
+#: jellyfin_mpv_shim/mpvtk_browser/pages/upcoming.py
+msgid "No upcoming episodes."
 msgstr ""
 
 #. Status message when fetching the next batch of a long list failed.

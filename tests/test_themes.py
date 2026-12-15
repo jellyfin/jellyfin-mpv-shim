@@ -50,6 +50,23 @@ def _contrast(a, b):
 #: Elegance (#805): Izzie checked it by hand, 2026-10-17, and kept it.
 TRANSPARENT_BUTTONS = {"elegance"}
 
+#: Pairs drawn over a background gradient, so every stop is a background.
+GRADIENT_PAIRS = {"window_gradient": (("TEXT_FG", 4.5), ("SUBTLE_FG", 3.0),
+                                      ("ACCENT", 3.0)),
+                  "topbar_gradient": (("TEXT_FG", 4.5), ("SUBTLE_FG", 3.0))}
+
+def _gradient_failures(t):
+    """``{(fg, "key@pos rrggbb ratio")}`` for each stop too close to text."""
+    p = t["palette"]
+    out = set()
+    for key, pairs in GRADIENT_PAIRS.items():
+        for pos, stop in t.get(key) or ():
+            for fg, need in pairs:
+                ratio = _contrast(p[fg], stop)
+                if ratio < need:
+                    out.add((fg, "%s@%s %s %.2f" % (key, pos, stop, ratio)))
+    return out
+
 
 class ThemeRegistryTest(unittest.TestCase):
     def tearDown(self):
@@ -145,6 +162,20 @@ class ThemeRegistryTest(unittest.TestCase):
                 # jf-web's $primary-dark instead.
                 self.assertGreaterEqual(_contrast(p["ACCENT"], p["WINDOW_BG"]),
                                         3.0, "ACCENT vanishes in " + theme_id)
+
+    def test_every_shipped_theme_is_legible_on_every_gradient_stop(self):
+        """A gradient's lightest stop is where light text vanishes; checking
+        WINDOW_BG alone passed a theme whose flat colour is never seen."""
+        for _label, theme_id in themes.choices(force=True):
+            with self.subTest(theme=theme_id):
+                got = _gradient_failures(themes.get(theme_id))
+                self.assertFalse(got, sorted(got))
+
+    def test_a_light_stop_under_light_text_fails(self):
+        t = themes.resolve({"palette": {"TEXT_FG": "eeeeee"},
+                            "window_gradient": [[0.0, "15171a"],
+                                                [1.0, "c0c8d0"]]})
+        self.assertIn("TEXT_FG", {fg for fg, _w in _gradient_failures(t)})
 
     def test_every_transparent_button_exemption_names_a_shipped_theme(self):
         """A renamed theme would otherwise keep an exemption nobody uses."""

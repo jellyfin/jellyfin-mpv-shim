@@ -37,6 +37,7 @@ class HudMixin(GatewayCore):
                 "key": settings.hud_wake_key or "ENTER",
                 "hide": max(0.0, float(settings.hud_hide_secs or 0)),
                 "mode": settings.hud_autohide or "hover",
+                "deadzone": max(0, int(settings.hud_wake_deadzone or 0)),
                 "shadow": settings.hud_scrim == "none",
                 # Whether the hidden HUD takes the left button at all. It
                 # rides this message rather than being read at startup for
@@ -103,6 +104,14 @@ class HudMixin(GatewayCore):
         """``value`` is mpv's string form ("-1", "16:9", …) — the
         property parses ratio strings on both backends."""
         self._act(lambda pm: pm.set_aspect(value))
+
+    def get_fill(self):
+        """"zoom", "stretch" or None (#853)."""
+        from ...player import playerManager
+        return playerManager.fill()
+
+    def set_fill(self, kind):
+        self._act(lambda pm: pm.set_fill(kind))
 
     def toggle_stats(self):
         """Toggle mpv's stats overlay (the gear menu's Playback Data).

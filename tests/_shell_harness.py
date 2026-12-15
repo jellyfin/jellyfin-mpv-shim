@@ -795,6 +795,10 @@ class FakeController:
         #: other observable, because the picture is mpv's and not a node in
         #: any scene this suite can read.
         self.pictures = []
+        self.page_up = False
+        #: A start or playback has the window.
+        self.window_busy = False
+        self.wanted_a_page = []
         self.picture_views = []
         self.pictures_cleared = 0
         self.picture_views_reset = 0
@@ -836,9 +840,11 @@ class FakeController:
 
     def show_picture(self, path):
         self.pictures.append(path)
+        self.page_up = True
         return True
 
     def clear_picture(self):
+        self.page_up = False
         self.pictures_cleared += 1
 
     def reset_picture_view(self):
@@ -852,8 +858,15 @@ class FakeController:
         self.copied.append(text)
         return self.copy_result
 
-    def on_browse_enter(self):
+    def on_browse_enter(self, page=True):
+        """The answer is `set_browse_window`'s: True for an empty window."""
         self.entered += 1
+        self.wanted_a_page.append(page)
+        if self.window_busy:
+            return None
+        if not page:
+            self.page_up = False
+        return None if self.page_up else True
 
     def on_browse_leave(self):
         self.left += 1
@@ -973,7 +986,7 @@ class FakeController:
             # gets a PENDING row.
             self.book_downloads[item_id] = ("pending", None)
 
-    def downloaded_ids(self):
+    def downloaded_ids(self, server_uuid=None):
         """(items, series, seasons, playlists), as the real gateway answers.
 
         Real rather than left to __getattr__, which returns None: the

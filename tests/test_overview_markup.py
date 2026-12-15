@@ -28,11 +28,17 @@ class OverviewMarkupTest(unittest.TestCase):
     def clean(self, text):
         return chrome.overview({"Overview": text})
 
-    def test_line_breaks_become_newlines(self):
+    def test_line_breaks_become_hard_breaks(self):
+        """Markdown's, two trailing spaces: overview_md never joins one as a
+        hard-wrapped line."""
         self.assertEqual(self.clean("One.<br>Two.<br/>Three.<BR />Four."),
-                         "One.\nTwo.\nThree.\nFour.")
+                         "One.  \nTwo.  \nThree.  \nFour.")
+
+    def test_a_paragraph_ends_in_a_blank_line(self):
+        """overview_md draws a lone newline as a line break, so a `</p>`
+        that became one would lose its paragraph gap (#863)."""
         self.assertEqual(self.clean("<p>One.</p><p>Two.</p>"),
-                         "One.\nTwo.")
+                         "One.\n\nTwo.")
 
     def test_html_tags_go_and_their_text_stays(self):
         self.assertEqual(

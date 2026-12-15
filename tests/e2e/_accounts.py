@@ -35,6 +35,8 @@ DEFAULT_PASSWORD = "stdjflib"
 #: Hands the admin password to a run that cannot read the file -- the Windows
 #: VM reaches the server over the network and has no view of the host's
 #: `/tmp`. Checked before the file so a deliberate override always wins.
+#: `ADMIN_PASSWORD_ENV + "_<port>"` overrides it for one server, which a
+#: two-server run needs: stdjflib randomises each server's admin password.
 ADMIN_PASSWORD_ENV = "JMS_E2E_ADMIN_PASSWORD"
 
 _facts = {}
@@ -78,6 +80,16 @@ def facts_for(address):
     return facts
 
 
+def _env_password(address):
+    """``(name, value)`` of the variable that supplies the admin password for
+    ``address``: the per-port one first, then the run-wide one."""
+    port = urllib.parse.urlsplit(address).port or 8096
+    for name in ("%s_%d" % (ADMIN_PASSWORD_ENV, port), ADMIN_PASSWORD_ENV):
+        if os.environ.get(name):
+            return name, os.environ[name]
+    return None, None
+
+
 def password_for(account, address):
     """The password ``account`` has on the server at ``address``.
 
@@ -93,12 +105,11 @@ def password_for(account, address):
         # `_published_path` is keyed by port is that this suite holds
         # sessions to two servers with two different admin passwords -- so
         # an environment variable that wins would hand the second server the
-        # first one's password and fail the login. The variable stays as the
+        # first one's password and fail the login. The variables are the
         # fallback for a machine that cannot see the file at all (the Windows
-        # VM reaches the server over the network), where one password is all
-        # there is and all that is needed.
+        # VM reaches the server over the network); see `_env_password`.
         return (facts.get("admin_password")
-                or os.environ.get(ADMIN_PASSWORD_ENV) or DEFAULT_PASSWORD)
+                or _env_password(address)[1] or DEFAULT_PASSWORD)
     return facts.get("password") or DEFAULT_PASSWORD
 
 
@@ -120,8 +131,9 @@ def source_of(account, address):
         if facts.get("admin_password"):
             return _published_path(
                 urllib.parse.urlsplit(address).port or 8096)
-        if os.environ.get(ADMIN_PASSWORD_ENV):
-            return "$" + ADMIN_PASSWORD_ENV
+        name = _env_password(address)[0]
+        if name:
+            return "$" + name
         return ("a GUESS at the historical default: this is the admin, whose "
                 "password is random per server state now, and there is no $%s "
                 "and no readable %s" % (

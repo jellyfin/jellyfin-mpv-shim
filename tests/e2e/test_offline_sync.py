@@ -1054,7 +1054,11 @@ class OneServerAtTwoAddressesTest(unittest.TestCase):
             if not candidate:
                 continue
             candidate = candidate.rstrip("/")
-            door = _ports_second_door(candidate)
+            # The door can be named: `_ports_second_door` reads this
+            # machine's own listeners, and the Windows VM reaches the server
+            # over the network (there it is a netsh portproxy on loopback).
+            door = (os.environ.get("JMS_E2E_SERVER_DOOR", "").rstrip("/")
+                    or _ports_second_door(candidate))
             if not door:
                 continue
             first, second = (_server_id_at(candidate), _server_id_at(door))

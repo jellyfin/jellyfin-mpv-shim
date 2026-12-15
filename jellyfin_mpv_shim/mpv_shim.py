@@ -132,6 +132,15 @@ def _stop_mpris():
     mpris.stop()
 
 
+def shutdown_deadline():
+    """`SHUTDOWN_DEADLINE`, longer by what the user added to mpv's time to
+    quit: that is their choice, not a wedged step."""
+    from . import exit_watchdog
+    from .player import mpv_quit_wait
+
+    return exit_watchdog.SHUTDOWN_DEADLINE + max(0, mpv_quit_wait() - 5)
+
+
 def main():
     args = get_args()
 
@@ -358,7 +367,7 @@ def main():
         # against is a step that never returns, and anything placed after
         # such a step is unreachable. On expiry it dumps every thread, which
         # is what identifies the wedged step.
-        exit_watchdog.arm()
+        exit_watchdog.arm(shutdown_deadline())
 
         def final_action():
             """The last thing this process does, on **either** way out.
@@ -376,8 +385,8 @@ def main():
             pays nothing for it.
             """
             # The tray first: it is a separate process, and the shutdown
-            # loop only reaches it in step six of seven. On the forced path
-            # the wedge can be anywhere before that, so without this a
+            # loop only reaches it at the user-interface step. On the forced
+            # path the wedge can be anywhere before that, so without this a
             # restart would put a live replacement beside a tray icon whose
             # app is gone -- and on `start_minimized` that dead icon is the
             # only thing the user would try to click.
