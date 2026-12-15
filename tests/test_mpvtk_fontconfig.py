@@ -59,7 +59,11 @@ class LookupTest(_Fresh):
 
     def test_a_child_that_segfaults_is_a_failed_lookup_not_a_crash(self):
         """The reason the query is a child process at all."""
-        with self.child("import os; os.kill(os.getpid(), 11)"), \
+        # No core: `core_pattern` is often a bare "core", which drops one
+        # into the cwd -- the repo root -- on every run.
+        with self.child("import os, resource; "
+                        "resource.setrlimit(resource.RLIMIT_CORE, (0, 0)); "
+                        "os.kill(os.getpid(), 11)"), \
                 mock.patch.object(fontconfig, "_from_fc_list",
                                   lambda: None):
             got = fontconfig.lookup(["sans-serif"])

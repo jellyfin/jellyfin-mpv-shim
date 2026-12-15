@@ -1294,15 +1294,16 @@ class TestPerCharacterFallback(unittest.TestCase):
         pilfont.clear_cache()
 
     def _chain(self, script, size):
-        from PIL import ImageFont
-
-        out = []
-        for name in pilfont._CANDIDATES[script]:
-            try:
-                out.append(ImageFont.truetype(name, size))
-            except (OSError, IOError):
-                continue
-        return out
+        # The app's own chain, fontconfig's tail included: `_CANDIDATES`
+        # alone misses faces the peel can reach, so "nothing draws it" was
+        # wrong on any host where fontconfig finds one more.
+        out, index = [], 0
+        while True:
+            entry = pilfont._opened(script, size, False, index)
+            if entry is None:
+                return out
+            out.append(entry[1])
+            index += 1
 
     def _draws(self, face, ch):
         ref = face.getmask("\U000FFFFF", mode="L")

@@ -190,13 +190,11 @@ class _IdleMixin:
         self.assertFalse(player.terminated, "idle_quit terminated the player")
 
     def _assert_gated_noop(self, pm):
-        # Force the user-launched-external backend gate open (mpv_ext_start True)
-        # so the *specific* gate the sub-test set (video / menu / syncplay /
-        # webview) is what makes idle_quit no-op — not the backend gate. Works on
-        # both fake legs (on jsonipc the harness sets mpv_ext_start False, which
-        # would otherwise block).
-        with mock.patch.object(player_module.settings, "mpv_ext_start", True):
-            self._assert_noop(pm)
+        # An mpv of ours on both legs, so the *specific* gate the sub-test set
+        # (video / menu / syncplay / webview) is what makes idle_quit no-op —
+        # not the one for an mpv the user launched.
+        pm._player.__dict__["mpv_process"] = h._FakeMPVProcess()
+        self._assert_noop(pm)
 
     def _assert_fires(self, pm):
         tp = pm.trickplay
@@ -217,7 +215,7 @@ class IdleQuitGatingTest(_IdleMixin, unittest.TestCase):
     external mpv (the re-open re-creates the player and drains the outgoing
     instance's stale tasks), but never while a video, an open menu, an active
     SyncPlay group, an on-screen in-window UI, or a *user-launched* external
-    mpv (``mpv_ext_start`` False) is in play. Backend globals are patched so both
+    mpv (no process of ours behind the handle) is in play. Backend globals are patched so both
     fake legs exercise both branches deterministically (no real spawn)."""
 
     def test_noop_when_mpv_not_alive(self):
@@ -251,12 +249,17 @@ class IdleQuitGatingTest(_IdleMixin, unittest.TestCase):
         self._assert_gated_noop(pm)
 
     def test_noop_for_user_launched_external_mpv(self):
-        # External mpv the user started themselves (mpv_ext_start False) must
-        # never be killed.
-        pm = self._idle_player()
-        with mock.patch.object(player_module, "is_using_ext_mpv", True), \
-                mock.patch.object(player_module.settings, "mpv_ext_start", False):
-            self._assert_noop(pm)
+        # An external mpv the user started themselves must never be killed,
+        # whatever the setting says by now: that one is about the next launch.
+        for setting in (False, True):
+            with self.subTest(mpv_ext_start=setting), \
+                    mock.patch.object(player_module, "is_using_ext_mpv",
+                                      True), \
+                    mock.patch.object(player_module.settings,
+                                      "mpv_ext_start", setting):
+                pm = self._idle_player()
+                pm._player.__dict__["mpv_process"] = None
+                self._assert_noop(pm)
 
     def test_fires_on_in_process_libmpv(self):
         # In-process libmpv re-creates fine (the reopen wedge was stale queued
@@ -268,12 +271,17 @@ class IdleQuitGatingTest(_IdleMixin, unittest.TestCase):
             self._assert_fires(pm)
 
     def test_fires_on_managed_external_mpv(self):
-        # A managed external mpv (mpv_ext_start True): idle_quit terminates it;
-        # the re-open spawns a fresh process.
-        pm = self._idle_player(with_trickplay=True)
-        with mock.patch.object(player_module, "is_using_ext_mpv", True), \
-                mock.patch.object(player_module.settings, "mpv_ext_start", True):
-            self._assert_fires(pm)
+        # A managed external mpv: idle_quit terminates it, the setting
+        # flipped since or not; the re-open spawns a fresh process.
+        for setting in (True, False):
+            with self.subTest(mpv_ext_start=setting), \
+                    mock.patch.object(player_module, "is_using_ext_mpv",
+                                      True), \
+                    mock.patch.object(player_module.settings,
+                                      "mpv_ext_start", setting):
+                pm = self._idle_player(with_trickplay=True)
+                pm._player.__dict__["mpv_process"] = h._FakeMPVProcess()
+                self._assert_fires(pm)
 
 
 class ShutdownGuardTest(unittest.TestCase):
@@ -285,7 +293,8 @@ class ShutdownGuardTest(unittest.TestCase):
         # Register the real shutdown handler on a FakeMPV by driving _init_mpv.
         pm = h.build_player(player_module, test=self)
         pm._mpv_alive = False
-        pm._ensure_mpv()   # runs _init_mpv -> registers the shutdown callback
+        with mock.patch.object(player_module.settings, "mpv_ext_start", True):
+            pm._ensure_mpv()   # runs _init_mpv -> registers the callback
         pm._video = None
         # Drop any tasks _init_mpv might have queued (there are none today).
         with pm.evt_queue.mutex:
@@ -300,9 +309,7 @@ class ShutdownGuardTest(unittest.TestCase):
         pm.mpvtk_active = False
         stop_cmds = []
         with mock.patch.object(player_module.PlayerManager, "exec_stop_cmd",
-                               staticmethod(lambda: stop_cmds.append(True))), \
-                mock.patch.object(player_module.settings, "mpv_ext_start",
-                                  True):
+                               staticmethod(lambda: stop_cmds.append(True))):
             pm.idle_quit()
             self.assertFalse(pm._mpv_alive, "idle_quit did not fire")
             pm._terminate_thread.join(10)
@@ -338,6 +345,252 @@ class ReopenAfterIdleQuitTest(unittest.TestCase):
 
         self.assertTrue(pm._mpv_alive, "mpv was not re-opened")
         self.assertIsNot(pm._player, old_player, "mpv process was not re-created")
+
+
+class AReopenedFakeIsGuardedTest(unittest.TestCase):
+    def test_a_refused_write_after_a_re_open_is_recorded(self):
+        """`build_player` armed the first handle to refuse; a re-open arms
+        through production's `_construct_mpv`, whose default exempted every
+        attribute the fake keeps a property in."""
+        from jellyfin_mpv_shim import mpv_guard
+
+        pm = h.build_player(player_module, test=self)
+        for _ in range(3):
+            pm._mpv_alive = False
+            pm._ensure_mpv()
+            mark = mpv_guard.refused_count(pm._player)
+            # The one absence the suite's own hook excuses.
+            pm._player.property_is_absent("osd-border-style")
+            pm._player.osd_border_style = "outline-and-shadow"
+            self.assertEqual(
+                ["osd_border_style"],
+                [r.name for r in mpv_guard.refusals_since(pm._player, mark)])
+
+
+class ShutdownHandlersSendNothingTest(unittest.TestCase):
+    """jsonipc keeps its handlers in a set, so one of ours can run before
+    the guard's has closed the handle. None of them may send mpv anything:
+    the fake delivers the last registered first and records a call that
+    reaches a core already down."""
+
+    def _shut_down(self, extra=None):
+        failures = []
+        case = unittest.FunctionTestCase(lambda: None)
+        case.fail = failures.append
+        pm = h.build_player(player_module, test=case)
+        pm._mpv_alive = False
+        pm._ensure_mpv()
+        handle = pm._player
+        if extra is not None:
+            handle.event_callback("shutdown")(lambda _e: extra(handle))
+        try:
+            handle.fire_event("shutdown")
+        except player_module._mpv_errors:
+            pass                # what the extra handler got
+        if pm._terminate_thread is not None:
+            pm._terminate_thread.join(10)
+        case.doCleanups()
+        return failures
+
+    def test_the_shims_own_handlers(self):
+        self.assertEqual([], self._shut_down())
+
+    def test_one_that_sends_a_command_is_caught(self):
+        with mock.patch.dict("os.environ", JMS_FAKE_EVENT_ORDER=""):
+            failures = self._shut_down(
+                lambda handle: handle.command("stop"))
+        if player_module.is_using_ext_mpv:
+            self.assertIn("command", "".join(failures))
+        else:
+            # In order here: the guard has closed the handle by then.
+            self.assertEqual([], failures)
+
+
+class AStuckCallAsTheWindowClosesTest(unittest.TestCase):
+    """mpv closes while a call is stuck on its event client. The app hears
+    of it at once, the event client is left alone until the call returns,
+    and the terminate gives up unfreed. Against a real libmpv:
+    tests/test_libmpv_quiesce.py."""
+
+    def test_the_app_notices_and_nothing_is_freed(self):
+        if player_module.is_using_ext_mpv:
+            self.skipTest("jsonipc frees no event client")
+        from jellyfin_mpv_shim import mpv_guard
+
+        pm = h.build_player(player_module, test=self)
+        pm._mpv_alive = False
+        pm._ensure_mpv()
+        handle = pm._player
+        told = []
+        pm.on_mpv_terminated = lambda: told.append("freed")
+        inside, release = threading.Event(), threading.Event()
+        self.addCleanup(release.set)
+
+        real = h.FakeMPVLibmpv.observe_property
+
+        def held(fake, name, handler):
+            if fake is not handle:
+                return real(fake, name, handler)
+            inside.set()
+            release.wait(20)
+            pm.journal.mark("call returned")
+
+        with mock.patch.object(h.FakeMPVLibmpv, "observe_property", held), \
+                mock.patch.object(mpv_guard, "DRAIN_WAIT", 0.1), \
+                mock.patch.object(player_module, "MPV_QUIT_WAIT", 0.2):
+            threading.Thread(target=handle.observe_property,
+                             args=("pause", print), daemon=True).start()
+            self.assertTrue(inside.wait(5))
+            events = threading.Thread(target=handle.fire_event,
+                                      args=("shutdown",), daemon=True)
+            events.start()
+            self.assertTrue(_wait_true(
+                lambda: not pm.evt_queue.empty(), 2),
+                "the player was not told until the call returned")
+            self.assertFalse(pm._mpv_alive)
+            self.assertTrue(_wait_true(
+                lambda: getattr(pm._terminate_thread, "ident", None)))
+            pm._terminate_thread.join(5)
+            self.assertFalse(pm._terminate_thread.is_alive())
+            self.assertEqual([], told)
+            pm.journal.never("mpv.event-client-freed")
+            pm.journal.never("mpv.terminate")
+            # A play does not wait for the call either: it builds beside it.
+            pm._ensure_mpv()
+            self.assertTrue(pm._mpv_alive)
+            self.assertIsNot(pm._player, handle)
+            pm.journal.never("mpv.terminate")
+            release.set()
+            events.join(5)
+        pm.journal.order("test:call returned", "mpv.event-client-freed")
+
+
+class AReopenWaitsForTheOldOnesEndTest(unittest.TestCase):
+    """mpv counts as dead the instant it says so, which is before anything
+    has been arranged for it. A play landing in between joined nothing, and
+    then the old mpv's own end dropped the new video."""
+
+    def setUp(self):
+        # The handlers as bound, so "dead" comes before "arranged" on both.
+        order = mock.patch.dict("os.environ",
+                                JMS_FAKE_EVENT_ORDER="registered")
+        order.start()
+        self.addCleanup(order.stop)
+        self.pm = h.build_player(player_module, test=self)
+        self.pm._mpv_alive = False
+        self.go = threading.Event()
+        self.held = threading.Event()
+        self.addCleanup(self.go.set)
+
+    def hold(self, cls, name):
+        """Park the next caller of ``cls.name`` until `go`, then run it."""
+        real = getattr(cls, name)
+
+        def parked(*args, **kwargs):
+            self.held.set()
+            self.go.wait(20)
+            return real(*args, **kwargs)
+
+        patch = mock.patch.object(cls, name, parked)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def play(self):
+        """The play path's re-open, under `_lock` as `_play_media` has it,
+        and the video it then sets. Returns the thread and its error."""
+        from tests.integration.test_player_state_machine import FakeVideo
+
+        pm, box = self.pm, {}
+
+        def run():
+            try:
+                with pm._lock:
+                    pm._ensure_mpv()
+                    pm._video = box["video"] = FakeVideo(item_id="new")
+            except Exception as error:
+                box["error"] = error
+
+        thread = threading.Thread(target=run, daemon=True)
+        thread.start()
+        return thread, box
+
+    def assert_the_play_won(self, old, thread, box):
+        thread.join(5)
+        self.assertFalse(thread.is_alive())
+        self.assertNotIn("error", box, box)
+        pm = self.pm
+        self.assertIsNot(pm._player, old)
+        for _ in range(3):
+            pm.update()
+            self.assertIs(box["video"], pm._video,
+                          "the old mpv's end dropped the new video")
+        pm._await_outgoing()
+        self.assertEqual(1, pm.journal.count("mpv.terminate"))
+        self.assertTrue(old.terminated)
+        self.assertFalse(pm._player.terminated)
+
+    def closing(self):
+        pm = self.pm
+        old = pm._player
+        threading.Thread(target=old.fire_event, args=("shutdown",),
+                         daemon=True).start()
+        self.assertTrue(self.held.wait(5))
+        self.assertFalse(pm._mpv_alive)
+        thread, box = self.play()
+        thread.join(0.3)
+        self.assertNotIn("video", box, "the play did not wait")
+        self.go.set()
+        return old, thread, box
+
+    def test_a_play_between_dead_and_arranged(self):
+        self.hold(player_module.PlayerManager, "_on_shutdown_event")
+        self.pm._ensure_mpv()
+        self.assert_the_play_won(*self.closing())
+
+    def test_a_play_while_the_terminate_is_not_running_yet(self):
+        """The thread was published before it was started: `join` raises."""
+        self.pm._ensure_mpv()
+
+        class Parked(threading.Thread):
+            """A class of its own: `hold` on Thread parks the test's too."""
+
+        self.hold(Parked, "start")
+        patch = mock.patch.object(player_module, "Thread", Parked)
+        patch.start()
+        self.addCleanup(patch.stop)
+        self.assert_the_play_won(*self.closing())
+
+    def test_a_play_while_a_lost_connection_is_handled(self):
+        """The other way an mpv ends. Its video is dropped before the
+        re-open may go ahead."""
+        pm = self.pm
+        pm._ensure_mpv()
+        old = pm._player
+        self.hold(player_module.PlayerManager, "_end_playback")
+        threading.Thread(target=pm._handle_mpv_disconnect,
+                         daemon=True).start()
+        self.assertTrue(self.held.wait(5))
+        thread, box = self.play()
+        thread.join(0.3)
+        self.assertNotIn("video", box, "the play did not wait")
+        self.go.set()
+        self.assert_the_play_won(old, thread, box)
+
+    def test_a_teardown_that_never_comes_is_given_up_on_once(self):
+        """One budget for the whole re-open, which asks twice."""
+        pm = self.pm
+        pm._ensure_mpv()
+        for _ in range(3):
+            pm._mark_mpv_dead()         # and nobody arranges anything
+            with mock.patch.object(player_module, "OUTGOING_WAIT", 0.4), \
+                    self.assertLogs("player", "WARNING") as logs:
+                started = time.monotonic()
+                pm._ensure_mpv()
+                took = time.monotonic() - started
+            self.assertIn("did not finish in time", "".join(logs.output))
+            self.assertTrue(pm._mpv_alive)
+            self.assertGreaterEqual(took, 0.4)
+            self.assertLess(took, 0.75, "each wait got a budget of its own")
 
 
 class SocketCloseIsAShutdownTest(unittest.TestCase):

@@ -98,16 +98,34 @@ class FocusSurvivesAResizeTest(_WindowCase):
         focused = self.into_grid()["nav"]
         self.assertTrue(focused and focused.startswith("grid-"), focused)
         where = set()
+        prev = None
         for w, h in ((1500, 940), (900, 600), (1280, 720)):
             f = self.resize(w, h)
             f = self.app.wait_for(lambda f: _app.shown(f, focused),
                                   timeout=15,
                                   what="%s on screen at %dx%d"
                                   % (focused, w, h))
+            # A frame at the new size can still carry the previous size's
+            # scene: Python's rebuild lands a beat later, and reading it was
+            # the "layout never changed" intermittent (Windows, since
+            # 2026-10). Wait for the tile to move; if it never does, the
+            # wait runs out and the control below still fails.
+            if prev is not None:
+                def moved(f, prev=prev):
+                    n = _app.node(f, focused)
+                    return n is not None and (round(n["x"]),
+                                              round(n["y"])) != prev
+                try:
+                    f = self.app.wait_for(moved, timeout=10,
+                                          what="%s to reflow at %dx%d"
+                                          % (focused, w, h))
+                except _app.AppError:
+                    f = self.app.frame()
             self.assertEqual(focused, f.get("nav"),
                              "focus moved at %dx%d" % (w, h))
             node = _app.node(f, focused)
-            where.add((round(node["x"]), round(node["y"])))
+            prev = (round(node["x"]), round(node["y"]))
+            where.add(prev)
         # Control: the tile really moved, or keeping focus proves nothing.
         self.assertGreater(len(where), 1, "the layout never changed")
         self.assertEqual(0, self.app.quit(timeout=30))
@@ -124,8 +142,12 @@ class ATooSmallWindowDoesNotCrashItTest(_WindowCase):
         f = self.app.wait_for(lambda f: grid_tiles(f), timeout=15,
                               what="the grid back at a usable size")
         was = f.get("nav")
-        f = self.app.press_until("RIGHT", lambda f: f.get("nav") != was,
-                                 what="focus moving after the tiny window")
+        # A real focus, not merely a different one: during the rebuild at
+        # the new size there is a frame with no focus at all, and "None !=
+        # was" read as moved (Windows, plan1121 manifest run).
+        f = self.app.press_until(
+            "RIGHT", lambda f: f.get("nav") and f.get("nav") != was,
+            what="focus moving after the tiny window")
         self.assertTrue(f.get("nav"), "the keyboard lands nowhere")
         self.assertEqual(0, self.app.quit(timeout=30))
 

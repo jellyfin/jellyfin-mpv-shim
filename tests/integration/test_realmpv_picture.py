@@ -24,6 +24,7 @@ actually built.
 """
 
 import os
+import subprocess
 import sys
 import time
 import unittest
@@ -224,6 +225,72 @@ class RealMpvPictureTest(unittest.TestCase):
         self.assertTrue(self._prop("interpolation"))
         self.assertTrue(str(self._prop("video-sync")).startswith("display-"))
         self.assertEqual(str(self._prop("tscale")), "oversample")
+
+    # -- stretch to fill (#853), which only mpv can say fills -------------
+
+    def _bars(self):
+        """The margins mpv leaves around the picture, in pixels."""
+        dims = self.pm._player.osd_dimensions
+        return {k: dims[k] for k in ("ml", "mr", "mt", "mb")}
+
+    def _assert_fills(self, what):
+        """Within a pixel, which is mpv's own rounding. Pumped here: the
+        harness has no action thread."""
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline:
+            self.pm.update()
+            if max(abs(v) for v in self._bars().values()) <= 1:
+                return
+            time.sleep(0.05)
+        self.fail("%s: the picture does not fill the window: %r of %r"
+                  % (what, self._bars(), self.pm._player.osd_dimensions))
+
+    def _resize(self, w, h_):
+        self.pm._player.geometry = "%dx%d" % (w, h_)
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline:
+            dims = self.pm._player.osd_dimensions
+            if (dims["w"], dims["h"]) == (w, h_):
+                return
+            time.sleep(0.05)
+        self.skipTest("this display does not resize the window: %r" % dims)
+
+    def test_stretch_follows_the_window_and_the_files_rotation(self):
+        upright = h.make_test_clip(os.path.join(self.tmp, "long.mp4"),
+                                   duration=60)
+        lying = os.path.join(self.tmp, "lying.mp4")
+        made = subprocess.run(
+            ["ffmpeg", "-y", "-loglevel", "error", "-display_rotation", "90",
+             "-i", upright, "-c", "copy", lying], capture_output=True)
+        self.addCleanup(self.pm.clear_aspect_override)
+        self.clip = upright
+        self._play()
+        self._resize(800, 300)
+        self.pm.set_fill("stretch")
+        self._assert_fills("as chosen")
+        for size in ((600, 400), (400, 500), (900, 300)):
+            self._resize(*size)
+            self._assert_fills("resized to %dx%d" % size)
+        with mock.patch.object(self.pm, "_write_aspect",
+                               wraps=self.pm._write_aspect) as write:
+            for _ in range(20):
+                self.pm.update()
+                time.sleep(0.02)
+            write.assert_not_called()
+        self.assertEqual(0, made.returncode, made.stderr)
+        self.clip = lying
+        self._play("lying")
+        # mpv has no answer until it has decoded a frame.
+        deadline = time.monotonic() + 5
+        rotate = None
+        while rotate is None and time.monotonic() < deadline:
+            rotate = self.pm._mpv_property("video-params/rotate")
+            time.sleep(0.02)
+        self.assertIn(rotate, (90, 270))
+        self._assert_fills("a video on its side")
+        self.clip = upright
+        self._play("upright")
+        self._assert_fills("a plain one after it")
 
     def test_nothing_is_written_while_every_preset_is_off(self):
         """The property that makes "set it in mpv.conf and leave the setting

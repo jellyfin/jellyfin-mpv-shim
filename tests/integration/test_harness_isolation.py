@@ -259,10 +259,7 @@ class TheRefusedWriteCleanupTest(unittest.TestCase):
         base = seen_by if seen_by is not None else h.fake_mpv_class()
         cls = mpv_guard.guarded(type("_SeparateFake", (base,), {}))
         player = cls()
-        # `passthrough=()` for the same reason `build_player` passes it: the
-        # fake stores properties as ordinary attributes, so arm()'s default
-        # snapshot would exempt the very ones a test declares absent.
-        mpv_guard.arm(player, passthrough=())
+        mpv_guard.arm(player)
         return player
 
     def test_a_refusal_on_a_class_held_only_in_the_middle_reports(self):

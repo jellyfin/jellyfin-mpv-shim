@@ -444,8 +444,9 @@ class UserInterface:
         memory out from under a live compositor — a segfault on quit. That
         happens in on_mpv_terminated instead.
 
-        Returns False if the render loop outlived the join: it still holds
-        the handle, so the app's exit then leaves the destroy to os._exit."""
+        A loop that outlives the join is not a crash: the handle refuses its
+        calls once mpv shuts down and is freed only after the ones inside
+        have returned (`mpv_guard`)."""
         self._detaching = True
         app, self._app = self._app, None
         if app is not None:

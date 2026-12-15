@@ -59,7 +59,16 @@ class TrickplayTilesAreFetchedOncePerWindowTest(_PlaybackCase):
         if bar is None or not bar.get("vis"):
             # The HUD hides when the pointer rests; a hand moves it back.
             self.app.summon_hud()
-            bar = _app.node(self.app.frame(), "hud-seek")
+            # summon_hud returns on the first frame that says the HUD is up;
+            # its controls arrive in the next scene from Python. Reading at
+            # once was the "no seek bar" intermittent (jsonipc, ~1 in 12).
+            try:
+                f = self.app.wait_for(
+                    lambda f: (_app.node(f, "hud-seek") or {}).get("vis"),
+                    timeout=5, what="the seek bar")
+                bar = _app.node(f, "hud-seek")
+            except _app.AppError:
+                bar = None
         self.assertIsNotNone(bar, "no seek bar on screen")
         self.app.point(bar["x"] + bar["w"] * fraction,
                        bar["y"] + bar["h"] / 2)

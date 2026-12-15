@@ -79,6 +79,7 @@ PER_BACKEND_FAKE = [
     "tests.integration.test_mpv_state_restored",
     "tests.integration.test_picture_options",
     "tests.integration.test_startup_window",
+    "tests.integration.test_window_modes",
 ]
 
 # Real mpv / real display legs -> run per backend, wrapped in xvfb when headless.

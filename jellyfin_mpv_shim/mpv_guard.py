@@ -27,16 +27,25 @@ position, fixed at its site as well); ``set_osd_settings`` is the second,
 where a ``try/except`` written for exactly this absence cannot fire because
 the write it defends does not raise.
 
-What the subclass does, and nothing else:
+What the subclass does with a property write:
 
 * a write mpv refuses **leaves no attribute behind**;
 * it is **recorded and logged, and execution continues** -- in production and
   under test alike, identically. It never raises: 14 of those 84 writes have
   further statements after them inside the same ``try``, worst of all the
   picture-view/playback handoff at ``player_window.py:522`` with six, so a
-  raise would make a test run take a path production never takes;
-* reads, commands, observers, key bindings, ``event_callback``, ``terminate``
-  and ``handle`` are untouched.
+  raise would make a test run take a path production never takes.
+
+**It also owns the handle's end** (docs/mpv-backends.md section 8). Every
+call that reaches mpv -- the backend's few `FUNNELS`, and the property write
+above -- is counted in and out, and once the handle is *closed* each one
+raises the backend's dead-mpv error (a member of player's ``_mpv_errors``)
+without reaching mpv. It closes on mpv's "shutdown" event and in `close`,
+and `close` -- which ``terminate()`` is -- frees the handle only after the
+calls already inside have returned. Whoever holds the handle, the browser's
+render loop included, holds this object, so no holder needs its own check:
+on libmpv a call to a freed handle is a SIGSEGV and python-mpv does not
+check.
 
 The **assertion** is the suite's, not this module's:
 ``tests/integration/_harness.py``'s ``watch_refused_writes`` is registered for
@@ -44,6 +53,7 @@ every integration and e2e case without one opting in, and
 ``ALLOWED_REFUSED_WRITES`` beside it is the executable form of "this absence
 is a decision somebody made".
 """
+import functools
 import logging
 import threading
 from collections import deque, namedtuple
@@ -64,6 +74,95 @@ RefusedWrite = namedtuple("RefusedWrite", "name value error")
 
 _classes = {}
 _classes_lock = threading.Lock()
+
+#: Every method of each backend that reaches mpv; the rest of each library,
+#: python-mpv's `osd`/`raw`/`lazy` proxies included, goes through these.
+#: `tests/test_mpv_guard.py` reads the installed libraries and fails on a
+#: method that reaches mpv and is not here. A name a backend lacks is skipped.
+FUNNELS = (
+    # python-mpv: the ones that use `self.handle` or `self._event_handle`
+    "_get_property", "_set_property", "command", "string_command",
+    "command_async", "observe_property", "unobserve_property",
+    "set_loglevel", "register_stream_protocol",
+    # python-mpv-jsonipc: the rest of that library goes through `command`
+    "bind_property_observer", "unbind_property_observer", "bind_key_press",
+    # the integration fakes' key binding, which has no `command` under it
+    "on_key_press",
+)
+
+#: python-mpv's calls on its *event client*, which the library frees on its
+#: own event thread as soon as the "shutdown" event's callbacks return
+#: (`MPV._loop`), long before `terminate()` frees the core. Measured against
+#: a real libmpv after shutdown: `observe_property` aborts inside the call
+#: (`client.c: Assertion '!ctx->destroying'`), `set_loglevel` at teardown.
+EVENT_CLIENT = frozenset({"command_async", "observe_property",
+                          "unobserve_property", "set_loglevel"})
+
+#: How long `terminate()` waits for the calls already inside the backend
+#: when nobody passes a bound, and how long "shutdown" does before it says so.
+DRAIN_WAIT = 3.0
+
+#: How long `close` waits for a free somebody else has begun: just past what
+#: jsonipc's own takes against an mpv that ignores it (5 s, then 5 s more).
+FREE_WAIT = 12.0
+
+
+def _funnel(base, name, event_client):
+    """``base.name`` counted in and out, and refused once the handle is
+    closed. Looked up per call, so the base stays the implementation even
+    when something patches it later (the integration suite does).
+
+    The count covers the time inside the backend only, never a Python
+    callback the backend later runs, so a drain on mpv's event thread
+    cannot wait on itself."""
+    @functools.wraps(getattr(base, name))
+    def call(self, *args, **kwargs):
+        _enter(self, event_client)
+        try:
+            return getattr(base, name)(self, *args, **kwargs)
+        finally:
+            _leave(self, event_client)
+    return call
+
+
+def _state(handle):
+    """The handle's own lifecycle state. Read and written through
+    ``__dict__``: on python-mpv a missing attribute is a property read, and
+    on jsonipc ``__setattr__`` consults a property list. Created on first
+    use for a handle built without ``__init__`` (``__new__`` in a test)."""
+    d = handle.__dict__
+    st = d.get("_jms_life")
+    if st is None:
+        st = d.setdefault("_jms_life", {
+            "cond": threading.Condition(), "closed": False,
+            "freeing": False, "freed": False, "ours": False,
+            "in": 0, "in_ec": 0,
+            "refuse_with": BrokenPipeError, "on_shutdown": None})
+    return st
+
+
+def _enter(handle, event_client):
+    st = _state(handle)
+    with st["cond"]:
+        if st["closed"]:
+            raise st["refuse_with"]("mpv was closed; nothing was sent")
+        st["in"] += 1
+        if event_client:
+            st["in_ec"] += 1
+
+
+def _leave(handle, event_client):
+    st = _state(handle)
+    with st["cond"]:
+        st["in"] -= 1
+        if event_client:
+            st["in_ec"] -= 1
+        st["cond"].notify_all()
+
+
+def _drain(st, key, timeout):
+    with st["cond"]:
+        return st["cond"].wait_for(lambda: st[key] == 0, timeout)
 
 
 def _write_libmpv(player, name, value):
@@ -186,8 +285,27 @@ def _make(base):
     count = [0]
     record_lock = threading.Lock()
 
+    # jsonipc's terminate is what stops mpv and fails its pending replies,
+    # and it frees no memory, so a drain that times out frees anyway.
+    free_on_timeout = hasattr(base, "bind_property_observer")
+
     class GuardedMPV(base):
-        """``base`` with one difference: a refused write leaves nothing."""
+        """``base`` whose refused writes leave nothing, and whose end is
+        `close` (see the module docstring)."""
+
+        def __init__(self, *args, **kwargs):
+            # Before the base's __init__: python-mpv's already calls funnels.
+            _state(self)
+            super().__init__(*args, **kwargs)
+            listen = getattr(type(self), "event_callback", None)
+            if listen is not None:
+                try:
+                    listen(self, "shutdown")(
+                        functools.partial(_on_shutdown_event, self))
+                except Exception:
+                    # python-mpv refuses a registration on a core already
+                    # down -- which is closed.
+                    mark_closed(self)
 
         _jms_armed = False
         _jms_passthrough = frozenset()
@@ -215,6 +333,7 @@ def _make(base):
                 # `arm` snapshots.
                 super().__setattr__(name, value)
                 return
+            _enter(self, False)
             try:
                 self._jms_write(name, value)
             except AttributeError as error:
@@ -223,6 +342,8 @@ def _make(base):
                 # `SystemError` (`mpv.ShutdownError`), neither of which is a
                 # refusal, and both still reach the caller.
                 self._jms_record(name, value, error)
+            finally:
+                _leave(self, False)
 
         if writer is not None:
             def _jms_write(self, name, value):
@@ -254,12 +375,157 @@ def _make(base):
         def last_failed_write(self):
             return refusals[-1] if refusals else None
 
+        def terminate(self, *args, **kwargs):
+            """`close`, with the default bound. The libraries call this
+            themselves too (python-mpv's ``__del__``, jsonipc's socket
+            closing), and every one of them goes through the drain. One that
+            finds a free under way returns at once: jsonipc's is its reader
+            thread, which the free is joining. So does one after
+            `only_close_frees`."""
+            if _state(self)["ours"]:
+                return
+            _close(self, DRAIN_WAIT, free_on_timeout, base.terminate,
+                   args, kwargs)
+
+        def _jms_close(self, timeout):
+            return _close(self, timeout, free_on_timeout, base.terminate,
+                          (), {}, wait=True)
+
+    for name in FUNNELS:
+        orig = getattr(base, name, None)
+        if callable(orig) and not isinstance(orig, type):
+            setattr(GuardedMPV, name, _funnel(base, name,
+                                              name in EVENT_CLIENT))
+
     GuardedMPV.__name__ = "Guarded" + base.__name__
     GuardedMPV.__qualname__ = GuardedMPV.__name__
     return GuardedMPV
 
 
-def arm(player, passthrough=None):
+def _on_shutdown_event(handle, *_event):
+    """mpv's "shutdown": the handle is closed from here. Registered by the
+    guard's ``__init__``, so on python-mpv, which keeps a list, it runs ahead
+    of every handler the shim registers. jsonipc keeps a set and promises no
+    order; none of the shim's "shutdown" handlers sends mpv anything, so
+    there it does not matter which is first
+    (`test_mpv_lifecycle.ShutdownHandlersSendNothingTest`).
+
+    The player's hook (`on_shutdown`) closes the handle and marks mpv dead
+    in one step under its lifecycle lock -- closed first and dead later
+    would let a refused call win `_handle_mpv_disconnect`'s flip and run
+    the lost-connection path for a window the user closed. Without a hook
+    (mid-build, nothing published yet) it only closes.
+
+    On python-mpv the event client is freed when this event's callbacks
+    return, so a last one waits for the calls already using it. Registered
+    from here, because the library walks its live list: it then runs after
+    the player's and the browser's handlers, which a stuck call must not
+    keep from noticing that the window closed. jsonipc frees nothing there."""
+    st = _state(handle)
+    hook = st["on_shutdown"]
+    if hook is None:
+        mark_closed(handle)
+        # Asked again: the publish installs its hook and then looks whether
+        # the handle is closed, so one of the two always sees the other.
+        hook = st["on_shutdown"]
+    if hook is not None:
+        try:
+            hook()
+        except Exception:
+            log.warning("the shutdown hook raised", exc_info=True)
+    mark_closed(handle)
+    if hasattr(type(handle), "register_event_callback"):
+        handle.register_event_callback(
+            functools.partial(_wait_for_event_client, handle))
+
+
+def _wait_for_event_client(handle, *_event):
+    """No limit: returning frees the event client under the call still in
+    it. What a call stuck for good costs is this mpv's memory until exit."""
+    st = _state(handle)
+    if not _drain(st, "in_ec", DRAIN_WAIT):
+        log.warning("a call on mpv's event client is still running %.0fs "
+                    "after shutdown; python-mpv frees that client when it "
+                    "returns", DRAIN_WAIT)
+        _drain(st, "in_ec", None)
+
+
+def _close(handle, timeout, free_on_timeout, free, args, kwargs, wait=False):
+    """The one close. ``wait`` is for a caller that acts on "freed": when
+    somebody else is freeing already, it waits for them to finish."""
+    st = _state(handle)
+    mark_closed(handle)
+    with st["cond"]:
+        st["cond"].wait_for(lambda: st["freeing"] or st["in"] == 0, timeout)
+        drained = st["in"] == 0
+        if st["freeing"]:
+            if wait and not st["cond"].wait_for(lambda: st["freed"],
+                                                FREE_WAIT):
+                log.warning("mpv was still being freed %.0fs later",
+                            FREE_WAIT)
+            return st["freed"]
+        if not drained and not free_on_timeout:
+            log.warning("a call was still inside mpv %.1fs after it was "
+                        "closed; not freeing the handle, which the process "
+                        "exit will", timeout)
+            return False
+        st["freeing"] = True
+    if not drained:
+        log.warning("a call was still inside mpv %.1fs after it was closed; "
+                    "terminating anyway", timeout)
+    try:
+        free(handle, *args, **kwargs)
+    finally:
+        with st["cond"]:
+            st["freed"] = True
+            st["cond"].notify_all()
+    return True
+
+
+def close(handle, timeout=DRAIN_WAIT):
+    """Refuse every call from now on, wait up to ``timeout`` for the calls
+    already inside mpv, then free the handle. Returns whether it was freed:
+    on libmpv a drain that times out leaves the free to the process exit,
+    because freeing under a call is the SIGSEGV this exists to prevent. Two
+    closers: the second waits for the first's free, up to `FREE_WAIT`.
+    Idempotent. An unguarded handle is just terminated."""
+    if not hasattr(type(handle), "_jms_armed"):
+        handle.terminate()
+        return True
+    return handle._jms_close(timeout)
+
+
+def only_close_frees(handle):
+    """From here a library's own ``terminate()`` does nothing, and the
+    caller owes the `close`. For quitting an external mpv and giving it time:
+    mpv drops its socket as it begins to quit, and jsonipc's answer to that
+    is to terminate the process, scripts' shutdown work and all."""
+    if hasattr(type(handle), "_jms_armed"):
+        _state(handle)["ours"] = True
+
+
+def mark_closed(handle):
+    """From here every call on ``handle`` is refused. Idempotent; a no-op
+    on an unguarded handle."""
+    if hasattr(type(handle), "_jms_armed"):
+        st = _state(handle)
+        with st["cond"]:
+            st["closed"] = True
+
+
+def is_closed(handle):
+    return (hasattr(type(handle), "_jms_armed")
+            and _state(handle)["closed"])
+
+
+def on_shutdown(handle, hook):
+    """The player's half of mpv's "shutdown" event (`_on_shutdown_event`):
+    ``hook()`` must close the handle itself. None removes it."""
+    if hasattr(type(handle), "_jms_armed"):
+        _state(handle)["on_shutdown"] = hook
+
+
+def arm(player, passthrough=None, refuse_with=None):
     """Start guarding this player's property writes.
 
     **After construction has returned**, because both libraries assign their
@@ -272,13 +538,21 @@ def arm(player, passthrough=None):
     already on the object when it is handed over are the library's, and a
     later write to one of them is not a property write at all.
 
-    ``passthrough`` overrides that snapshot, and a stand-in that stores its
-    properties as ordinary attributes has to pass ``()``: for ``FakeMPV`` the
-    snapshot would be every property it models, which is precisely the set a
-    test injects an absence into.
+    ``passthrough`` overrides that snapshot. A stand-in that stores its
+    properties as ordinary attributes declares its own instead, as a class
+    attribute ``_jms_own_names``: for ``FakeMPV`` the snapshot would be every
+    property it models, which is precisely the set a test injects an absence
+    into, and production re-arms the mpv it re-creates without knowing.
     """
     if not hasattr(type(player), "_jms_armed"):
         return                      # unguarded -- see `guarded`
+    if refuse_with is not None:
+        # Must be in player's `_mpv_errors`, and never an AttributeError,
+        # which the write path would record as a refused write.
+        _state(player)["refuse_with"] = refuse_with
+    if passthrough is None:
+        # Off the class: on an instance this is a property read.
+        passthrough = getattr(type(player), "_jms_own_names", None)
     if passthrough is None:
         passthrough = player.__dict__
     player._jms_passthrough = frozenset(passthrough)

@@ -362,7 +362,7 @@ class MusicLibraryPage(MusicPage):
         ps = art.pages.page_size(self.route, size, head_h, geom,
                                  chrome.CONTENT_PAD)
         page_items = art.pages.ensure(self.route, ps, self._page_fetcher(),
-                                      seed=self.route.get("_data"))
+                                      seed=lambda: self.route.get("_data"))
         # Both halves of the answer, and the geometry half was being thrown
         # away: `grid_of` was drawn with the UNJUSTIFIED geom while only the
         # pad was taken, so `grid_fill: justify` -- the default -- reached

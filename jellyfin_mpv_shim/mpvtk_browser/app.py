@@ -917,10 +917,7 @@ class MpvtkBrowser(DialogsMixin, LiveTvDialogsMixin, AuthMixin, SettingsMixin,
         was the one that did not, which is the same one-step-of-two the test
         for it made: it asserted `_items` and nothing else.
         """
-        route.pop("_data", None)
-        route.pop("_items", None)
-        route.pop("_loading", None)
-        self._pages.reset(route)
+        self._pages.replace(route, "_data", "_items", "_loading")
         self._load_route(route)
 
     def go_forward(self):
@@ -984,10 +981,7 @@ class MpvtkBrowser(DialogsMixin, LiveTvDialogsMixin, AuthMixin, SettingsMixin,
         self._nav.prune(
             lambda r: playlist_id not in (r.get("item_id"), r.get("parent_id")))
         route = self.route
-        route.pop("_data", None)
-        route.pop("_items", None)
-        route.pop("_loading", None)
-        self._pages.reset(route)
+        self._pages.replace(route, "_data", "_items", "_loading")
         self._bump_epoch()
         self._load_route(route)
         self.invalidate()
@@ -1126,8 +1120,10 @@ class MpvtkBrowser(DialogsMixin, LiveTvDialogsMixin, AuthMixin, SettingsMixin,
         """BACK / ESC from a remote or the keyboard. Returns True when it
         consumed the press, so the player can fall back to its own handling
         (leaving fullscreen) at the root of the stack."""
-        if self._dialog is not None:
-            self._close_dialog()
+        dialog = self._dialog
+        if dialog is not None:
+            # Its own way out, as ESC takes: some drop state as they close.
+            (dialog().on_dismiss or self._close_dialog)()
             return True
         if self._menu is not None:
             self._close_menu()
@@ -1672,14 +1668,11 @@ class MpvtkBrowser(DialogsMixin, LiveTvDialogsMixin, AuthMixin, SettingsMixin,
 
     def _retry_route(self, route):
         route.pop("_error", None)
-        route.pop("_data", None)
-        route.pop("_items", None)
-        route.pop("_loading", None)
         # The page cache goes with the items. `ensure` only rebuilds when the
         # page SIZE changes, so pages left from before the failure would be
         # served straight back -- and `_npages` left set draws the bottom bar
         # over the spinner of a route that is loading again from nothing.
-        self._pages.reset(route)
+        self._pages.replace(route, "_data", "_items", "_loading")
         self._bump_epoch()
         self._load_route(route)
         self.invalidate()
@@ -2396,7 +2389,7 @@ class MpvtkBrowser(DialogsMixin, LiveTvDialogsMixin, AuthMixin, SettingsMixin,
         else:
             self._set_renderer_active(False)
 
-    def _tell_controller(self, name):
+    def _tell_controller(self, name, *args):
         """Fire one of the browse/playback transition callbacks, and survive
         it raising. Returns its result, or None if it raised.
 
@@ -2417,7 +2410,7 @@ class MpvtkBrowser(DialogsMixin, LiveTvDialogsMixin, AuthMixin, SettingsMixin,
         if fn is None:
             return
         try:
-            return fn()
+            return fn(*args)
         except Exception:
             log.exception("controller.%s failed", name)
             return None
@@ -2615,7 +2608,10 @@ class MpvtkBrowser(DialogsMixin, LiveTvDialogsMixin, AuthMixin, SettingsMixin,
         self._browsing = True
         self._minimized = False
         self.hud.shown = False
-        if self._tell_controller("on_browse_enter") is False:
+        # `_comic`, not `_showing`: another thread sets that one after the load.
+        window = self._tell_controller("on_browse_enter",
+                                       self.route.get("_comic") is not None)
+        if window is False:
             # The gateway got mpv's lock behind a video's start and left the
             # window to it -- a yield that landed before this call never
             # reached us (minimized, it was a no-op). So yield here: HUD or
@@ -2639,6 +2635,11 @@ class MpvtkBrowser(DialogsMixin, LiveTvDialogsMixin, AuthMixin, SettingsMixin,
             # A video yielded to while the controller waited for mpv: the
             # last word is the truth, as in _yield.
             return
+        if window is True and self.route.get("_showing"):
+            # The window is empty: a song, or a start that failed, replaced
+            # the comic's page without the window leaving us. The reader puts
+            # it back.
+            self.route["_showing"] = False
         # Whatever just finished may have moved the resume rows, and this is
         # the moment they are about to be looked at. go_back has re-read Home
         # for this reason all along; coming back from PLAYBACK does not go
@@ -3511,10 +3512,17 @@ class MpvtkBrowser(DialogsMixin, LiveTvDialogsMixin, AuthMixin, SettingsMixin,
         does -- froze the library with no way back. And for a user on a lua
         OSC it switched the mpvtk summon layer on over their OSC.
         Un-engaged, the flag does not matter: none of the renderer's pause
-        paths are live, and the next engage() sends the current value."""
+        paths are live, and the next engage() sends the current value.
+
+        In the library the claim's section lands on top of the renderer's
+        and takes the arrows, so the renderer re-asserts instead (L21 of
+        plan 2026-11-21-mpv-ownership-refactor)."""
         try:
-            if (self.hud is not None and not self._browsing
-                    and self.hud.available() and self.hud.state is not None):
+            if self._browsing:
+                if self.app is not None:
+                    self.app.reassert_browse_input()
+            elif (self.hud is not None and self.hud.available()
+                    and self.hud.state is not None):
                 self.hud.engage()
         except Exception:
             log.debug("could not re-send the HUD config", exc_info=True)

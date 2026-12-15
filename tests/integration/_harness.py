@@ -25,7 +25,6 @@ Contents:
 * ``make_test_clip`` — ffmpeg-generated deterministic sample media (Tier 2).
 """
 
-import contextlib
 import functools
 import atexit
 import os
@@ -364,6 +363,17 @@ class FakeMPV:
     # Class attr so ``hasattr(mpv, "ShutdownError")`` is true on the module.
     ShutdownError = ShutdownError
 
+    #: Read by ``mpv_guard.arm``: which names on the object are the
+    #: library's own rather than mpv properties. None here -- this fake keeps
+    #: its properties as ordinary attributes, so the snapshot arm() takes by
+    #: default would exempt exactly the ones a test declares absent. Said by
+    #: the class because production arms a re-created mpv and cannot know.
+    _jms_own_names = ()
+
+    #: mpv has delivered "shutdown". python-mpv's name for it; jsonipc has
+    #: none, and the fake needs to know on both.
+    core_shutdown = False
+
     def __init__(self, journal=None, **options):
         # Armed at the END of __init__, so the constructor's own defaults
         # are not two dozen events every test has to read past. `_journal`
@@ -426,7 +436,11 @@ class FakeMPV:
         self.window_minimized = False
         self.osd_width = 1280
         self.osd_height = 720
+        # The same size as mpv reports it whole (a stretch to fill reads it).
+        self.osd_dimensions = {"w": 1280, "h": 720}
         self.video_aspect_override = -1.0
+        # mpv starts it at 0; a zoom to fill hands back what it read.
+        self.panscan = 0.0
 
         # ...and the ones it only WRITES. Modelled for their *starting*
         # value rather than to stop an AttributeError: an assignment
@@ -505,6 +519,8 @@ class FakeMPV:
         # Registered callbacks.
         self._property_observers = {}   # name -> [callbacks]
         self._event_callbacks = {}      # name -> [callbacks]
+        # python-mpv's one list: (event name or None for all, callback).
+        self._callback_list = []
         self._key_bindings = {}         # key -> callback
 
         # What `input-bindings` answers, which is what a key sweep reads
@@ -652,6 +668,7 @@ class FakeMPV:
 
     def on_key_press(self, key):
         def deco(func):
+            self._refuse_if_terminated("on_key_press")
             self._key_bindings[key] = func
             return func
 
@@ -688,8 +705,16 @@ class FakeMPV:
 
     def fire_event(self, name, event=None):
         self._journal.record("mpv", "event", name)
-        for cb in list(self._event_callbacks.get(name, [])):
+        if name == "shutdown":
+            # The core is already down when either library delivers this, so
+            # whatever a handler sends from here has nobody to answer it.
+            self.__dict__["core_shutdown"] = True
+        for cb in self._handlers_in_order(name):
             cb(event)
+
+    def _handlers_in_order(self, name):
+        """python-mpv keeps a list: registration order."""
+        return list(self._event_callbacks.get(name, []))
 
     def press_key(self, key):
         """Deliver a key the way mpv would: enabled sections first, then the
@@ -735,7 +760,26 @@ class FakeMPV:
 
     # -- control surface ----------------------------------------------------
 
+    def _refuse_if_terminated(self, what):
+        """What a real backend does with a call after ``terminate()``, or
+        once mpv has delivered "shutdown":
+        jsonipc's connection is closed (``BrokenPipeError``); on libmpv the
+        handle is freed and a command is a SIGSEGV, so the nearest thing a
+        fake can do is the error the shim's guards catch. Property reads
+        stay plain attributes and are not refused (do-not-fix F50).
+
+        Recorded as well as raised, because a raise is what every caller's
+        ``except _mpv_errors`` swallows: `watch_dead_calls` reads the record.
+        """
+        if self.__dict__.get("terminated") or self.core_shutdown:
+            DEAD_CALLS.append((what, threading.current_thread().name))
+            self._journal.record("mpv", "dead-call", what)
+            raise (BrokenPipeError if hasattr(type(self),
+                                              "bind_property_observer")
+                   else ShutdownError)(what + " on a dead mpv")
+
     def command(self, *args):
+        self._refuse_if_terminated("command")
         if self.fail_with is not None:
             raise self.fail_with
         self.commands.append(args)
@@ -807,6 +851,7 @@ class FakeMPV:
         way mpv lists an external one, unselected (the shim passes "auto"),
         and the reply comes at once -- on the calling thread, where real mpv
         uses its own; the shim only queues a task from it either way."""
+        self._refuse_if_terminated("command_async")
         self.commands.append((name,) + args)
         if name != "sub-add":
             raise NotImplementedError("FakeMPV.command_async: " + name)
@@ -823,12 +868,9 @@ class FakeMPV:
     def terminate(self):
         self._journal.record("mpv", "terminate")
         # This fake's own bookkeeping -- mpv has no `terminated` property --
-        # so it is not an event.
-        self._suppress_set = True
-        try:
-            self.terminated = True
-        finally:
-            self._suppress_set = False
+        # so it is not an event, and not a property write for mpv_guard to
+        # refuse on the handle it has just closed.
+        self.__dict__["terminated"] = True
 
     # Property access hook for the fail_with paths. We can't intercept normal
     # attribute reads cheaply without __getattribute__ gymnastics, so tests that
@@ -849,10 +891,12 @@ class FakeMPVLibmpv(FakeMPV):
     """
 
     def observe_property(self, name, handler):
+        self._refuse_if_terminated("observe_property")
         self._journal.record("mpv", "observe", name)
         self._property_observers.setdefault(name, []).append(handler)
 
     def unobserve_property(self, name, handler):
+        self._refuse_if_terminated("unobserve_property")
         self._journal.record("mpv", "unobserve", name)
         obs = self._property_observers.get(name, [])
         if handler in obs:
@@ -883,23 +927,61 @@ class FakeMPVLibmpv(FakeMPV):
     # python-mpv's shutdown surface, which player._quiesce_libmpv drives:
     # without it the quiesce failed on an AttributeError here and every
     # libmpv leg skipped the order it exists for.
-    core_shutdown = False
-
     def quit(self, code=None):
+        """"shutdown" follows on mpv's own event thread, as it does there."""
+        self._refuse_if_terminated("quit")
         self._journal.record("mpv", "quit")
-        self.core_shutdown = True
+        threading.Thread(target=self.fire_event, args=("shutdown",),
+                         name="FakeMPV events", daemon=True).start()
 
-    # python-mpv's signature: a fake that rejected a keyword the shim passes
-    # would raise inside the quiesce's own except, and skip it silently.
-    # "shutdown" resolves the wait normally, which is python-mpv's usual
-    # exit; tests/test_libmpv_quiesce.py covers its ShutdownError one.
-    @contextlib.contextmanager
-    def prepare_and_wait_for_event(self, *event_types, cond=lambda evt: True,
-                                   timeout=None, catch_errors=True):
-        yield
-        if "shutdown" in event_types and self.core_shutdown:
-            return
-        raise TimeoutError()
+    def event_callback(self, name):
+        register = super().event_callback(name)
+
+        def deco(func):
+            if self.core_shutdown:
+                raise ShutdownError("libmpv core has been shutdown")
+            self._callback_list.append((name, func))
+            return register(func)
+
+        return deco
+
+    def register_event_callback(self, callback):
+        self._callback_list.append((None, callback))
+
+    def _handlers_in_order(self, name):
+        """The **live** list, as `MPV._loop` walks it: a callback registered
+        from inside one of these runs at the end of the same event."""
+        for wanted, cb in self._callback_list:
+            if wanted is None or wanted == name:
+                yield cb
+
+    def fire_event(self, name, event=None):
+        super().fire_event(name, event)
+        if name == "shutdown":
+            # `_mpv_destroy`, as soon as the last callback has returned.
+            self._journal.record("mpv", "event-client-freed")
+
+
+class _FakeMPVProcess:
+    """python-mpv-jsonipc's `MPVProcess`, as far as the shim reaches: the
+    `Popen` under it, which ends on a quit, a terminate or a kill."""
+
+    class Popen:
+        def __init__(self):
+            self.ended = threading.Event()
+            self.killed = False
+
+        def wait(self, timeout=None):
+            if not self.ended.wait(timeout):
+                raise subprocess.TimeoutExpired("mpv", timeout)
+            return 0
+
+        def kill(self):
+            self.killed = True
+            self.ended.set()
+
+    def __init__(self):
+        self.process = self.Popen()
 
 
 class FakeMPVJsonIPC(FakeMPV):
@@ -922,11 +1004,32 @@ class FakeMPVJsonIPC(FakeMPV):
         # player._on_ipc_closed), because mpv's "shutdown" event is not
         # guaranteed to reach an IPC client first.
         self.quit_callback = None
+        # None for an mpv it only attached to; `start_mpv` defaults to True
+        # there. What tells the shim whose mpv this is.
+        self.mpv_process = (_FakeMPVProcess()
+                            if options.get("start_mpv", True) else None)
+
+    def command(self, *args):
+        result = super().command(*args)
+        if args[:1] == ("quit",) and self.mpv_process is not None:
+            self.mpv_process.process.ended.set()
+        return result
 
     @property
     def event_bindings(self):
         """The real library's name for the registered event handlers."""
-        return self._event_callbacks
+        return {name: self._handlers_in_order(name)
+                for name in self._event_callbacks}
+
+    def _handlers_in_order(self, name):
+        """The real library keeps a *set*, so its order is nobody's. Last
+        registered first here, which is the order that would hurt: the
+        guard's own handler runs after everything the shim registered.
+        JMS_FAKE_EVENT_ORDER=registered gives the other one."""
+        handlers = super()._handlers_in_order(name)
+        if os.environ.get("JMS_FAKE_EVENT_ORDER") != "registered":
+            handlers.reverse()
+        return handlers
 
     def close_socket(self):
         """mpv went away and the socket closed, with no "shutdown" event
@@ -943,6 +1046,7 @@ class FakeMPVJsonIPC(FakeMPV):
             self.quit_callback()
 
     def bind_property_observer(self, name, func):
+        self._refuse_if_terminated("bind_property_observer")
         self._journal.record("mpv", "observe", name)
         observer_id = self._next_observer_id
         self._next_observer_id += 1
@@ -951,6 +1055,7 @@ class FakeMPVJsonIPC(FakeMPV):
         return observer_id
 
     def unbind_property_observer(self, observer_id):
+        self._refuse_if_terminated("unbind_property_observer")
         name, func = self._observer_ids.pop(observer_id, (None, None))
         self._journal.record("mpv", "unobserve", name)
         obs = self._property_observers.get(name, [])
@@ -1162,6 +1267,25 @@ ALLOWED_REFUSED_WRITES = {
 }
 
 
+#: Every call that reached a terminated fake, process-wide: on real libmpv
+#: each one is a SIGSEGV. Appended by `FakeMPV._refuse_if_terminated`.
+DEAD_CALLS = []
+
+
+def watch_dead_calls(test):
+    """Fail ``test`` if anything reached a terminated mpv during it --
+    registered by ``build_player``, so nothing opts in."""
+    mark = len(DEAD_CALLS)
+
+    def check():
+        new = DEAD_CALLS[mark:]
+        if new:
+            test.fail("these calls reached an mpv after terminate(), which "
+                      "on libmpv is a SIGSEGV: %r" % (new,))
+
+    test.addCleanup(check)
+
+
 def watch_refused_writes(test, pm):
     """Fail ``test`` if mpv refuses a property write during it.
 
@@ -1278,13 +1402,10 @@ def build_player(player_module, video=None, test=None):
     # integration test drives has production's shape. This function
     # deliberately skips the option plumbing; it must not also skip the one
     # interception point every property write goes through.
-    # `passthrough=()` because FakeMPV stores its properties as ordinary
-    # attributes, so the snapshot arm() takes by default would exempt exactly
-    # the properties a test injects an absence into.
     from jellyfin_mpv_shim import mpv_guard
 
     pm._player = mpv_guard.guarded(fake_mpv_class())(journal=pm.journal)
-    mpv_guard.arm(pm._player, passthrough=())
+    mpv_guard.arm(pm._player, refuse_with=player_module._mpv_refusal())
     pm._video = video
     pm.evt_queue = Queue()
     pm._lock = RLock()
@@ -1445,6 +1566,7 @@ def build_player(player_module, video=None, test=None):
     # remembered.
     if test is not None:
         watch_refused_writes(test, pm)
+        watch_dead_calls(test)
         # The first push starts a relay thread holding the player.
         test.addCleanup(pm.stop_playstates)
     return pm
@@ -1736,6 +1858,63 @@ def start_live_stream(path, size="160x120"):
         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
     )
     return proc
+
+
+def start_live_http_stream(size="160x120"):
+    """The same endless, duration-less stream as `start_live_stream`, served
+    over HTTP on loopback. Returns ``(url, stop)``.
+
+    The FIFO cannot exist on Windows, and HTTP is what a live channel really
+    arrives over anyway. The response has no Content-Length and no
+    Accept-Ranges, so ffmpeg's http protocol marks it unseekable, as a live
+    feed is. Each GET gets its own ffmpeg, so a probe connection cannot use up
+    the one the player opens.
+    """
+    import http.server
+
+    procs = []
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.0"
+
+        def do_GET(self):
+            proc = subprocess.Popen(
+                ["ffmpeg", "-loglevel", "error",
+                 "-f", "lavfi", "-i", "testsrc=size=%s:rate=10" % size,
+                 "-pix_fmt", "yuv420p", "-c:v", "libx264",
+                 "-preset", "ultrafast", "-bsf:v", "h264_mp4toannexb",
+                 "-f", "h264", "-"],
+                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+            procs.append(proc)
+            self.send_response(200)
+            self.send_header("Content-Type", "video/h264")
+            self.end_headers()
+            try:
+                while True:
+                    chunk = proc.stdout.read(65536)
+                    if not chunk:
+                        break
+                    self.wfile.write(chunk)
+            except OSError:
+                pass                    # the player went away
+            finally:
+                proc.kill()
+                proc.wait()
+
+        def log_message(self, *args):
+            pass
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    server.daemon_threads = True
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+
+    def stop():
+        server.shutdown()
+        server.server_close()
+        for proc in procs:
+            proc.kill()
+
+    return "http://127.0.0.1:%d/live.h264" % server.server_address[1], stop
 
 
 class TmpDirTest(unittest.TestCase):

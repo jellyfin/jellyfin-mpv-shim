@@ -269,12 +269,13 @@ key-down, so a down-only binding would never fire there.
 **The wheel is scoped the same way, and one layer finer.** The full UI
 holds it — every browse screen scrolls — but a summoned playback HUD
 holds it only while a notch would actually be *spent*: an open dropdown
-popup, a page that claimed `WHEEL_UP`/`WHEEL_DOWN`, or a `scroll`
-container the dialog on top allows and that has somewhere to go
-(`scroll_max > 0` — the same gate `scroll_at` applies, so the two must
-change together). **Not everything that looks interactive**: a gear or
-context menu draws all of its items, so it can never spend a notch, and a
-modal is not itself a claimant — the scroller inside it is. Over a bare
+popup, a menu too long for the window, a page that claimed
+`WHEEL_UP`/`WHEEL_DOWN`, or a `scroll` container the dialog on top allows
+and that has somewhere to go (`scroll_max > 0` — the same gate `scroll_at`
+applies, so the two must change together). **Not everything that looks
+interactive**: a gear or context menu that fits draws all of its items and
+can never spend a notch, and a modal is not itself a claimant — the
+scroller inside it is. Over a bare
 control bar the section is disabled, so the user's own
 `WHEEL_UP`/`WHEEL_DOWN` (volume, in the usual `input.conf`) and mpv's
 `WHEEL_LEFT`/`WHEEL_RIGHT` keep working while the controls are up rather

@@ -22,6 +22,7 @@ it is applied the way a user would choose it: through `conf.json`
 import os
 import shutil
 import signal
+import subprocess
 import sys
 import tempfile
 import time
@@ -123,13 +124,28 @@ end)
 """
 
 
-@unittest.skipIf(_app.IS_WINDOWS, "no SIGTERM to send on Windows")
 class QuitTellsMpvTest(unittest.TestCase):
     """#866: quitting the app (tray Quit, Ctrl-C, SIGTERM -- one orderly
     path) has to quit mpv, so a user's script sees "shutdown". On libmpv the
     app used to end in os._exit with mpv never told."""
 
+    @unittest.skipIf(_app.IS_WINDOWS, "no SIGTERM to send on Windows")
     def test_a_user_script_sees_shutdown_when_the_app_quits(self):
+        self._quit_and_expect_shutdown(
+            lambda app: app.proc.send_signal(signal.SIGTERM))
+
+    def test_a_user_script_sees_shutdown_when_stop_is_requested(self):
+        """`jellyfin-mpv-shim stop` sets the same halt event as SIGTERM and the
+        tray's Quit, and it is the one of the three a test can reach on
+        Windows."""
+        def request_stop(app):
+            subprocess.run([sys.executable, _app.RUN_PY, "--config",
+                            app.config_dir, "stop"], cwd=_app.REPO_ROOT,
+                           stdout=subprocess.DEVNULL,
+                           stderr=subprocess.DEVNULL, timeout=60, check=True)
+        self._quit_and_expect_shutdown(request_stop)
+
+    def _quit_and_expect_shutdown(self, quit_app):
         backend = os.environ.get("JMS_TEST_BACKEND") or "libmpv"
         marker = os.path.join(tempfile.mkdtemp(prefix="jms-866-"),
                               "shutdown.txt")
@@ -143,7 +159,7 @@ class QuitTellsMpvTest(unittest.TestCase):
         app.start()
         app.wait_for(lambda f: True, timeout=60, what="a first frame")
         app._detach()
-        app.proc.send_signal(signal.SIGTERM)
+        quit_app(app)
         self.assertEqual(0, app.proc.wait(30), "the app did not exit cleanly")
         self.assertTrue(os.path.exists(marker),
                         "mpv never delivered \"shutdown\" to a user script")

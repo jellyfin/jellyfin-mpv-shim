@@ -637,5 +637,73 @@ class TestMpvAliveHasOneWriter(unittest.TestCase):
                          "_mpv_alive written outside the lifecycle methods")
 
 
+
+class TestATerminateHasOneStart(unittest.TestCase):
+    """Five sites built and published the terminate thread by hand, each
+    with its own order. `_begin_terminate` starts it, publishes it, and says
+    that the teardown is arranged, which is what a re-open waits for."""
+
+    def test_only_begin_terminate_publishes_the_thread(self):
+        offenders = []
+        for rel, tree in _parsed():
+            for fn in ast.walk(tree):
+                if not isinstance(fn, (ast.FunctionDef,
+                                       ast.AsyncFunctionDef)):
+                    continue
+                for node in ast.walk(fn):
+                    if not isinstance(node, ast.Assign):
+                        continue
+                    if isinstance(node.value, ast.Constant):
+                        continue            # dropping it, with None
+                    if any(isinstance(t, ast.Attribute)
+                           and t.attr == "_terminate_thread"
+                           for t in node.targets) \
+                            and fn.name != "_begin_terminate":
+                        offenders.append("%s:%d in %s()"
+                                         % (rel, node.lineno, fn.name))
+        self.assertEqual(offenders, [])
+
+
+class TestTheWindowHasOneWriter(unittest.TestCase):
+    """`keepaspect`, `force_window` and `background` are the window's shape
+    and paint, and are written only by `_write_window`: five sites flipping
+    `keepaspect` on their own is how a deferred reset landing after the
+    yield played every film stretched (STARTHERE, "Two ambushes")."""
+
+    PROPS = {"keepaspect", "force_window", "background"}
+
+    def test_only_write_window_writes_them(self):
+        offenders = []
+        for rel, tree in _parsed():
+            for fn in ast.walk(tree):
+                if not isinstance(fn, (ast.FunctionDef,
+                                       ast.AsyncFunctionDef)):
+                    continue
+                if fn.name == "_write_window":
+                    continue
+                for node in ast.walk(fn):
+                    targets = []
+                    if isinstance(node, ast.Assign):
+                        targets = node.targets
+                    elif isinstance(node, (ast.AugAssign, ast.AnnAssign)):
+                        targets = [node.target]
+                    elif (isinstance(node, ast.Call)
+                          and isinstance(node.func, ast.Name)
+                          and node.func.id == "setattr"
+                          and len(node.args) >= 2
+                          and isinstance(node.args[1], ast.Constant)
+                          and node.args[1].value in self.PROPS):
+                        offenders.append("%s:%d setattr in %s()"
+                                         % (rel, node.lineno, fn.name))
+                    for target in targets:
+                        if (isinstance(target, ast.Attribute)
+                                and target.attr in self.PROPS
+                                and isinstance(target.value, ast.Attribute)
+                                and target.value.attr == "_player"):
+                            offenders.append("%s:%d in %s()"
+                                             % (rel, node.lineno, fn.name))
+        self.assertEqual([], sorted(set(offenders)),
+                         "a window property written outside _write_window")
+
 if __name__ == "__main__":
     unittest.main()
