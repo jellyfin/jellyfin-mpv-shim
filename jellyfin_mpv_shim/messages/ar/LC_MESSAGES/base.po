@@ -7,7 +7,7 @@ msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-10-24 02:13-0400\n"
-"PO-Revision-Date: 2026-12-12 20:26+0000\n"
+"PO-Revision-Date: 2026-12-17 19:29+0000\n"
 "Last-Translator: Translation expert <eleceng4ever@hotmail.com>\n"
 "Language-Team: Arabic <https://translate.jellyfin.org/projects/jellyfin/"
 "jellyfin-mpv-shim/ar/>\n"
@@ -30,9 +30,9 @@ msgstr "تهيئة مجهولة"
 #. Reading Progress dialog. Both placeholders are page numbers.
 #: jellyfin_mpv_shim/books.py jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 #: jellyfin_mpv_shim/mpvtk_browser/pages/reader.py
-#, python-format, fuzzy
+#, python-format
 msgid "Page %(page)d of %(total)d"
-msgstr "صفحة %(page)ات of %(total)d"
+msgstr "صفحة %(page)d من %(total)d"
 
 #. Position in a book whose length is unknown, so no total can be given. %d
 #. is the page number.
@@ -4199,6 +4199,8 @@ msgid ""
 "shows you a number for — so there is nothing meaningful to set by hand. It "
 "is still read from the server and shown above."
 msgstr ""
+"يسجل %s مكانك كعلامة قراءة في الكتاب الاكتروني, بحيث لا يعرض اي برنامج رقما له "
+"— لذا لا معنى لتعيينه يدويا. لا تزال القراءة من الخادم متاحة و معروضة أعلاه."
 
 #. Shown in the Reading Progress dialog. %s is another application's name.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
@@ -4209,10 +4211,8 @@ msgstr "لا يحتفظ %s بموضع قراءة."
 #. Title of the dialog that reads or writes how far through a book the
 #. viewer is.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
-#, fuzzy
-#| msgid "Open Config Folder"
 msgid "Reading Progress"
-msgstr "فتح مجلد الإعدادات"
+msgstr "تدرج القراءة"
 
 #. Shown in the Reading Progress dialog while the stored position is being
 #. fetched from the server.
@@ -4241,10 +4241,8 @@ msgstr "تعذرت القراءة الموضع."
 #. Validation message in the Reading Progress dialog when what was typed in
 #. the page field is not a number.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
-#, fuzzy
-#| msgid "Enter a new PIN."
 msgid "Enter a number."
-msgstr "أدخل رمزا جديدا."
+msgstr "أدخل رقما."
 
 #. Validation message in the Reading Progress dialog. %d is the last page
 #. of the book.
@@ -4267,10 +4265,8 @@ msgstr "تم حفظ موضع القراءة."
 #. Error in the Reading Progress dialog when the reading position could not
 #. be sent to the server.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
-#, fuzzy
-#| msgid "The PIN could not be saved."
 msgid "The position could not be saved."
-msgstr "تعذر حفظ الرمز."
+msgstr "تعذر حفظ الموضع."
 
 #. One row of the SyncPlay group list. %s is a group's name, and the suffix
 #. marks the group this device is currently in.
@@ -4282,10 +4278,8 @@ msgstr "%s (انضم)"
 #. Stands in for the name of a SyncPlay group the server did not name. A
 #. set of people watching in sync.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
-#, fuzzy
-#| msgid "New Group"
 msgid "Group"
-msgstr "مجموعة جديدة"
+msgstr "المجموعة"
 
 #. Shown in the SyncPlay dialog when nobody on this server has a watch-
 #. together group open.
@@ -4299,7 +4293,7 @@ msgstr "لا مجموعات نشطة."
 #: jellyfin_mpv_shim/mpvtk_browser/hud.py jellyfin_mpv_shim/osc_bridge.py
 #: jellyfin_mpv_shim/syncplay.py
 msgid "New Group"
-msgstr "مجموعة جديدة"
+msgstr "المجموعة الجديدة"
 
 # seeded from jellyfin-web: LabelSyncPlayResumePlayback
 #. Button in the SyncPlay dialog. Goes back to playing on this device
@@ -4311,10 +4305,8 @@ msgstr "استئناف التشغيل المحلي"
 #. Button in the SyncPlay dialog that takes this device out of the watch-
 #. together group. An imperative verb.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
-#, fuzzy
-#| msgid "New Group"
 msgid "Leave"
-msgstr "مجموعة جديدة"
+msgstr "تخلي"
 
 # seeded from jellyfin-web: Refresh
 #. Button that fetches something again: the SyncPlay group list, the
@@ -4348,10 +4340,8 @@ msgstr "تعذر متابعة تشغيل SyncPlay."
 #. Heading of a downloads group: episodes fetched automatically because
 #. they are next to watch in a series being followed.
 #: jellyfin_mpv_shim/mpvtk_browser/downloads.py
-#, fuzzy
-#| msgid "Automatic"
 msgid "Automatic: Next Up"
-msgstr "آلي"
+msgstr "تلقائي: التالي"
 
 #. Heading of a downloads group: episodes fetched automatically because the
 #. series is being watched right now.
@@ -4363,10 +4353,8 @@ msgstr "تلقائي: المشاهد بإستمرار"
 #: jellyfin_mpv_shim/mpvtk_browser/downloads.py
 #: jellyfin_mpv_shim/mpvtk_browser/pages/search.py
 #: jellyfin_mpv_shim/mpvtk_browser/repository.py
-#, fuzzy
-#| msgid "Audio"
 msgid "Audiobooks"
-msgstr "الصوت"
+msgstr "كتب صوتية"
 
 #. Name of a search-results and library group holding readable books, and
 #. of the offline library of downloaded books.
@@ -4429,20 +4417,16 @@ msgstr "انتظار ولوج %s…"
 #. Same status as "Waiting for %s to sign in…", when no profile on this
 #. computer holds the login that queued the download any more.
 #: jellyfin_mpv_shim/mpvtk_browser/downloads.py
-#, fuzzy
-#| msgid "Waiting for approval…"
 msgid "Waiting for its profile to sign in…"
-msgstr "انتظار الاعتماد…"
+msgstr "انتظار ملفه شخصي لتسجيل الدخول…"
 
 #. State of a download waiting for its turn.
 #: jellyfin_mpv_shim/mpvtk_browser/downloads.py
 msgid "Queued"
-msgstr ""
+msgstr "في قائمة الانتظار"
 
 #. State of a download that did not finish.
 #: jellyfin_mpv_shim/mpvtk_browser/downloads.py
-#, fuzzy
-#| msgid "Fail"
 msgid "Failed"
 msgstr "فشل"
 
@@ -4516,10 +4500,8 @@ msgstr "متابعة الاستماع"
 #. choice for one in the Home Screen settings.
 #: jellyfin_mpv_shim/mpvtk_browser/home_sections.py
 #: jellyfin_mpv_shim/mpvtk_browser/repository.py
-#, fuzzy
-#| msgid "Continue Watching"
 msgid "Continue Reading"
-msgstr "متابعة المشاهدة"
+msgstr "متابعة القراءة"
 
 # seeded from jellyfin-web: NextUp
 #. The next unwatched episode of a series being followed. The name of a
@@ -4558,10 +4540,8 @@ msgstr "ثانوي…"
 #. Tooltip of the subtitle button on the playback controls drawn over the
 #. video.
 #: jellyfin_mpv_shim/mpvtk_browser/hud.py
-#, fuzzy
-#| msgid "Select Subtitle Track"
 msgid "Subtitle Track"
-msgstr "تحديد مقطع الترجمة"
+msgstr "ترجمة مسار"
 
 #. Stands in for the name of a chapter the file did not name, wherever
 #. chapters are listed. %d is its number.
@@ -4585,10 +4565,8 @@ msgstr "فصول"
 #. Tooltip of the audio button on the playback controls drawn over the
 #. video.
 #: jellyfin_mpv_shim/mpvtk_browser/hud.py
-#, fuzzy
-#| msgid "Select Audio Track"
 msgid "Audio Track"
-msgstr "تحديد مقطع الصوت"
+msgstr "مسار صوتي"
 
 #. Tooltip of the quality button on the playback controls, which limits how
 #. much bandwidth the server may use.
@@ -4675,7 +4653,7 @@ msgstr "إطارات مفقودة"
 #: jellyfin_mpv_shim/mpvtk_browser/hud.py
 #, python-format
 msgid "%(vo)d output, %(dec)d decoder"
-msgstr ""
+msgstr "%(vo)d مخرج, %(dec)d مفكك ترميز"
 
 #. Row in the Playback Info panel: how far the audio and video have drifted
 #. apart, in seconds. Short for audio/video.
@@ -4687,7 +4665,7 @@ msgstr "مزامنة A/V"
 #. read ahead.
 #: jellyfin_mpv_shim/mpvtk_browser/hud.py
 msgid "Buffered"
-msgstr ""
+msgstr "مخزن مؤقتا"
 
 #. Value of the Buffered row in the Playback Info panel. The unit is
 #. seconds.
@@ -4838,13 +4816,13 @@ msgstr "ملئ الشاشة"
 #. has already ended, so there is no queue left to jump within.
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
 msgid "Playback has stopped, so this queue is gone."
-msgstr ""
+msgstr "توقف تشغيل المحتوى, لذا انتهت قائمة التشغيل."
 
 #. Status message when adding items to the play queue failed.
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
 #: jellyfin_mpv_shim/mpvtk_browser/tiles.py
 msgid "Those items could not be added to the queue."
-msgstr ""
+msgstr "تعذرت إضافة هذه العناصر إلى قائمة الانتظار."
 
 # seeded from jellyfin-web: SeriesRecordingScheduled
 #. Status message confirming every episode of a show is now set to record.
@@ -4888,13 +4866,13 @@ msgstr "إلغاء التسجيل"
 #. to be dropped.
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
 msgid "Stop recording this series?"
-msgstr ""
+msgstr "إيقاف تسحيل هذا المسلسل؟"
 
 #. Status message confirming the rule that records every episode was
 #. dropped.
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
 msgid "Series recording cancelled."
-msgstr ""
+msgstr "تم إلغاء تسجيل المسلسل."
 
 #. Button that stops the rule recording every episode of a show, and the
 #. title of the dialog confirming it. An imperative verb.
@@ -4902,10 +4880,8 @@ msgstr ""
 #: jellyfin_mpv_shim/mpvtk_browser/livetv_dialogs.py
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
 #: jellyfin_mpv_shim/mpvtk_browser/tiles.py
-#, fuzzy
-#| msgid "Cancel"
 msgid "Cancel Series"
-msgstr "إلغاء"
+msgstr "إلغاء مسلسل"
 
 #. Status message when the server refused to call off a recording.
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
@@ -4916,7 +4892,7 @@ msgstr "تعذر إلغاء التسجيل."
 #. server.
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
 msgid "Recording settings saved."
-msgstr ""
+msgstr "تم حفظ إعدادات التسجيل."
 
 #. Status message when the server refused the recording dialog's changes.
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
@@ -4929,15 +4905,14 @@ msgstr "تعذر حفظ إعدادات التسجيل."
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
 #, python-format
 msgid "The server is refreshing %s."
-msgstr ""
+msgstr "الخادم ينشط %s."
 
 #. A one-line status message: the server refused the refresh request. %s is
 #. the name of the film, show or album.
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
-#, fuzzy, python-format
-#| msgid "%s could not be deleted."
+#, python-format
 msgid "%s could not be refreshed."
-msgstr "تعذرت إزالة %s."
+msgstr "تعذر تنشيط %s."
 
 # seeded from jellyfin-web: ConfirmDeleteItem
 #. Warning in the dialog that deletes media from the server. This removes
@@ -4955,7 +4930,7 @@ msgstr ""
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
 #, python-format
 msgid "%s was deleted."
-msgstr ""
+msgstr "تمت إزالة %s."
 
 #. Status message when the server refused to delete an item. %s is its
 #. name.
@@ -4992,21 +4967,21 @@ msgstr "حذف"
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
 #: jellyfin_mpv_shim/mpvtk_browser/settings/downloads.py
 msgid "The download could not be removed."
-msgstr ""
+msgstr "تعذر إزالة الملف المنزل."
 
 #. Status message while a file is being handed to whatever application the
 #. system opens it with. %s is the item's name.
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
 #, python-format
 msgid "Opening %s…"
-msgstr ""
+msgstr "فتح %s…"
 
 #. Status message when the operating system has no application registered
 #. for that file type. %s is the item's name.
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
 #, python-format
 msgid "Nothing on this system could open %s."
-msgstr ""
+msgstr "لا يوجد شيء في النظام يمكنه فتح الملف %s."
 
 #. Status message when the item asked for is already on this device. %s is
 #. its name.
@@ -5022,6 +4997,8 @@ msgid ""
 "Your account is not allowed to download from this server, and a book can "
 "only be read by downloading it."
 msgstr ""
+"حسابك لا يسمح له بتحميل الملفات من هذا الخادم, و الكتاب يمكن قراءته فقط "
+"بتحميله."
 
 #. Status message when something was asked of a download that is not on
 #. this device. %s is the item's name.
@@ -5061,10 +5038,8 @@ msgstr "خيارات المسلسل"
 #. Title of the dialog holding one programme's recording settings. A noun
 #. naming the thing being set up.
 #: jellyfin_mpv_shim/mpvtk_browser/livetv_dialogs.py
-#, fuzzy
-#| msgid "Transcoding"
 msgid "Recording"
-msgstr "تحويل الترميز"
+msgstr "التسجيل"
 
 # seeded from jellyfin-web: LabelRecord
 #. Label of the dropdown in the series recording dialog choosing which
@@ -5100,7 +5075,7 @@ msgstr "عدم تسجيل الحلقات الموجودة بالفعل في مك
 #: jellyfin_mpv_shim/mpvtk_browser/livetv_dialogs.py
 #, python-format
 msgid "Only %s"
-msgstr ""
+msgstr "%s فقط"
 
 # seeded from jellyfin-web: OneChannel
 #. Choice in the "Channels" dropdown of the series recording dialog, used
@@ -5145,16 +5120,14 @@ msgstr "حوالي %s"
 #. showings at the time the series normally airs.
 #: jellyfin_mpv_shim/mpvtk_browser/livetv_dialogs.py
 msgid "Original air time"
-msgstr ""
+msgstr "وقت بث أصلي"
 
 # seeded from jellyfin-web: LabelRuntimeMinutes
 #. Choice in the "Air time" dropdown of the series recording dialog: record
 #. the show whenever it airs.
 #: jellyfin_mpv_shim/mpvtk_browser/livetv_dialogs.py
-#, fuzzy
-#| msgid "Runtime"
 msgid "Anytime"
-msgstr "مدة التشغيل"
+msgstr "أي وقت"
 
 # seeded from jellyfin-web: LabelKeepUpTo
 #. Label of the dropdown in the series recording dialog limiting how many
@@ -5168,13 +5141,13 @@ msgstr "الاحتفاظ حتى"
 #. many minutes before the programme starts.
 #: jellyfin_mpv_shim/mpvtk_browser/livetv_dialogs.py
 msgid "Start early (minutes)"
-msgstr ""
+msgstr "تشغيل مسبق (دقائق)"
 
 #. Label of the number field in the recording dialog: keep recording this
 #. many minutes after the programme ends.
 #: jellyfin_mpv_shim/mpvtk_browser/livetv_dialogs.py
 msgid "Stop late (minutes)"
-msgstr ""
+msgstr "إيقاف مؤجل (دقائق)"
 
 # seeded from jellyfin-web: AsManyAsPossible
 #. Choice in the "Keep up to" dropdown of the series recording dialog:
@@ -5208,18 +5181,14 @@ msgstr "ترتيب القنوات حسب"
 #. Choice in the "Sort channels by" dropdown of Guide Settings: order
 #. channels by the number the provider gives them.
 #: jellyfin_mpv_shim/mpvtk_browser/livetv_dialogs.py
-#, fuzzy
-#| msgid "Change Subtitles"
 msgid "Channel number"
-msgstr "تغيير الترجمة"
+msgstr "رقم قناة"
 
 #. Choice in the "Sort channels by" dropdown of Guide Settings: put the
 #. channels watched most recently first.
 #: jellyfin_mpv_shim/mpvtk_browser/livetv_dialogs.py
-#, fuzzy
-#| msgid "Quit and Mark Unwatched"
 msgid "Recently watched"
-msgstr "أخرج وعينه كـ(لم يتم مشاهدته)"
+msgstr "تمت مشاهدته مؤخرا"
 
 # seeded from jellyfin-web: PlaceFavoriteChannelsAtBeginning
 #. Checkbox in Guide Settings, moving channels marked as favourites to the
@@ -5258,19 +5227,15 @@ msgstr "دليل الإعدادات"
 
 #. Error shown when Guide Settings could not be written to the server.
 #: jellyfin_mpv_shim/mpvtk_browser/livetv_dialogs.py
-#, fuzzy
-#| msgid "The PIN could not be saved."
 msgid "Guide settings could not be saved."
-msgstr "تعذر حفظ الرمز."
+msgstr "تعذر حفظ إعدادات الدليل."
 
 # seeded from jellyfin-web: Programs
 #. Checkbox in Guide Settings: badge programmes broadcast in high
 #. definition. American spelling of "programmes".
 #: jellyfin_mpv_shim/mpvtk_browser/live_tv.py
-#, fuzzy
-#| msgid "Programs"
 msgid "HD programs"
-msgstr "برامج"
+msgstr "برامج HD"
 
 # seeded from jellyfin-web: LiveBroadcasts
 #. Checkbox in Guide Settings: badge programmes going out as they happen.
@@ -5280,10 +5245,8 @@ msgstr "بثوث مباشرة"
 
 #. Checkbox in Guide Settings: badge first-run episodes.
 #: jellyfin_mpv_shim/mpvtk_browser/live_tv.py
-#, fuzzy
-#| msgid "New User"
 msgid "New episodes"
-msgstr "مستخدم جديد"
+msgstr "حلقات جديدة"
 
 # seeded from jellyfin-web: Premieres
 #. Checkbox in Guide Settings: badge first showings.
@@ -5294,10 +5257,8 @@ msgstr "العروض الأولى"
 # seeded from jellyfin-web: AllEpisodes
 #. Checkbox in Guide Settings: badge episodes shown before.
 #: jellyfin_mpv_shim/mpvtk_browser/live_tv.py
-#, fuzzy
-#| msgid "All episodes"
 msgid "Repeat episodes"
-msgstr "كل الحلقات"
+msgstr "تكرار حلقات"
 
 #. Checkbox in Guide Settings, colour coding film programmes. Also a
 #. Jellyfin library kind.
@@ -5305,7 +5266,7 @@ msgstr "كل الحلقات"
 #: jellyfin_mpv_shim/mpvtk_browser/pages/search.py
 #: jellyfin_mpv_shim/mpvtk_browser/repository.py
 msgid "Movies"
-msgstr ""
+msgstr "أفلام"
 
 # seeded from jellyfin-web: Sports
 #. Checkbox in Guide Settings, colour coding sports programmes.
@@ -5344,10 +5305,8 @@ msgstr "عرض أول"
 #. Badge on a Live TV guide cell: a first-run episode rather than a repeat.
 #. Kept short; the cell is narrow.
 #: jellyfin_mpv_shim/mpvtk_browser/live_tv.py
-#, fuzzy
-#| msgid "New PIN"
 msgid "New"
-msgstr "رمز جديد"
+msgstr "جديد"
 
 #. Badge on a Live TV guide cell: this episode has been shown before. An
 #. adjective describing the programme, not an instruction to repeat
@@ -5362,12 +5321,12 @@ msgstr "تكرار"
 #. grouped by day.
 #: jellyfin_mpv_shim/mpvtk_browser/live_tv.py
 msgid "Scheduled"
-msgstr ""
+msgstr "مجدول"
 
 #. Error shown when an item took too long to start playing.
 #: jellyfin_mpv_shim/mpvtk_browser/load_feedback.py
 msgid "Timed out loading this item"
-msgstr ""
+msgstr "انتهاء وقت تحميل هذا العنصر"
 
 #. Error shown when an item would not start playing.
 #: jellyfin_mpv_shim/mpvtk_browser/load_feedback.py
@@ -5377,37 +5336,29 @@ msgstr "يا ولد الخرا لا تخرب"
 #. Button on the playback error screen that tries again while asking the
 #. server to re-encode the video. An imperative verb phrase.
 #: jellyfin_mpv_shim/mpvtk_browser/load_feedback.py
-#, fuzzy
-#| msgid "No Transcode"
 msgid "Retry with Transcode"
-msgstr "دُونَ ترميز"
+msgstr "إعادة المحاولة مع تحويل الترميز"
 
 # seeded from jellyfin-web: Repeat
 #. State of the repeat button on the now-playing bar: play the whole queue
 #. again when it ends.
 #: jellyfin_mpv_shim/mpvtk_browser/music.py
-#, fuzzy
-#| msgid "Repeat"
 msgid "Repeat all"
-msgstr "تكرار"
+msgstr "تكرار الكل"
 
 # seeded from jellyfin-web: Repeat
 #. State of the repeat button on the now-playing bar: play the current
 #. track over and over.
 #: jellyfin_mpv_shim/mpvtk_browser/music.py
-#, fuzzy
-#| msgid "Repeat"
 msgid "Repeat one"
-msgstr "تكرار"
+msgstr "تكرار مرة"
 
 # seeded from jellyfin-web: Repeat
 #. State of the repeat button on the now-playing bar: stop when the queue
 #. ends.
 #: jellyfin_mpv_shim/mpvtk_browser/music.py
-#, fuzzy
-#| msgid "Repeat"
 msgid "Repeat off"
-msgstr "تكرار"
+msgstr "اغلاق التكرار"
 
 #. Tooltip of the rewind button on the now-playing bar. %d is how many
 #. seconds it jumps.
@@ -5425,10 +5376,8 @@ msgstr "عودة %d ثوان"
 #: jellyfin_mpv_shim/mpvtk_browser/pages/music.py
 #: jellyfin_mpv_shim/mpvtk_browser/pages/season.py
 #: jellyfin_mpv_shim/mpvtk_browser/tiles.py
-#, fuzzy
-#| msgid "SyncPlay"
 msgid "Play"
-msgstr "SyncPlay"
+msgstr "تشغيل"
 
 # seeded from jellyfin-web: ButtonPause
 #. Tooltip of the button on the now-playing bar that halts playback. An
@@ -5484,10 +5433,8 @@ msgstr "حجم"
 #. Status message when a web address could not be handed to the system's
 #. browser.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/base.py
-#, fuzzy
-#| msgid "Could not copy the log."
 msgid "Could not open that link."
-msgstr "تعذر نسخ السجل."
+msgstr "تعذر فتح هذا الرابط."
 
 #. Caption under an audiobook's title, counting its chapters.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/books.py
@@ -5566,10 +5513,8 @@ msgstr "قراءة"
 #. Button on a book's page that hands the file to whatever application the
 #. system opens it with. An imperative verb phrase.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/books.py
-#, fuzzy
-#| msgid "External"
 msgid "Open Externally"
-msgstr "خارجي"
+msgstr "فتح خارجي"
 
 #. Shown on a book's page while the file is being fetched to this device.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/books.py
@@ -5736,10 +5681,8 @@ msgstr "مدة التشغيل"
 #. Choice in a library's Sort dropdown: order items by the score
 #. professional reviewers have given them.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/grid.py
-#, fuzzy
-#| msgid "Community Rating"
 msgid "Critics Rating"
-msgstr "تقييم مجتمعي"
+msgstr "تقييم النقاد"
 
 # seeded from jellyfin-web: OptionRandom
 #. Choice in a library's Sort dropdown: order items unpredictably.
@@ -5750,10 +5693,8 @@ msgstr "عشوائي"
 #. Choice in a television library's Sort dropdown: order series by when
 #. their newest episode arrived.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/grid.py
-#, fuzzy
-#| msgid "Date Added"
 msgid "Date Episode Added"
-msgstr "تاريخ الإضافة"
+msgstr "تاريخ إضافة الحلقة"
 
 #. Shown in place of the grid when a library's filters match nothing. The
 #. filters may have been chosen on an earlier visit and remembered, so this
@@ -5766,10 +5707,8 @@ msgstr "لا عناصر مطابقة لهذه التصفيات."
 #. Button under "No items match these filters." on an empty library grid.
 #. Removes every filter set on the library. An imperative verb phrase.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/grid.py
-#, fuzzy
-#| msgid "Filters"
 msgid "Clear Filters"
-msgstr "الفلاتر"
+msgstr "تصفية المرشحات"
 
 #. Button above a library grid that opens the View settings modal. A noun:
 #. how this library is displayed.
@@ -5808,10 +5747,8 @@ msgstr "تصفية"
 #. An imperative verb phrase.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/grid.py
 #: jellyfin_mpv_shim/mpvtk_browser/pages/playlist.py
-#, fuzzy
-#| msgid "SyncPlay"
 msgid "Play All"
-msgstr "SyncPlay"
+msgstr "تشغيل الكل"
 
 # seeded from jellyfin-web: Shuffle
 #. Button on a library grid, an album, a playlist, a series or a season that
@@ -5831,19 +5768,15 @@ msgstr "خلط"
 #. server refused to remember which sort order the user picked. The sort
 #. itself has already been applied; only remembering it failed.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/grid.py
-#, fuzzy
-#| msgid "That user could not be added."
 msgid "That sort could not be saved."
-msgstr "تعذر اضافة هذا المستخدم."
+msgstr "هذا الترتيب تعذر حفظه."
 
 #. A one-line status message at the bottom of the library screen, after the
 #. server refused to remember which filters the user picked. The filters
 #. themselves have already been applied; only remembering them failed.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/grid.py
-#, fuzzy
-#| msgid "The PIN could not be saved."
 msgid "Those filters could not be saved."
-msgstr "تعذر حفظ الرمز."
+msgstr "هذه المرشحات تعذر حفظها."
 
 # seeded from jellyfin-web: Sort
 #. Label beside the dropdown that orders a library grid. A verb.
@@ -5854,10 +5787,8 @@ msgstr "تصنيف"
 #. Status message when a change made in the View settings modal did not
 #. reach the server.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/grid.py
-#, fuzzy
-#| msgid "The PIN could not be saved."
 msgid "That view setting could not be saved."
-msgstr "تعذر حفظ الرمز."
+msgstr "إعداد العرض هذا تعذر حفظه."
 
 #. Status message when Play was chosen on something the app found no
 #. playable item inside.
@@ -5930,10 +5861,8 @@ msgstr "لم يتم ادراج برامج حاليا."
 
 #. Tooltip of the button that moves the Live TV guide back one day.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
-#, fuzzy
-#| msgid "Previous page"
 msgid "Previous Day"
-msgstr "صفحة سابقة"
+msgstr "يوم سابق"
 
 #. Tooltip of the button that scrolls the Live TV guide back a few hours.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
@@ -5945,9 +5874,6 @@ msgstr "باكرا"
 #. different sense from the update banner's "Later", which postpones a
 #. notice.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
-#, fuzzy
-#| msgctxt "Restart banner"
-#| msgid "Later"
 msgctxt "guide navigation"
 msgid "Later"
 msgstr "لاحقا"
@@ -5967,7 +5893,7 @@ msgstr "الآن"
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
 #, python-format
 msgid "Channels %(from)d-%(to)d of %(total)d"
-msgstr "قنوات %(from)ي-%(to)ي of %(total)ي"
+msgstr "قنوات %(from)d-%(to)d of %(total)d"
 
 #. Tooltip of the button that shows the previous group of channels in the
 #. Live TV guide.
@@ -6002,10 +5928,8 @@ msgstr "أحدث التسجيلات"
 #. Heading over the folders the server files recordings into, on the Live
 #. TV Recordings tab. A noun phrase: folders holding recordings.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
-#, fuzzy
-#| msgid "Open Config Folder"
 msgid "Recording Folders"
-msgstr "فتح مجلد الإعدادات"
+msgstr "مجلدات التسجيل"
 
 #. Shown on the Live TV Recordings tab when there are no recordings.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
@@ -6057,10 +5981,8 @@ msgstr "مشاهدة"
 #. programme is not airing now. An imperative verb.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
 #: jellyfin_mpv_shim/mpvtk_browser/tiles.py
-#, fuzzy
-#| msgid "Quit and Mark Unwatched"
 msgid "Watch Channel"
-msgstr "أخرج وعينه كـ(لم يتم مشاهدته)"
+msgstr "مشاهدة قناة"
 
 # seeded from jellyfin-web: HeaderStopRecording
 #. Button that ends the recording currently running for this programme. An
@@ -7432,9 +7354,9 @@ msgstr "إعدادات الخوادم"
 #. Bar along the bottom while items are being fetched. %(name)s is what is
 #. downloading now and %(n)d how many are still queued.
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
-#, python-format, fuzzy
+#, python-format
 msgid "Downloading %(name)s — %(n)d remaining"
-msgstr "تحميل %(name)ات — %(n)ية باقي"
+msgstr "تحميل %(name)s — %(n)d باقي"
 
 #. Bar along the bottom while items are being fetched and the current one
 #. has no name. %(n)d is how many are still queued.
