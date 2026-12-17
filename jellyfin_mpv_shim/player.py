@@ -1392,6 +1392,7 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         self._aspect_pristine = _UNSET
         self._panscan_pristine = _UNSET
         self._snapshot_render_pristine()
+        self._snapshot_background_pristine()
 
         try:
             self._runtime_force_window = runtime_force_window_works(
