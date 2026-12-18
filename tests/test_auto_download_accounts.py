@@ -218,8 +218,11 @@ class ReadingTest(AutoDownloadStoreTest):
         settings.auto_download_servers = "lan"
         um = self.fresh()
         self.assertTrue(um.auto_download_on("lan"))
-        self.assertTrue(um.auto_download_on("wan"),
-                        "the other address for the same account reads as off")
+        # Since #873 the two addresses are one login after load: "wan" is
+        # folded into "lan", so there is no second uuid to ask about. What
+        # R14 protects -- the account is the unit -- is that one login.
+        self.assertEqual({"wan": "lan"}, um.merged_logins())
+        self.assertEqual(["lan"], [c["uuid"] for c in um.credentials_for_active()])
 
     def test_another_account_on_the_same_server_is_not_included(self):
         """The negative control for the case above: same `Id`, different
@@ -432,6 +435,7 @@ class TheRegistryAnswersEveryLoginInOneLockTest(AutoDownloadStoreTest):
             {u for u in ("lan", "wan", "friend", "theirs")
              if um.auto_download_on(u)},
             um.auto_download_logins())
-        self.assertEqual({"lan", "wan"}, um.auto_download_logins(),
-                         "the second address for one server answered "
-                         "differently from the first")
+        # One login for the account since #873 (the second address folded).
+        self.assertEqual({"lan"}, um.auto_download_logins(),
+                         "the account's login answered differently from "
+                         "auto_download_on")

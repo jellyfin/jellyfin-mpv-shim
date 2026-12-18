@@ -297,8 +297,7 @@ class AWrongAddressIsRefusedBeforeThePasswordTest(_SignedIn):
         shown = []
 
         ok, reason = self.manager.reauthenticate_with_quick_connect(
-            self.uuid, code_callback=shown.append,
-            should_cancel=lambda: True, address=self.alt)
+            self.uuid, code_callback=shown.append, address=self.alt)
 
         self.assertFalse(ok)
         self.assertEqual(REAUTH_WRONG_SERVER, reason)
@@ -313,15 +312,19 @@ class AWrongAddressIsRefusedBeforeThePasswordTest(_SignedIn):
         the password half: a flow that raised before ever reaching the
         callback would satisfy it while showing nothing about the guard.
 
-        `should_cancel` returns True so the wait gives up at once -- there is
-        nobody to approve the request, and the assertion is about the code
-        having been offered, not about the sign-in completing.
+        Cancelled as soon as the code is shown -- there is nobody to approve
+        the request, and the assertion is about the code having been offered,
+        not about the sign-in completing.
         """
         shown = []
+        attempt = self.manager.begin_sign_in(waiting=True)
+
+        def show(code):
+            shown.append(code)
+            self.manager.sign_ins.cancel(attempt)
 
         self.manager.reauthenticate_with_quick_connect(
-            self.uuid, code_callback=shown.append,
-            should_cancel=lambda: True)
+            self.uuid, code_callback=show, attempt=attempt)
 
         self.assertTrue(
             shown,

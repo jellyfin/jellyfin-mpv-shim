@@ -12,8 +12,9 @@ core's ``navigate`` / ``nav_stack``.
 
 import logging
 
-from ..constants import REAUTH_WRONG_SERVER
+from ..constants import CONNECT_WRONG_SERVER, REAUTH_WRONG_SERVER
 from ..i18n import _, _p
+from ..sign_in import TIMED_OUT
 from ..mpvtk.widgets import (
     Box,
     Busy,
@@ -30,6 +31,7 @@ from ..mpvtk.widgets import (
 )
 from . import theme
 from .components import chrome, server_icon
+from .settings.servers import changed_server_text
 
 log = logging.getLogger("mpvtk_browser.auth")
 
@@ -76,6 +78,10 @@ class AuthMixin:
 
     def _ask_pin(self, user):
         state = {"pin": "", "error": None}
+        over_lock = self._locked
+
+        def close():
+            self._close_dialog(over_lock)
 
         def build():
             rows = [Text(_("Switch to %s") % user.get("name", ""), size="title",
@@ -88,17 +94,17 @@ class AuthMixin:
                         on_submit=lambda v: submit()),
                 self._dialog_buttons([
                     Button(_("Cancel"), id="switch-cancel",
-                           on_click=self._close_dialog),
+                           on_click=close),
                     Button(_("Switch"), id="switch-ok", on_click=submit)]),
             ]
             return Dialog("switchpin", self._dialog_shell("switchpin", rows),
-                          on_dismiss=self._close_dialog)
+                          on_dismiss=close)
 
         def submit():
             self._do_switch_user(user, state["pin"], on_bad_pin=lambda: (
                 state.__setitem__("error", _("Incorrect PIN.")),
-                self._show_dialog(build)))
-        self._show_dialog(build)
+                self._show_dialog(build, over_lock)))
+        self._show_dialog(build, over_lock)
 
     def _do_switch_user(self, user, pin, on_bad_pin=None):
         ep = self._epoch
@@ -132,7 +138,9 @@ class AuthMixin:
                 if on_bad_pin is not None:
                     on_bad_pin()
                 return
+            # Whatever was open was the other profile's.
             self._close_dialog()
+            self._close_dialog(over_lock=True)
             if source is None:
                 # Switched fine, but nothing to browse: no reachable server
                 # and nothing downloaded. A profile whose saved server is
@@ -303,7 +311,20 @@ class AuthMixin:
             self._scan_for_servers()
 
     def _render_login(self, route, size):
+        # One sign-in at a time (sign_in.py). While one is in progress this
+        # form shows it, also when it was left and opened again: nothing can
+        # be typed or started, and Cancel ends it.
+        pending = self._pending_sign_in()
+
         def field(fid, ph, key, mask=False):
+            if pending is not None:
+                typed = {"server": pending.server,
+                         "user": pending.username}.get(key) or ""
+                return Row([
+                    Text(ph, w=140, size="normal", color=theme.SUBTLE_FG),
+                    Text(typed, w=360, size="normal",
+                         color=theme.SUBTLE_FG),
+                ], gap=12, align="center")
             return Row([
                 Text(ph, w=140, size="normal", color=theme.SUBTLE_FG),
                 # Enter submits from any field. Typing a password and
@@ -316,7 +337,11 @@ class AuthMixin:
                         on_submit=lambda v: self._do_login()),
             ], gap=12, align="center")
 
-        qc = route.get("_qc")
+        attempt = route.get("_attempt")
+        over = attempt.reason if attempt is not None else None
+        # Over for a reason its worker does not know yet: it is still in a
+        # network call.
+        qc = route.get("_qc") if over is None else None
         reauth = route.get("_reauth")
         if reauth:
             rows = [
@@ -332,8 +357,16 @@ class AuthMixin:
             ]
         else:
             rows = [Text(_("Connect to Jellyfin"), size="hero", bold=True)]
-        if self._login_error:
-            rows.append(Text(self._login_error, size="small", color=theme.FAV_RED))
+        error = self._login_error
+        if pending is not None and not qc:
+            error = _("Connecting…")
+        elif over == TIMED_OUT:
+            error = _("The server took too long to answer.")
+        elif route.get("_refused") and self.controller.sign_in_busy():
+            # Asked at each build, so it goes when the next one can start.
+            error = _("Another sign-in is still in progress.")
+        if error:
+            rows.append(Text(error, size="small", color=theme.FAV_RED))
 
         known = []
         # Not offered while re-authenticating: every entry fills in a
@@ -350,7 +383,7 @@ class AuthMixin:
         # Above the saved list, because this is the block that answers "what
         # is my server's address" for somebody who has never typed one.
         if not qc and not reauth:
-            servers += self._discovered_rows(route)
+            servers += self._discovered_rows(route, pending is not None)
         if known:
             servers.append(Text(_("Previously added servers"), size="small",
                                 color=theme.SUBTLE_FG))
@@ -363,6 +396,7 @@ class AuthMixin:
                     Icon(server_icon(k), 16, color=theme.SUBTLE_FG),
                     Text(k.get("name") or addr, size="normal", flex=1),
                     Button(_("Use"), id="login-known-%d" % i, size="small",
+                           disabled=pending is not None,
                            on_click=lambda a=addr: self._use_known_server(a)),
                     # Straight into Quick Connect for THIS server. "Use"
                     # only filled the URL box, so the actual passwordless
@@ -371,6 +405,7 @@ class AuthMixin:
                     # not to type anything.
                     Button(_("Quick Connect"), id="login-known-qc-%d" % i,
                            size="small", icon="phonelink_lock",
+                           disabled=pending is not None,
                            on_click=lambda a=addr: self._quick_connect_to(
                                route, a)),
                 ], id="login-known-row-%d" % i, pad=8, gap=10, radius=6,
@@ -404,15 +439,21 @@ class AuthMixin:
                     # knew what the button did.
                     Button(_("Use Quick Connect"), id="login-qc",
                            icon="phonelink_lock",
+                           disabled=pending is not None,
                            on_click=lambda: self._start_quick_connect(route)),
                     Spacer(),
-                    # Only offer Cancel when there's something to go back to;
-                    # on a first run there is no library behind this screen.
+                    # Ends the sign-in first, and leaves the form on the next
+                    # press. With none running it is only offered when there
+                    # is something to go back to; on a first run there is no
+                    # library behind this screen.
                     Button(_("Cancel"), id="login-cancel",
-                           on_click=self.go_back)
-                    if len(self.nav_stack) > 1 else Spacer(h=0),
+                           on_click=(self.go_back if pending is None else
+                                     lambda: self._cancel_sign_in(pending)))
+                    if pending is not None or len(self.nav_stack) > 1
+                    else Spacer(h=0),
                     Button(_("Sign In") if reauth else _("Connect"),
                            id="login-connect",
+                           disabled=pending is not None,
                            on_click=self._do_login),
                 ], gap=10, align="center"),
             ]
@@ -483,7 +524,7 @@ class AuthMixin:
 
         self.run_async(lambda: scan(), done, ep)
 
-    def _discovered_rows(self, route):
+    def _discovered_rows(self, route, locked=False):
         """The "Servers on your network" block, or [] when nothing answered.
 
         **The address is shown, not only the name.** A discovery reply is
@@ -511,6 +552,7 @@ class AuthMixin:
                     Text(address, size="small", color=theme.SUBTLE_FG),
                 ], gap=2, flex=1),
                 Button(_("Use"), id="login-found-%d" % i, size="small",
+                       disabled=locked,
                        on_click=lambda a=address: self._use_known_server(a)),
             ], id="login-found-row-%d" % i, pad=8, gap=10, radius=6,
                align="center", bg=theme.PANEL_BG))
@@ -533,62 +575,119 @@ class AuthMixin:
             return
         if self.controller is None:
             return
-        self._login_error = None
+        reauth = route.get("_reauth")
+        # A Quick Connect waiting for its approval holds nothing up, and the
+        # next sign-in replaces it: `waiting`.
+        attempt = self._begin_sign_in(route, server=server, waiting=True)
+        if attempt is None:
+            return
         # THIS attempt's state. Every closure below reads it, never
         # route["_qc"]: a Quick Connect cancelled and started again puts a
         # new dict there, and the first attempt's poller read the second's
         # "not cancelled" and kept going -- approving the cancelled code
         # signed in, and its outcome cleared the code on screen.
-        qc = route["_qc"] = {"code": None,
-                             "status": _("Contacting the server…"),
-                             "cancelled": False}
+        qc = route["_qc"] = {"code": None, "attempt": attempt,
+                             "status": _("Contacting the server…")}
         self.invalidate()
-        ep = self._epoch
-        before = self._known_server_uuids()
-        owner = self._switch_from
 
         def on_code(code):
-            if not qc["cancelled"]:
+            if attempt.reason is None:
                 qc["code"] = code
                 qc["status"] = _("Waiting for approval…")
                 self.invalidate()
 
-        reauth = route.get("_reauth")
-
-        def cancelled():
-            return qc["cancelled"]
-
         def work():
             if reauth:
                 return self.controller.reauthenticate_quick_connect(
-                    reauth["uuid"], on_code, cancelled, address=server)
-            if owner is not None:
-                return (self.controller.quick_connect(
-                    server, on_code, cancelled, owner_id=owner), None)
-            return (self.controller.quick_connect(server, on_code, cancelled),
-                    None)
+                    reauth["uuid"], on_code, attempt, address=server)
+            return self.controller.quick_connect(server, on_code,
+                                                 attempt), None
 
-        def done(result):
-            ok, reason = result
-            if qc["cancelled"]:
-                return
+        def over():
             if route.get("_qc") is qc:
                 route.pop("_qc", None)
-            if ok:
-                self._login_error = None
-                self._after_login(before,
-                                  landing=reauth["uuid"] if reauth else None)
-            else:
-                self._login_error = self._login_failure(
-                    reason, _("Quick Connect was not approved."))
-        self.run_async(work, done, ep)
+
+        self._run_sign_in(attempt, work,
+                          _("Quick Connect was not approved."), over)
 
     def _cancel_quick_connect(self, route):
-        qc = route.get("_qc")
+        qc = route.pop("_qc", None)
         if qc is not None:
-            qc["cancelled"] = True    # the worker polls this and gives up
-        route.pop("_qc", None)
+            self._cancel_sign_in(qc["attempt"])
+
+    # ------------------------------------------------ one sign-in at a time
+
+    def _pending_sign_in(self):
+        """The sign-in in progress anywhere in the app, or None."""
+        if self.controller is None:
+            return None
+        try:
+            return self.controller.pending_sign_in()
+        except Exception:
+            log.debug("pending_sign_in failed", exc_info=True)
+            return None
+
+    def _begin_sign_in(self, route, **kw):
+        """Take the slot for this form, or say that another one has it."""
+        attempt = self.controller.begin_sign_in(owner_id=self._switch_from,
+                                                **kw)
+        route.pop("_qc", None)      # one that timed out is still there
+        self._login_error = None
+        route["_refused"] = attempt is None
+        if attempt is None:
+            route.pop("_attempt", None)     # its timeout would be shown
+            self.invalidate()
+            return None
+        route["_attempt"] = attempt
+        return attempt
+
+    def _cancel_sign_in(self, attempt):
+        self.controller.cancel_sign_in(attempt)
+        self._login_error = None
         self.invalidate()
+
+    def _run_sign_in(self, attempt, work, failed, over=lambda: None):
+        """Run one sign-in and land on the login it wrote.
+
+        ``work()`` returns ``(uuid or False, reason)``. An attempt that was
+        given up on reports nothing here: the form says why by itself, and
+        may have been used for another one since.
+
+        Not gated on the epoch, which also moves when the library refreshes
+        under the form: any server reconnecting does that. What counts is
+        whether this form is still there, and still about this attempt: one
+        that was written frees the slot and then connects, and the next can
+        be typed and started meanwhile."""
+        form = self.route
+
+        def done(result):
+            uuid, reason = result
+            if attempt.reason is not None:
+                return
+            mine = form.get("_attempt") is attempt and next(
+                (r for r in reversed(self.nav_stack)
+                 if r.get("kind") == "login"), None) is form
+            if mine:
+                over()
+                self._login_error = (
+                    None if uuid else self._login_failure(reason, failed))
+                if uuid:
+                    # A password outlives nothing it was typed for (B8).
+                    self._login["pass"] = ""
+            if not uuid:
+                return
+            if mine and self.route is form:
+                self._after_login(uuid)
+            elif not self._offline_chosen:
+                # The form was left, or is about another one. The login is
+                # saved all the same, and would be missing until something
+                # reconnects.
+                source = self.controller.rebuild_source()
+                if source is not None:
+                    self.set_source(source, server_uuid=self.server,
+                                    keep_place=True)
+
+        self.run_async(work, done, None)
 
     @staticmethod
     def _login_failure(reason, fallback):
@@ -605,79 +704,43 @@ class AuthMixin:
         return fallback
 
     def _do_login(self):
-        if self.controller is None:
+        if self.controller is None or self._pending_sign_in() is not None:
             return
         info = dict(self._login)
-        reauth = (self.route or {}).get("_reauth")
+        route = self.route or {}
+        reauth = route.get("_reauth")
+        attempt = self._begin_sign_in(route, server=info["server"],
+                                      username=info["user"])
+        if attempt is None:
+            return
+        # Still true after the slot is free, while the new login connects.
         self._login_error = _("Connecting…")
         self.invalidate()
-        ep = self._epoch
-        before = self._known_server_uuids()
-        owner = self._switch_from
 
         def work():
             if reauth:
                 return self.controller.reauthenticate(
                     reauth["uuid"], info["user"], info["pass"],
-                    address=info["server"])
-            # Normalised to the re-auth shape here rather than at `done`,
-            # so the unpacking below has one case instead of two.
-            if owner is not None:
-                return self.controller.add_server(
-                    info["server"], info["user"], info["pass"],
-                    owner_id=owner), None
+                    address=info["server"], attempt=attempt)
+            # The re-auth shape, so `_run_sign_in` has one case and not two.
             return self.controller.add_server(
-                info["server"], info["user"], info["pass"]), None
+                info["server"], info["user"], info["pass"], attempt), None
 
-        def done(result):
-            ok, reason = result
-            if ok:
-                self._login_error = None
-                # A password outlives nothing it was typed for (B8).
-                self._login["pass"] = ""
-                # A re-auth adds no server, so the "which one is new"
-                # difference is empty by construction and the landing server
-                # has to be named. Without it `_pick_server` falls back to
-                # the last one browsed -- which, having just signed in to a
-                # different server on purpose, is the wrong one.
-                self._after_login(before,
-                                  landing=reauth["uuid"] if reauth else None)
-            else:
-                generic = (
-                    _("Could not sign in. Please check your details.")
-                    if reauth else
-                    _("Could not connect. Please check your details."))
-                self._login_error = self._login_failure(reason, generic)
-        self.run_async(work, done, ep)
+        self._run_sign_in(
+            attempt, work,
+            _("Could not sign in. Please check your details.") if reauth else
+            _("Could not connect. Please check your details."))
 
-    def _known_server_uuids(self):
-        """The servers the current source has, before a login adds one."""
-        try:
-            return {s.get("uuid") for s in (self.source.servers() or [])}
-        except Exception:
-            return set()
-
-    def _after_login(self, before=None, landing=None):
-        """Land on the server that was just added, not the last one browsed.
+    def _after_login(self, landing):
+        """Land on the login that was just written, not the last one browsed.
 
         `set_source` with no uuid asks `_pick_server`, whose fallback is
         `get_last_server()` -- right for a reconnect and wrong here, because
-        adding a server IS a request to look at it. Adding one from the
-        server manager dropped you back on the previous server's home, which
-        reads as the login having done nothing.
-
-        Identified by difference rather than by plumbing a uuid back through
-        `add_server` -> `clientManager.login` -> `_finalize_login`: this form
-        can also re-authenticate a server already in the list, which keeps its
-        uuid (`replacing_uuid`), and there the honest answer is "nothing new" --
-        exactly what an empty difference says. `before=None` keeps the old behaviour for any caller that did
-        not sample it.
-
-        ``landing`` names the server outright, for the one case the
-        difference cannot answer: re-authenticating adds nothing, so the
-        difference is empty by construction and the fallback would land on
-        whichever server was browsed last rather than the one just signed
-        back into.
+        signing in to a server IS a request to look at it. ``landing`` is
+        what the sign-in said it wrote, which is not always what the form
+        asked for: another person signing in there gets a login of their own.
+        A login filed under another profile is not in the source, and then
+        the fallback is right.
         """
         source = None
         if self.controller is not None:
@@ -687,14 +750,7 @@ class AuthMixin:
                 log.warning("rebuild_source failed", exc_info=True)
         if source is None:
             return
-        added = landing
-        if added is None and before is not None:
-            try:
-                added = next((s.get("uuid") for s in (source.servers() or [])
-                              if s.get("uuid") not in before), None)
-            except Exception:
-                log.debug("could not identify the new server", exc_info=True)
-        self.set_source(source, server_uuid=added)
+        self.set_source(source, server_uuid=landing)
 
     # -------------------------------------------------------------- locked
 
@@ -707,6 +763,9 @@ class AuthMixin:
         if self._locked:
             return
         self._locked = True
+        self._lock_dialog = None
+        # Plays and opens things, and is not worth keeping.
+        self._menu = None
         self._pin["pin"] = ""
         self._pin_error = None
         self.navigate({"kind": "locked", "title": _("Locked")}, reset=True)
@@ -742,7 +801,8 @@ class AuthMixin:
         ]
         if route.get("_connect_error"):
             rows.append(Spacer(h=8))
-            rows.append(Text(route["_connect_error"], size="small", color=theme.FAV_RED))
+            rows.append(Text(route["_connect_error"], size="small",
+                             color=theme.FAV_RED, wrap=True, w=416))
 
         # The escape hatch, and the reason this screen exists: with a server
         # that is down or slow, everything already on disk is still
@@ -759,11 +819,18 @@ class AuthMixin:
             # second one racing the first.
             actions.append(Button(_("Retry"), id="conn-retry", icon="refresh",
                                   on_click=self._retry_connect))
+            if route.get("_connect_anyway"):
+                actions.append(Button(_("Try Anyway"), id="conn-anyway",
+                                      on_click=self._connect_anyway))
             actions.append(Button(_("Sign In"), id="conn-login", icon="person",
                                   on_click=self.show_login))
         if actions:
             rows.append(Spacer(h=14))
-            rows.append(Row([Spacer()] + actions + [Spacer()], gap=10))
+            # Four do not fit the card in one row.
+            step = 3 if len(actions) <= 3 else 2
+            for i in range(0, len(actions), step):
+                rows.append(Row([Spacer()] + actions[i:i + step] + [Spacer()],
+                                gap=10))
         card = Column(rows, pad=32, gap=8, bg=theme.CARD_BG, radius=12,
                       border=theme.BORDER, w=480, align="stretch")
         return Box([Spacer(), Row([Spacer(), card, Spacer()]), Spacer()],
@@ -820,9 +887,26 @@ class AuthMixin:
         """The startup connect gave up. Called from the connect thread."""
         if self.route.get("kind") != "connecting":
             return
-        self.route["_connect_error"] = message or _(
-            "Couldn't reach your saved server(s).")
+        # A server that is there but is another one now: say that, and offer
+        # it (owner, 2026-12-13).
+        changed = next((s for s in self._servers_snapshot()
+                        if s.get("problem") == CONNECT_WRONG_SERVER), None)
+        self.route["_connect_anyway"] = (
+            (changed["uuid"], changed["other_id"])
+            if changed and changed.get("other_id") else None)
+        self.route["_connect_error"] = (
+            changed_server_text(changed) if changed
+            else message or _("Couldn't reach your saved server(s)."))
         self.invalidate()
+
+    def _connect_anyway(self):
+        asked = self.route.pop("_connect_anyway", None)
+        if asked is None:
+            return
+        self.route.pop("_connect_error", None)
+        uuid, other_id = asked
+        self.reconnect_server(uuid, anyway=other_id,
+                              on_refused=self.connect_failed)
 
     def _render_locked(self, route, size):
         """Startup PIN gate.

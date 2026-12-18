@@ -145,6 +145,14 @@ def _build_parser() -> argparse.ArgumentParser:
         "(useful for SSO users); prompts for/uses only the server URL",
     )
     parser.add_argument(
+        "--accept-server",
+        dest="accept_server",
+        metavar="ID",
+        help="let the saved login go to the server with this id, if it now "
+        "answers at the saved address (command-line mode); the log names "
+        "the id",
+    )
+    parser.add_argument(
         "command",
         nargs="*",
         # Deliberately no choices=: with nargs="*", argparse before 3.11

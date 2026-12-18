@@ -5,7 +5,8 @@ The generic shell (``_show_dialog`` / ``_close_dialog`` / ``_message`` /
 and the SyncPlay group dialog.
 
 State on ``self``: ``_dialog`` — a builder callable or None — is the single
-modal slot, rendered by core's ``build()``. Also ``_addto_build``,
+modal slot, rendered by core's ``build()`` unless the startup PIN is up
+(``_open_dialog``). Also ``_addto_build``,
 ``_addto_ids``, ``_addto_explicit_ids`` and ``_addcol_name`` (add-to
 dialog), ``_dl`` (download dialog), ``_bkprog``/``_bkprog_build`` (the
 book reading-position dialog) and ``_minfo``/``_minfo_src`` (the media
@@ -664,12 +665,28 @@ class DialogsMixin:
 
     # ------------------------------------------------------------- dialogs
 
-    def _show_dialog(self, builder):
-        self._dialog = builder
+    # Two slots. The lock screen is drawn under whatever dialog is open, so
+    # behind the startup PIN the ordinary one is neither drawn nor answered
+    # (`_open_dialog`), and it is there again after the unlock. The one thing
+    # the lock screen itself asks goes in a slot of its own: ``over_lock``.
+
+    @property
+    def _open_dialog(self):
+        """The builder of the dialog on screen, or None."""
+        return self._lock_dialog if self._locked else self._dialog
+
+    def _show_dialog(self, builder, over_lock=False):
+        if over_lock:
+            self._lock_dialog = builder
+        else:
+            self._dialog = builder
         self.invalidate()
 
-    def _close_dialog(self):
-        self._dialog = None
+    def _close_dialog(self, over_lock=False):
+        if over_lock:
+            self._lock_dialog = None
+        else:
+            self._dialog = None
         self.invalidate()
 
     # ---------------------------------------------------------- view settings
@@ -1097,6 +1114,77 @@ class DialogsMixin:
         else:
             text += " " + _("Use MPV 0.41 or newer.")
         self._message(text, title=_("Clipboard"))
+
+    def on_home_address(self, profile, uuid, address):
+        """``clientManager.on_home_address``, from a thread of its own: this
+        unencrypted ``address`` answers as that profile's login. The question
+        comes up at the next build that has room for it."""
+        found = (profile, uuid, address)
+        if found not in self._home_waiting \
+                and found not in self._home_answered:
+            self._home_waiting.append(found)
+            self.invalidate()
+
+    def _ask_home_address(self):
+        """Put the first waiting question in the dialog slot, from `build`,
+        which found the slot empty.
+
+        One stays in the list until it is **answered**, so a question that
+        another dialog took the place of comes back after it. Asked again
+        here whether there is still something to ask: the profile may have
+        been switched since, or the address changed."""
+        while self._home_waiting and self.controller is not None:
+            found = self._home_waiting[0]
+            asked = self.controller.home_address_question(*found)
+            if asked is not None:
+                self._dialog = self._home_address_dialog(found, asked)
+                return
+            self._home_waiting.remove(found)
+
+    def _home_address_dialog(self, found, asked):
+        def answer(allow):
+            self._home_answered.add(found)
+            if found in self._home_waiting:
+                self._home_waiting.remove(found)
+            self._close_dialog()
+            self.run_async(
+                lambda: self.controller.answer_home_address(*found, allow),
+                lambda _result: None, self._epoch)
+
+        def build():
+            from .components import chrome
+
+            def paragraph(text):
+                return chrome.paragraph(text, 16, self.MESSAGE_W,
+                                        color=theme.SUBTLE_FG)
+            rows = [
+                Text(_("Use your home address?"), size="title", bold=True),
+                paragraph(
+                    _("%(name)s also answers at %(address)s. That connection "
+                      "is not encrypted: your sign-in and what you watch can "
+                      "be read on that network. On another network, a device "
+                      "could pose as your server and receive your sign-in. "
+                      "You can change this later under Local Address, in "
+                      "Settings.")
+                    % {"name": asked["name"], "address": asked["address"]})]
+            if asked["tailscale"]:
+                rows.append(paragraph(self._tailscale_note()))
+            rows.append(self._dialog_buttons([
+                Button(_("Stay Encrypted"), id="dlg-cancel",
+                       on_click=lambda: answer(False)),
+                Button(_("Allow"), id="dlg-ok",
+                       on_click=lambda: answer(True))]))
+            # Every way out is an answer, so it is never asked twice.
+            return Dialog("home-address",
+                          self._dialog_shell("home-address", rows),
+                          on_dismiss=lambda: answer(False))
+        return build
+
+    @staticmethod
+    def _tailscale_note():
+        """"If", because internet providers use the same numbers."""
+        return _("If this is a Tailscale address, Tailscale already encrypts "
+                 "the connection.")
 
     def _confirm(self, text, on_yes, title=None, yes=None, detail=None):
         """Ask before doing something. ``detail`` is a second, emphasised

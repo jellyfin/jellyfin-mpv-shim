@@ -121,7 +121,9 @@ class AsyncRunner:
             premise=None):
         """Run ``work()`` off the loop thread; apply ``on_done(result)`` only
         if ``epoch`` still matches. See the module docstring for the full
-        contract — every clause of it is load-bearing.
+        contract — every clause of it is load-bearing. An ``epoch`` of None
+        is a completion that outlives navigation and checks for itself what
+        is on screen (the sign-in form's).
 
         ``premise()``, when given, is what the request assumed about the
         screen besides the navigation -- the page size, the filter -- and
@@ -148,7 +150,7 @@ class AsyncRunner:
                             log.warning("async on_error failed", exc_info=True)
                     return
                 with self._lock:
-                    if epoch != self._epoch:
+                    if epoch is not None and epoch != self._epoch:
                         return  # superseded by a newer navigation
                     if premise is not None and not premise():
                         return

@@ -10,6 +10,7 @@ the ordinary ways into the library, and that is a claim about EVERY door:
     tray Configure Servers / Console      settings/__init__.py open_settings
     a server connecting or reconnecting   app.py set_source
     a tile / any view calling navigate()  app.py
+    a dialog or menu that was open        dialogs.py _open_dialog, show_locked
 
 Three of those were open. `set_source` cleared `_locked` outright, and
 `on_nav_command("home")` never looked at it -- and because nothing put the
@@ -40,7 +41,7 @@ sys.argv = [sys.argv[0]]
 from jellyfin_mpv_shim.mpvtk_browser.app import MpvtkBrowser  # noqa: E402
 
 from tests._shell_harness import (  # noqa: E402
-    FakeController, FakeSource, _SyncPool)
+    FakeController, FakeSource, _SyncPool, build_scene)
 
 
 class LockedBase(unittest.TestCase):
@@ -96,6 +97,102 @@ class TestTheDoorsAreShut(LockedBase):
         b = self._browser()
         b.navigate({"kind": "home", "server": "srv1"})
         self.assertEqual(b.route["kind"], "locked")
+
+
+class TestWhatWasOpenIsHidden(LockedBase):
+    """A dialog is drawn over whatever page is up, and its buttons work."""
+    LOCKED = False
+
+    def scene(self, b):
+        nodes, handlers = build_scene(b, (1280, 720))
+        self.texts = " ".join(n.get("text") or "" for n in nodes)
+        self.menus = [n for n in nodes if n["t"] == "menu"]
+        return handlers
+
+    def setUp(self):
+        self.said = []
+        self.b = self._browser()
+        self.b._confirm("Delete the film?", lambda: self.said.append("yes"))
+        self.assertIn("dlg-ok", self.scene(self.b), "the premise")
+
+    def assert_hidden(self):
+        h = self.scene(self.b)
+        self.assertNotIn("dlg-ok", h)
+        self.assertNotIn("Delete the film?", self.texts)
+        self.assertIn("lock-unlock", h)
+        for _ in range(3):
+            self.b.on_back()
+        self.assertEqual("locked", self.b.route["kind"])
+
+    def test_it_is_back_after_the_unlock(self):
+        for _ in range(3):
+            self.b.show_locked()
+            self.assert_hidden()
+            self.b._pin["pin"] = "1234"
+            self.b._do_unlock()
+            self.assertFalse(self.b._locked, "the premise")
+            self.assertIn("dlg-ok", self.scene(self.b))
+        self.assertEqual([], self.said)
+
+    def test_one_that_arrives_while_locked_waits_too(self):
+        """An error from something started before."""
+        self.b._close_dialog()
+        self.b.show_locked()
+        self.b._message("Could not delete Alien")
+        self.assert_hidden()
+        self.assertNotIn("Alien", self.texts)
+
+    def test_it_does_not_follow_to_another_profile(self):
+        self.b.show_locked()
+        self.b.controller.switch_user = lambda user_id, pin: FakeSource()
+        self.b._do_switch_user({"id": "u2"}, None)
+        self.assertNotIn("dlg-ok", self.scene(self.b))
+
+    def test_the_context_menu_closes(self):
+        self.b._close_dialog()
+        self.b._menu = {"item": {"Id": "m1", "Type": "Movie", "Name": "Alien"},
+                        "server": "srv1", "x": 5, "y": 5}
+        self.scene(self.b)
+        self.assertEqual(1, len(self.menus), "the premise")
+        self.b.show_locked()
+        self.scene(self.b)
+        self.assertEqual([], self.menus)
+
+    def test_the_lock_screens_own_question_is_there(self):
+        """Switching to a profile that has a PIN."""
+        ctl = self.b.controller
+        ctl.list_users = lambda: [
+            {"id": "p1", "name": "Ann", "active": True, "locked": True},
+            {"id": "p2", "name": "Bea", "active": False, "locked": True}]
+        ctl.switch_user = lambda uid, pin: pin == "2222" and FakeSource()
+        self.b.show_locked()
+        for leave in ("switch-cancel", None):
+            self.scene(self.b)["lock-switch-0"]["click"]()
+            h = self.scene(self.b)
+            self.assertIn("switch-ok", h)
+            self.assertNotIn("dlg-ok", h)
+            if leave:
+                h[leave]["click"]()
+            else:
+                h = self.scene(self.b)
+                h["switch-pin"]["change"]("9")
+                h["switch-ok"]["click"]()
+                self.b.on_back()
+            self.assertNotIn("switch-ok", self.scene(self.b))
+            self.assert_hidden()
+        # Neither of those took the place of what was open.
+        self.b._locked = False
+        self.assertIn("dlg-ok", self.scene(self.b))
+        self.b._locked = True
+        self.scene(self.b)["lock-switch-0"]["click"]()
+        for pin, stays in (("9", True), ("8", True), ("2222", False)):
+            h = self.scene(self.b)
+            h["switch-pin"]["change"](pin)
+            h["switch-ok"]["click"]()
+            self.assertEqual(stays, "switch-ok" in self.scene(self.b))
+            self.assertEqual(stays, "Incorrect PIN" in self.texts)
+        self.assertFalse(self.b._locked)
+        self.assertNotIn("dlg-ok", self.scene(self.b))
 
 
 class TestConnectingDoesNotUnlock(LockedBase):
