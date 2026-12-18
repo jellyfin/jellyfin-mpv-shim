@@ -7,7 +7,7 @@ msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-10-24 02:13-0400\n"
-"PO-Revision-Date: 2026-12-17 19:29+0000\n"
+"PO-Revision-Date: 2026-12-19 13:29+0000\n"
 "Last-Translator: Translation expert <eleceng4ever@hotmail.com>\n"
 "Language-Team: Arabic <https://translate.jellyfin.org/projects/jellyfin/"
 "jellyfin-mpv-shim/ar/>\n"
@@ -3238,6 +3238,10 @@ msgid ""
 "this if playback keeps stopping for buffering. Larger buffers use more "
 "memory and make the first few seconds of a file slower to start."
 msgstr ""
+"إلى لي مدى يمكن القراءة مقدما. الاعداد التلقائي لـ MPV هو ثانية واحدة, و هي "
+"فترة قصيرة لتتيح للخادم الوصول للانترنت أو لوصلة بطيئة - شغله إذا كان التشغيل "
+"يتوقف عند للتخزين المؤثت. التخزين المؤقت الكبير يحتاج إلى ذاكرة اكثر و يجعل "
+"أول ثواني من الملف بطيئة عند البداية."
 
 #. Explanation shown under the "Motion Interpolation" setting (Settings >
 #. Playback > Video Enhancement).
@@ -3560,6 +3564,8 @@ msgid ""
 "Nothing renders smaller than this, whatever Text Size works out to. Raises "
 "the smallest labels without enlarging headings, which a percentage cannot do."
 msgstr ""
+"لا يوجد ما يمكنه التصيير بأصغر من هذا, أيا كان حجم النص. ابراز أصغر الملصقات "
+"دون تضخيم العناوين, بنسبة لا يمكن تطبيقها."
 
 #. Explanation shown under the "Audio Output Mode" setting (Settings >
 #. Playback > Audio).
@@ -3592,6 +3598,8 @@ msgid ""
 "Leave on Automatic unless video breaks when a profile is loaded. This only "
 "applies while a profile is active, and OpenGL can cost you HDR output."
 msgstr ""
+"دعه على النمط التلقائي إلا إن تحطم الفيديو عند تحميل الملف الشخصي. ينطبق هذا "
+"فقط عند تفعيل الملف الشخصي, و يتعطل مخرج HD على حساب OpenGL."
 
 #. Explanation shown under the "Type Size" setting (Settings > Browse >
 #. Reading).
@@ -3599,7 +3607,7 @@ msgstr ""
 msgid ""
 "In pixels, before interface scaling. The A- and A+ buttons in the reader "
 "change this too."
-msgstr ""
+msgstr "بالبكسل, قبل تحجيم الواجهة. الأزرار A- و A+ في القارئ تغير هذا ايضا."
 
 #. Explanation shown under the "Comic Reading Mode" setting (Settings >
 #. Browse > Reading).
@@ -3608,6 +3616,8 @@ msgid ""
 "How a comic page is fitted to the window when you open it. The reader's own "
 "buttons change this too."
 msgstr ""
+"كيف تتناسب صفحة القصص المصورة مع النافذة عند فتحها. أزرار القارئ تغير هذا "
+"ايضا."
 
 #. Explanation shown under the "Night Mode (Auto Volume Adj)" setting
 #. (Settings > Playback > Audio).
@@ -3926,7 +3936,7 @@ msgstr "تقدير…"
 #: jellyfin_mpv_shim/mpvtk_browser/settings/downloads.py
 #, python-format
 msgid "%(count)d items · %(size)s"
-msgstr ""
+msgstr "%(count)d عناصر · %(size)s"
 
 #. Part of the Download modal's summary, in a parenthesised list: how many
 #. of the items are on disk already.
@@ -4073,6 +4083,8 @@ msgid ""
 "“Auto” shapes the tiles from the artwork itself, which usually comes out as "
 "posters. Choose “Poster” to insist on them."
 msgstr ""
+"\"نلقائي\"سيشكل المربعات من الاعمال الفينة ذاتها, و التي غالبا تظهر كملصق. "
+"اختر \"ملصق\" للاصرار عليهم."
 
 #. Checkbox in a library's View settings. Draws each item's name under its
 #. tile.
@@ -4131,6 +4143,8 @@ msgid ""
 "shadows the ones whose own outline is white. Off puts the theme's card "
 "colour behind them instead, with no shadows."
 msgstr ""
+"دعم الشعارات الشاشة بسطح لامع كما تم تصميمها, و الظلال التي تحدها بيضاء اللون. "
+"اغلاقها سيظع الوان بطاقة السمة خلفهم, و بلا ظلال."
 
 #. Default title of the plain message dialog, used when the caller supplied
 #. none.
@@ -4159,6 +4173,8 @@ msgid ""
 "Install the \"%(package)s\" package (for example \"apt install "
 "%(package)s\"), or use MPV 0.41 or newer."
 msgstr ""
+"تثبيت حزمة %(package)s (مثلا \"apt install %(package)s\"), أو استخدم MPV 0.41 "
+"أو الاحدث."
 
 #. Follows the message saying the clipboard is unavailable. %(package)s is
 #. a software package name and the parenthesis holds a shell command; leave
@@ -4168,7 +4184,7 @@ msgstr ""
 msgid ""
 "Install the \"%(package)s\" package (for example \"apt install "
 "%(package)s\")."
-msgstr ""
+msgstr "تثبيت حزمة %(package)s (مثلا \"apt install %(package)s\")."
 
 #. Follows the clipboard message above, naming the MPV version that gained
 #. clipboard support.
