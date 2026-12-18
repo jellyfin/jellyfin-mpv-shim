@@ -189,8 +189,13 @@ reads as mush.
   frame for the system metric. Pillow writes every standard size up to the source,
   so a 16px source offered exactly one frame and 128 offers 16/24/32/48/64/128
   (256 is ICO's ceiling; 128 stays clear of it).
-- **darwin** resizes to the status bar thickness with LANCZOS, **xorg** to the
-  size the tray asks for.
+- **darwin** resizes to the status bar thickness with LANCZOS -- in *pixels*,
+  then hands AppKit that bitmap as an image of the same number of *points*, so
+  a 2x screen upscales it and the icon is blurry at any source size
+  (pystray#163). `tray._sharp_darwin_icon` replaces that one method: a
+  thickness-points NSImage carrying 1x/2x/3x bitmaps
+  (`tray.darwin_icon_bitmaps`), as a template image so AppKit tints it for a
+  light or dark menu bar. **xorg** resizes to the size the tray asks for.
 - **gtk/appindicator** write the PIL image out as a PNG and hand the path over, so
   the panel scales it itself.
 
