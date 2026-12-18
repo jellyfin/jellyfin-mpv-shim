@@ -163,6 +163,26 @@ class PollingFakeExtMpv:
         self.unbound = True
 
 
+class DashedFakeExtMpv:
+    """jsonipc-style backend for a dashed property (``playback-time``): like
+    python-mpv-jsonipc, it answers only the underscored attribute, and its
+    observer never fires (the lost-event case the poll is for)."""
+
+    def __init__(self, value):
+        self.playback_time = value
+        self.observed = []
+
+    def __getattr__(self, name):
+        raise AttributeError(name)
+
+    def bind_property_observer(self, name, handler):
+        self.observed.append(name)
+        return 1
+
+    def unbind_property_observer(self, observer_id):
+        pass
+
+
 class WaitPropertyPollFallbackTest(unittest.TestCase):
     """Regression: external-mpv auto-advance died with 'Timeout when waiting
     for media duration' because property-change events were lost and the wait
@@ -172,6 +192,16 @@ class WaitPropertyPollFallbackTest(unittest.TestCase):
         patcher = mock.patch.object(mpv_events, "POLL_INTERVAL_SECS", 0.01)
         patcher.start()
         self.addCleanup(patcher.stop)
+
+    def test_poll_reads_a_dashed_property_by_its_attribute_name(self):
+        # The observer is registered under mpv's own spelling, the poll reads
+        # the binding's attribute. Polling getattr(inst, "playback-time")
+        # never succeeds on jsonipc, so a lost event became a full timeout.
+        inst = DashedFakeExtMpv(value=0.0)
+        self.assertTrue(
+            wait_property(inst, "playback-time", not_none, timeout=1)
+        )
+        self.assertEqual(["playback-time"], inst.observed)
 
     def test_poll_rescues_lost_events(self):
         # Sample sees the old file's duration; no events ever arrive; a later
