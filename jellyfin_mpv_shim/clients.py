@@ -978,12 +978,13 @@ class ClientManager(object):
         self.load_credentials()
         return self.connect_all()
 
-    def save_credentials(self):
+    def save_credentials(self, waking=None, forget_dormant=False):
         # Persist into the active user's record in users.json. Strip volatile
         # runtime keys first (a stale "connected: true" is misleading on reload).
         # Returns whether the file was written.
         return userManager.set_active_credentials(
-            clean_credentials_for_save(self.credentials)
+            clean_credentials_for_save(self.credentials), waking=waking,
+            forget_dormant=forget_dormant,
         )
 
     @staticmethod
@@ -1156,10 +1157,7 @@ class ClientManager(object):
             prior = asked_for
             if asked_for is not None and self._another_person(asked_for,
                                                               server):
-                # Owner, 2026-12-12: "Allow it, as a new login". The login on
-                # the form stays as it is, downloads and all.
-                log.info("Signed in as another account; keeping the saved "
-                         "login and adding this one.")
+                # Replaced below, as on every other sign-in path.
                 prior = replacing_uuid = None
             if prior is None and not replacing_uuid:
                 # #873: the same account at another address is the same
@@ -1167,10 +1165,29 @@ class ClientManager(object):
                 # device id, and the server revokes the first when it
                 # issues the second.
                 prior = self._account_in(logins, server)
+            woken = None
+            if prior is None and not replacing_uuid:
+                # Signing in as a person whose login was set aside wakes it,
+                # with its uuid (`users._set_aside_dormant`).
+                woken = prior = userManager.find_dormant(
+                    profile if profile is not None else userManager.active_id,
+                    server.get("Id"), server.get("UserId"))
             # A credential uuid names exactly one profile and one login, so a
             # new login always gets a fresh one.
             server["uuid"] = (prior["uuid"] if prior is not None
                               else replacing_uuid or str(uuid.uuid4()))
+            # Owner, 2026-12-19: one login per server on a profile, so
+            # another person's replaces it. Not a twin merge: their
+            # downloads and unsent marks stay theirs, by (ServerId, UserId).
+            replaced = [c["uuid"] for c in logins
+                        if c.get("Id") == server.get("Id")
+                        and c.get("uuid") != server["uuid"]
+                        and self._another_person(c, server)]
+            # ...except that waking a set-aside login swaps (owner,
+            # 2026-12-20): the one it replaces is set aside, not deleted.
+            waking = ((woken["uuid"], clean_credentials_for_save(
+                [c for c in logins if c.get("uuid") in replaced]))
+                if woken is not None else None)
             self._carry_routes(server, dialled, prior, asked_for, prefill)
             given_up = not self.sign_ins.commit(attempt)
             if given_up:
@@ -1191,12 +1208,33 @@ class ClientManager(object):
                         "Login finished after a user switch; filing the "
                         "server under the original user.")
                     filed = userManager.append_credentials_for(
-                        profile, clean_credentials_for_save([server])[0])
+                        profile, clean_credentials_for_save([server])[0],
+                        dropping=replaced, waking=waking)
+                    if filed and woken is not None:
+                        log.info("Signed in as a set-aside account; set "
+                                 "aside login %s of that profile.",
+                                 ", ".join(replaced) or "none")
+                    elif filed and replaced:
+                        log.info("Signed in as another account; removed "
+                                 "login %s of that profile.",
+                                 ", ".join(replaced))
                     return server["uuid"] if filed else False
                 # An explicit login supersedes any earlier removal of this
                 # uuid, which a re-authentication keeps.
                 with self._client_lock:
                     self._removed_uuids.discard(server["uuid"])
+                    for gone in replaced:
+                        self._removed_uuids.add(gone)
+                        self._forget_server_state(gone)
+                if woken is not None:
+                    log.info("Signed in as a set-aside account; set aside "
+                             "login %s.", ", ".join(replaced) or "none")
+                elif replaced:
+                    log.info("Signed in as another account; removed "
+                             "login %s.", ", ".join(replaced))
+                if replaced:
+                    self.credentials = [c for c in self.credentials
+                                        if c.get("uuid") not in replaced]
                 # In place, keeping the list position: the Servers tab draws
                 # in this order and a re-auth is not a reordering. Appending
                 # instead left TWO credentials under one uuid -- and the
@@ -1208,7 +1246,7 @@ class ClientManager(object):
                         break
                 else:
                     self.credentials.append(server)
-                self.save_credentials()
+                self.save_credentials(waking=waking)
         # The connect below can take a while and must not hold the form.
         self.sign_ins.finish(attempt)
         if given_up:
@@ -1216,6 +1254,9 @@ class ClientManager(object):
             if kept and self._reconnect(kept):
                 self.on_server_connected()
             return False
+        if not handed_off:
+            for gone in replaced:
+                self._disconnect_client(uuid=gone)
         # Offline mode too: signing in is asking for the server, and the form
         # has nothing to land on without it. The form rebuilds the source.
         self._reconnect(server["uuid"], offline_too=True)
@@ -1654,10 +1695,14 @@ class ClientManager(object):
             self._removed_uuids.add(uuid)
             self._forget_server_state(uuid)
         with self._switch_lock:
+            gone = [s for s in self.credentials if s["uuid"] == uuid]
             self.credentials = [
                 server for server in self.credentials if server["uuid"] != uuid
             ]
-            self.save_credentials()
+            # A login set aside on that server holds a live token, and is
+            # deleted with it (owner, 2026-12-20).
+            self.save_credentials(forget_dormant=(gone[0].get("Id") or False)
+                                  if gone else False)
         self._disconnect_client(uuid=uuid)
 
     def _forget_server_state(self, uuid=None):
@@ -2478,7 +2523,9 @@ class ClientManager(object):
         self.stop_all_clients()
         with self._switch_lock:
             self.credentials = []
-            self.save_credentials()
+            # A set-aside login holds a live token, and `clear` removes
+            # every login.
+            userManager.set_active_credentials([], forget_dormant=True)
 
     def stop_all_clients(self):
         with self._client_lock:

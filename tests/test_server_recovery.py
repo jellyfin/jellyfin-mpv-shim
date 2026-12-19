@@ -244,7 +244,7 @@ class ReauthenticationKeepsTheIdentityTest(unittest.TestCase):
         mgr.credentials = [{"uuid": "keep-me", "Id": "s1",
                             "address": "http://h:8096", "username": "izzie"}]
         mgr.saved = []
-        mgr.save_credentials = lambda: mgr.saved.append(
+        mgr.save_credentials = lambda waking=None, forget_dormant=False: mgr.saved.append(
             [dict(c) for c in mgr.credentials])
         mgr.connect_client = lambda server, do_retries=True: True
         mgr.disconnected = []
@@ -1526,7 +1526,7 @@ class ALateLocalityAnswerKnowsItIsLateTest(unittest.TestCase):
         mgr._switch_lock = threading.RLock()
         mgr.credentials = [{"uuid": "u1"}]
         mgr.usernames = {}
-        mgr.save_credentials = lambda: None
+        mgr.save_credentials = lambda waking=None, forget_dormant=False: None
         # Through the real `_disconnect_client`, which touches the client it
         # removes -- a bare sentinel would take the teardown down an error
         # path and never reach the state this is about.
@@ -1752,7 +1752,7 @@ class AVerdictDoesNotOutliveItsProfileTest(unittest.TestCase):
         mgr.sign_ins = SignInSlot()
         mgr.clients = {}
         mgr.usernames = {}
-        mgr.save_credentials = lambda: None
+        mgr.save_credentials = lambda waking=None, forget_dormant=False: None
         # The connect is the subject of other tests; here what matters is the
         # state the switch leaves *before* one lands, which is the window the
         # Servers tab draws in.
@@ -1961,7 +1961,7 @@ class AClientWeDoNotKeepIsStoppedTest(unittest.TestCase):
         mgr.usernames = {}
         mgr.credentials = [{"uuid": "keep-me", "Id": "s1",
                             "address": "http://h:8096", "username": "izzie"}]
-        mgr.save_credentials = lambda: None
+        mgr.save_credentials = lambda waking=None, forget_dormant=False: None
         mgr.setup_client = lambda client, server, do_retries=True: None
         mgr._spawn = lambda target, name, args=(): None
         mgr.client_factory = Client
@@ -1972,6 +1972,7 @@ class AClientWeDoNotKeepIsStoppedTest(unittest.TestCase):
         um = mock.patch.object(clients, "userManager")
         self.um = um.start()
         self.um.active_id = "local"
+        self.um.find_dormant.return_value = None      # nothing set aside
         self.addCleanup(um.stop)
         return mgr
 

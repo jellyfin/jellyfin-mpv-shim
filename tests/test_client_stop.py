@@ -81,7 +81,7 @@ def _manager(**clients_by_uuid):
     mgr._connecting = set()
     mgr.usernames = {}
     mgr.credentials = [{"uuid": u} for u in clients_by_uuid]
-    mgr.save_credentials = lambda: None
+    mgr.save_credentials = lambda waking=None, forget_dormant=False: None
     mgr.clients = dict(clients_by_uuid)
     return mgr
 

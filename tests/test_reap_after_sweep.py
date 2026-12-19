@@ -476,7 +476,7 @@ class TheSwitchTriggersTheSweepByReconnectingTest(unittest.TestCase):
         cm._connect_failures = {}
         cm._server_on_lan = {}
         cm._lan_probe = {}
-        cm.save_credentials = lambda: None
+        cm.save_credentials = lambda waking=None, forget_dormant=False: None
         cm.stop_all_clients = lambda: None
         self.order = []
         cm._adopt_active_user = lambda: self.order.append("adopt")

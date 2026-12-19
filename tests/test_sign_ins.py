@@ -89,7 +89,7 @@ class OneAtATimeTest(_Case):
         self.cm.connect_client = connecting
         new = self.cm.login(self.home, "bob", "pw", attempt)
         self.assertEqual([(None, None)], during)
-        self.assertEqual(["saved", new], [c["uuid"] for c in self.saved()])
+        self.assertEqual([new], [c["uuid"] for c in self.saved()])
         self.assertIsNone(attempt.reason)
 
 
@@ -328,12 +328,14 @@ class AQuickConnectWaitingTest(_Case):
         self.srv.approved = "bob"
         self.wait(lambda: attempt._timer, "the approval was not seen")
         time.sleep(0.1)
-        self.assertEqual(1, len(self.saved()), "it did not wait its turn")
+        self.assertEqual([("saved", "id-alice")], [
+            (c["uuid"], c["UserId"]) for c in self.saved()],
+            "it did not wait its turn")
         go.set()
         self.assertEqual((True, LOCAL_ANSWERED), edit.join())
         new = call.join()
-        self.assertEqual(["saved", new], [c["uuid"] for c in self.saved()])
-        self.assertEqual(self.home, self.saved()[0]["local_address"])
+        self.assertEqual([(new, "id-bob")], [
+            (c["uuid"], c["UserId"]) for c in self.saved()])
 
     def test_its_turn_has_to_come_inside_its_own_limit(self):
         self.cm.sign_ins.limit = 0.3
@@ -354,20 +356,23 @@ class AQuickConnectWaitingTest(_Case):
                     _a, call = self.waiting()
                     user = "bob"
                 else:
+                    login = self.saved("p0")[0]
                     attempt = self.cm.begin_sign_in(waiting=True)
                     shown = threading.Event()
                     call = InBackground(
-                        self.cm.reauthenticate_with_quick_connect, "saved",
-                        lambda code: shown.set(), attempt=attempt)
+                        self.cm.reauthenticate_with_quick_connect,
+                        login["uuid"], lambda code: shown.set(),
+                        attempt=attempt)
                     self.assertTrue(shown.wait(5))
-                    user = "alice"
+                    user = login["username"]
                 self.cm.switch_user("p1")
                 self.srv.approved = user
                 got = call.join()
                 self.assertTrue(got if entrance == "add" else got[0])
                 self.assertEqual([], self.saved("p1"))
-                self.assertIn("id-" + user,
-                              [c["UserId"] for c in self.saved("p0")])
+                # Another person replaces the login there, too.
+                self.assertEqual(["id-" + user],
+                                 [c["UserId"] for c in self.saved("p0")])
                 self.assertEqual({}, self.cm.clients)
                 self.cm.switch_user("p0")
 
@@ -456,23 +461,43 @@ class WhoseLoginTest(_Case):
             self.assertTrue(self.works(self.saved("p0")[0]))
             self.assertEqual([], self.saved("p1"))
 
-    def test_another_person_gets_a_login_of_their_own(self):
-        before = self.saved()[0]
-        new, reason = self.cm.reauthenticate("saved", "bob", "pw")
-        self.assertIsNone(reason)
-        after = self.saved()
-        self.assertEqual(["saved", new], [c["uuid"] for c in after])
-        self.assertNotEqual("saved", new)
-        self.assertEqual(before, after[0], "the saved login was changed")
-        self.assertEqual(("id-bob", self.remote),
-                         (after[1]["UserId"], after[1]["address"]))
-        # ...and the next time it is that one which is refreshed.
-        for _ in range(2):
-            self.assertEqual((new, None),
-                             self.cm.reauthenticate("saved", "bob", "pw"))
-            self.assertEqual(["saved", new],
-                             [c["uuid"] for c in self.saved()])
-            self.assertTrue(self.works(self.saved()[1]))
+    def test_another_person_replaces_the_login(self):
+        """Owner, 2026-12-19: one login per server on a profile. Another
+        person signing in replaces it, under a fresh uuid, so nothing keyed
+        by the old one is taken for theirs."""
+        self.assertTrue(self.cm.connect_client(self.cm.credentials[0]))
+        last = "saved"
+        for who in ("bob", "alice", "bob"):
+            with self.subTest(who=who):
+                with self.assertLogs("clients", "INFO") as logged:
+                    new, reason = self.cm.reauthenticate(last, who, "pw")
+                self.assertIsNone(reason)
+                self.assertNotEqual(last, new)
+                self.assertIn(last, " ".join(logged.output),
+                              "the log names the login it removed")
+                self.assertEqual([(new, "id-" + who)], [
+                    (c["uuid"], c["UserId"]) for c in self.saved()])
+                self.assertEqual([new], [
+                    c["uuid"] for c in self.cm.credentials])
+                self.wait(lambda: list(self.cm.clients) == [new],
+                          "only the new login is connected")
+                self.assertTrue(self.works(self.saved()[0]))
+                last = new
+        # The same account again refreshes it in place.
+        self.assertEqual((last, None),
+                         self.cm.reauthenticate(last, "bob", "pw"))
+        self.assertEqual([last], [c["uuid"] for c in self.saved()])
+
+    def test_adding_the_server_as_another_person_replaces_it_too(self):
+        last = "saved"
+        for who in ("bob", "alice", "bob"):
+            with self.subTest(who=who):
+                new = self.cm.login(self.remote, who, "pw")
+                self.assertTrue(new)
+                self.assertNotEqual(last, new)
+                self.assertEqual([(new, "id-" + who)], [
+                    (c["uuid"], c["UserId"]) for c in self.saved()])
+                last = new
 
     def test_a_login_that_lost_its_user_id_is_not_another_person(self):
         """The apiclient blanks `UserId` with a refused token, and v3.3.0
@@ -488,6 +513,144 @@ class WhoseLoginTest(_Case):
         self.assertEqual("saved", self.cm.login(self.home, "alice", "pw"))
         self.assertEqual([(self.remote, self.home)], [
             (c["address"], c["local_address"]) for c in self.saved()])
+
+
+class ALoginLeftBy330IsSetAsideTest(_Case):
+    """v3.3.0 could save two people's logins for one server on a profile.
+    Owner, 2026-12-20: the stopgap is dormancy, least impact for a rare
+    case -- the newest login stays; the other is inert except to delete and
+    a later re-home; signing in as that person swaps the two."""
+
+    def setUp(self):
+        self.srv = self.server(users=("alice", "bob", "carol"))
+        self.home = self.srv.door()
+        self.remote = self.srv.door("localhost")
+        self.token = self.srv.issue("alice", "dev-p0")
+        bob_token = self.srv.issue("bob", "dev-p0")
+        alice = self.login_for()
+        bob = self.login_for(uuid="bob-login", UserId="id-bob",
+                             username="bob", AccessToken=bob_token)
+        self.cm, self.um = client_manager(self, {
+            "p0": [alice, bob], "p1": [dict(alice, uuid="p1-alice")]})
+
+    def dormant(self, profile="p0"):
+        with open(self.users_file, encoding="utf-8") as f:
+            data = json.load(f)
+        return [c["uuid"] for c in next(
+            u for u in data["users"] if u["id"] == profile).get("dormant", [])]
+
+    def uuids(self, profile="p0"):
+        return [c["uuid"] for c in self.saved(profile)]
+
+    def test_the_newest_stays_and_the_other_is_set_aside(self):
+        for _ in range(3):
+            self.assertEqual(["bob-login"], self.uuids())
+            self.assertEqual(["saved"], self.dormant())
+            self.assertEqual(["bob-login"],
+                             [c["uuid"] for c in self.cm.credentials])
+            self.assertEqual(["p1-alice"], self.uuids("p1"),
+                             "another profile was touched")
+            self.assertEqual([], self.dormant("p1"))
+            self.um.load()
+
+    def test_a_re_auth_of_the_active_login_leaves_it_be(self):
+        for _ in range(3):
+            self.assertEqual(("bob-login", None),
+                             self.cm.reauthenticate("bob-login", "bob", "pw"))
+            self.assertEqual(["bob-login"], self.uuids())
+            self.assertEqual(["saved"], self.dormant())
+
+    def test_signing_in_as_the_set_aside_person_swaps(self):
+        """Back and forth, keeping each uuid, so nothing written under
+        either login is taken for a new one; nothing is deleted."""
+        for _ in range(3):
+            self.assertEqual("saved", self.cm.login(self.remote, "alice", "pw"))
+            self.assertEqual(["saved"], self.uuids())
+            self.assertEqual(["bob-login"], self.dormant())
+            self.assertEqual("bob-login",
+                             self.cm.login(self.remote, "bob", "pw"))
+            self.assertEqual(["bob-login"], self.uuids())
+            self.assertEqual(["saved"], self.dormant())
+
+    def test_every_write_of_a_swap_is_whole(self):
+        """A swap that reaches the disk in two writes loses a login, or
+        saves it twice, to a crash in between. Both entrances: a sign-in
+        on the active profile, and one that outlived a switch."""
+        writes, real = [], self.um._write_durably
+
+        def record(path, payload):
+            if path == self.users_file:
+                writes.append(json.loads(json.dumps(payload)))
+            return real(path, payload)
+
+        self.um._write_durably = record
+        for handed_off in (False, True, False, True):
+            with self.subTest(handed_off=handed_off):
+                del writes[:]
+                who = "alice" if self.uuids() == ["bob-login"] else "bob"
+                attempt = self.cm.begin_sign_in(server=self.remote)
+                if handed_off:
+                    self.cm.switch_user("p1")
+                self.assertTrue(self.cm.login(self.remote, who, "pw",
+                                              attempt=attempt))
+                if handed_off:
+                    self.cm.switch_user("p0")
+                self.assertTrue(writes)
+                for data in writes:
+                    p0 = next(u for u in data["users"] if u["id"] == "p0")
+                    self.assertEqual(
+                        ["bob-login", "saved"],
+                        sorted(c["uuid"] for c in
+                               p0["credentials"] + p0.get("dormant", [])),
+                        "a write had a login missing or in both lists")
+
+    def test_the_newest_is_the_last_used_after_a_twin_merge(self):
+        """Alice at home, Bob, then Alice remote: the merge folds Alice into
+        her first place, ahead of Bob, and she was the one used last. Last
+        used is `DateLastAccessed`, the rule the twin merge picks by too;
+        without one on every login, the list order."""
+        old, new = "2026-11-01T10:00:00Z", "2026-12-01T10:00:00Z"
+        for dates, kept, aside in (((new, old, new), "a-home", "bob-login"),
+                                   ((old, new, old), "bob-login", "a-home"),
+                                   ((None, None, None), "bob-login",
+                                    "a-home")):
+            with self.subTest(dates=dates):
+                stamp = [{"DateLastAccessed": d} if d else {} for d in dates]
+                cm, um = client_manager(self, {"p0": [
+                    self.login_for(uuid="a-home", address=self.home,
+                                   **stamp[0]),
+                    self.login_for(uuid="bob-login", UserId="id-bob",
+                                   username="bob", **stamp[1]),
+                    self.login_for(uuid="a-remote", **stamp[2])]})
+                for _ in range(3):
+                    self.assertEqual([kept], self.uuids())
+                    self.assertEqual([aside], self.dormant())
+                    um.load()
+
+    def test_clear_removes_the_set_aside_login_too(self):
+        """`clear` removes every saved login (README), and a set-aside one
+        holds a live token."""
+        self.cm.remove_all_clients()
+        self.assertEqual(([], []), (self.uuids(), self.dormant()))
+        self.assertEqual(["p1-alice"], self.uuids("p1"))
+        self.um.load()
+        self.assertEqual([], self.dormant())
+
+    def test_remove_server_deletes_its_set_aside_login(self):
+        """Owner, 2026-12-20: a set-aside login is deleted with its server
+        (it holds a live token). Only that server's, only this profile's."""
+        self.um.set_active_credentials(
+            [c for c in self.saved()], waking=(None, [self.login_for(
+                uuid="other-aside", Id="OTHER", UserId="id-x")]))
+        self.cm.remove_client("bob-login")
+        self.assertEqual(([], ["other-aside"]), (self.uuids(), self.dormant()))
+        self.assertEqual(["p1-alice"], self.uuids("p1"))
+
+    def test_a_third_person_replaces_only_the_active_login(self):
+        new = self.cm.login(self.remote, "carol", "pw")
+        self.assertTrue(new)
+        self.assertEqual([new], self.uuids())
+        self.assertEqual(["saved"], self.dormant())
 
 
 class TheAddressDialledTest(_Case):
@@ -541,8 +704,9 @@ class TheAddressDialledTest(_Case):
         self.assertIn(("/users/authenticatebyname"), [
             p for door, p, _t in self.srv.seen if str(door) in self.home],
             "the premise: it went over the home address")
-        self.assertEqual([(self.remote, self.home)] * 2, [
-            (c["address"], c["local_address"]) for c in self.saved()])
+        self.assertEqual([(new, self.remote, self.home)], [
+            (c["uuid"], c["address"], c["local_address"])
+            for c in self.saved()])
 
 
 class TryAnywayKeepsTheTokenThatWorkedTest(_Case):
