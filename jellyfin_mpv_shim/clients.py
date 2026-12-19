@@ -1921,6 +1921,11 @@ class ClientManager(object):
                             # a live client's server reads it from here.
                             server["Id"] = server_id
                         self.save_credentials()
+                        if repaired and login is not server:
+                            # The repair went to the copy.
+                            self._keep_token(None, server.get("uuid"),
+                                             server.get("AccessToken"),
+                                             login["AccessToken"])
 
             # Register the client immediately; the cast/remote-control session
             # check (and its half-connect retries) runs in the background so

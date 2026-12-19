@@ -545,6 +545,27 @@ class TheAddressDialledTest(_Case):
             (c["address"], c["local_address"]) for c in self.saved()])
 
 
+class TryAnywayKeepsTheTokenThatWorkedTest(_Case):
+    """A merged login's spare token that signs in through "Try Anyway" is
+    the one saved, not the dead one the next launch would present first."""
+
+    def test_the_spare_that_worked_is_saved(self):
+        live = self.token
+        self.cm.credentials[0].update(AccessToken="stale",
+                                      _alt_tokens=[live])
+        self.cm.save_credentials()
+        self.srv.id = "NEW"
+        self.assertFalse(self.cm.connect_client(self.cm.credentials[0]))
+        self.assertTrue(self.cm.connect_client(self.cm.credentials[0],
+                                               server_id="NEW"))
+        on_disk = self.saved()[0]
+        self.assertEqual((live, "NEW"), (on_disk["AccessToken"],
+                                         on_disk["Id"]))
+        self.assertNotIn("_alt_tokens", on_disk)
+        self.assertEqual(live, self.cm.credentials[0]["AccessToken"])
+        self.assertNotIn("_alt_tokens", self.cm.credentials[0])
+
+
 class TheHelperTest(unittest.TestCase):
     def test_an_error_on_the_thread_is_not_a_false_answer(self):
         with self.assertRaises(ZeroDivisionError):
