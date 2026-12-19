@@ -7,6 +7,23 @@ on:
       - main
       - working
 jobs:
+  # A warning, never a failure: builds already drop what po_lint finds
+  # (gen_pkg.sh), and a volunteer's typo on Weblate must not fail a build.
+  lint-translations:
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout Repository
+      uses: actions/checkout@v7
+    - name: Report translations that raise when formatted
+      shell: bash
+      run: |
+        if ! python3 tools/po_lint.py jellyfin_mpv_shim/messages/*/LC_MESSAGES/base.po > po_lint.txt; then
+          cat po_lint.txt
+          # '%' is the escape character of workflow commands.
+          sed 's/%/%25/g' po_lint.txt | while IFS= read -r line; do
+            echo "::warning title=Translations::$line"
+          done
+        fi
   build-win64:
     runs-on: windows-latest
     steps:
