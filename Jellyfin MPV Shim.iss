@@ -40,6 +40,7 @@ PrivilegesRequiredOverridesAllowed=dialog
 OutputDir=dist
 OutputBaseFilename=jellyfin-mpv-shim_version_installer
 SetupIconFile=jellyfin.ico
+UninstallDisplayIcon={app}\{#MyAppExeName}
 Compression=lzma
 SolidCompression=yes
 WizardStyle=modern
