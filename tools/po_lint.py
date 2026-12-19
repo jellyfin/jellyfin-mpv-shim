@@ -1,6 +1,6 @@
 """Find translations that raise when the app formats them, and flag them.
 
-    python3 tools/po_lint.py --check   jellyfin_mpv_shim/messages/*/LC_MESSAGES/base.po
+    python3 tools/po_lint.py           jellyfin_mpv_shim/messages/*/LC_MESSAGES/base.po
     python3 tools/po_lint.py --fuzzy   <same>      # rewrite in place
     python3 tools/po_lint.py --filter in.po -o out.po
 

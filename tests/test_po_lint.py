@@ -203,5 +203,34 @@ class TheShippedCatalogs(unittest.TestCase):
                     os.path.dirname(os.path.dirname(path))))
 
 
+class TheUsageLines(unittest.TestCase):
+    def test_every_usage_line_in_the_docstring_parses(self):
+        """The docstring's usage lines are what a reader copies; each must get
+        past argparse. `--check` sat there for a release with no such flag."""
+        clean = _write(HEADER)
+        self.addCleanup(os.unlink, clean)
+        out = clean + ".out"
+        self.addCleanup(lambda: os.path.exists(out) and os.unlink(out))
+        usages = [ln.split("po_lint.py", 1)[1].split("#")[0].split()
+                  for ln in po_lint.__doc__.splitlines()
+                  if "tools/po_lint.py" in ln]
+        self.assertTrue(usages, "no usage lines found in the docstring")
+        for tokens in usages:
+            argv, prev = [], None
+            for tok in tokens:
+                if prev in ("-o", "--out"):
+                    argv.append(out)
+                elif tok.startswith("-"):
+                    argv.append(tok)
+                else:
+                    argv.append(clean)
+                prev = tok
+            with self.subTest(usage=" ".join(tokens)):
+                try:
+                    po_lint.main(argv)
+                except SystemExit as exc:
+                    self.fail("argparse refused %r: exit %s" % (tokens, exc.code))
+
+
 if __name__ == "__main__":
     unittest.main()
