@@ -327,6 +327,78 @@ def _use_private_temp_dir(path):
                   exc_info=True)
 
 
+#: Pixel densities the darwin icon carries, one bitmap each; AppKit draws
+#: the one matching each screen's backing scale factor.
+DARWIN_ICON_SCALES = (1, 2, 3)
+
+
+def darwin_icon_bitmaps(image, points, scales=DARWIN_ICON_SCALES):
+    """The bitmaps for a darwin status bar icon ``points`` points tall.
+
+    One RGBA image per scale, ``points * scale`` pixels square, so the 2x and
+    3x screens get pixels of their own instead of an upscaled 1x bitmap. See
+    `_sharp_darwin_icon`.
+    """
+    icon = image.convert("RGBA")
+    side = int(points)
+    bitmaps = []
+    for scale in scales:
+        px = (side * scale, side * scale)
+        bitmaps.append(icon if icon.size == px else icon.resize(px, _lanczos()))
+    return bitmaps
+
+
+def _lanczos():
+    from PIL import Image
+
+    # Image.Resampling arrived in Pillow 9.1; the bare constant is the
+    # spelling older Pillows have.
+    return getattr(getattr(Image, "Resampling", Image), "LANCZOS")
+
+
+def _sharp_darwin_icon(icon_cls):
+    """pystray's darwin ``Icon``, with an icon that is sharp on Retina.
+
+    pystray 0.19.5 resizes the image to the status bar's ``thickness()`` (22)
+    *pixels* and hands that to AppKit as an image of 22 *points*, so every
+    2x screen -- every Mac sold for years -- upscales a 22px bitmap to 44px
+    and the icon is blurry, whatever the source size (pystray#163; its fix,
+    pystray PR #176, has been open since 2024). Here the NSImage is still 22
+    points, but it carries a bitmap per scale factor (`darwin_icon_bitmaps`),
+    and it is a template image: AppKit uses only the alpha and tints it to
+    match the menu bar, light or dark, as Apple asks of menu bar extras. The
+    macOS build ships white artwork on transparency (macos/systray.png), so
+    nothing is lost there; the colour artwork a pip install has becomes its
+    silhouette.
+
+    Only ``_assert_image`` is replaced, and only on the darwin backend.
+    """
+    import io
+
+    import AppKit
+    import Foundation
+
+    class SharpIcon(icon_cls):
+        def _assert_image(self):
+            thickness = self._status_bar.thickness()
+            size = (int(thickness), int(thickness))
+            if self._icon_image and self._icon_image.size() == size:
+                return
+            image = AppKit.NSImage.alloc().initWithSize_(size)
+            for bitmap in darwin_icon_bitmaps(self._icon, thickness):
+                data = io.BytesIO()
+                bitmap.save(data, "png")
+                rep = AppKit.NSBitmapImageRep.imageRepWithData_(
+                    Foundation.NSData(data.getvalue()))
+                rep.setSize_(size)
+                image.addRepresentation_(rep)
+            image.setTemplate_(True)
+            self._icon_image = image
+            self._status_item.button().setImage_(self._icon_image)
+
+    return SharpIcon
+
+
 class TrayProcess(Process):
     """The pystray loop. Everything it can do is "put a command name on the
     queue" — it holds no references to the player or the browser, because
@@ -406,6 +478,16 @@ class TrayProcess(Process):
             MenuItem(_("Quit"), die),
         ]
 
+        # Read off pystray's own class, before the darwin subclass below
+        # replaces it: backend_name goes by the module the class came from.
+        backend = backend_name(Icon)
+        if backend == "darwin":
+            try:
+                Icon = _sharp_darwin_icon(Icon)
+            except Exception:
+                # pystray's stock icon, blurry on Retina, is still an icon.
+                log.debug("sharp darwin tray icon unavailable", exc_info=True)
+
         icon = Icon(APP_NAME, title=USER_APP_NAME, menu=Menu(*menu_items))
         try:
             # The source is 128px: every pystray backend produces the size
@@ -419,8 +501,6 @@ class TrayProcess(Process):
         except Exception:
             log.debug("tray icon image missing", exc_info=True)
         self.icon_stop = icon.stop
-
-        backend = backend_name(Icon)
 
         def setup(tray_icon):
             tray_icon.visible = True
