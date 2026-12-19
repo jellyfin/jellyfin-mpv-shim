@@ -517,7 +517,7 @@ class RecoveryController(FakeController):
     reauth_reason = None
 
     def reauthenticate(self, uuid, username, password, address=None,
-                       attempt=None):
+                       attempt=None, route=None):
         self.sign_ins.finish(attempt)
         self.reauthed.append((uuid, username, password, address))
         if self.reauth_reason:
@@ -1841,14 +1841,14 @@ class TheCliSignsBackInWithoutChangingTheIdentityTest(unittest.TestCase):
 
     def test_a_wrong_password_leaves_the_saved_login_alone(self):
         mgr = self._manager(token=False)
-        self.assertFalse(mgr._update_account("http://h:8096", "izzie", "typo"))
+        self.assertFalse(mgr._update_account("http://h:8096", "izzie", "typo")[0])
         self.assertEqual([c["uuid"] for c in mgr.credentials], ["keep-me"],
                          "a mistyped password deleted the working credential")
         self.assertEqual(mgr.credentials[0].get("address"), "http://h:8096")
 
     def test_a_successful_update_keeps_the_uuid(self):
         mgr = self._manager()
-        self.assertTrue(mgr._update_account("http://h:8096", "izzie", "pw"))
+        self.assertTrue(mgr._update_account("http://h:8096", "izzie", "pw")[0])
         self.assertEqual([c["uuid"] for c in mgr.credentials], ["keep-me"],
                          "the CLI re-login orphaned every download from this "
                          "server")
@@ -1859,7 +1859,7 @@ class TheCliSignsBackInWithoutChangingTheIdentityTest(unittest.TestCase):
         refuse is never handed the user's credentials."""
         mgr = self._manager()
         self.auth.server_id = "s2"
-        self.assertFalse(mgr._update_account("http://h:8096", "izzie", "pw"))
+        self.assertFalse(mgr._update_account("http://h:8096", "izzie", "pw")[0])
         self.assertEqual(self.auth.logged_in, [])
         self.assertEqual([c.get("Id") for c in mgr.credentials], ["s1"])
 
@@ -1868,7 +1868,7 @@ class TheCliSignsBackInWithoutChangingTheIdentityTest(unittest.TestCase):
         credential itself, so this branch is the defensive one -- and it has to
         stay False, or an account nobody has would be reported as updated."""
         mgr = self._manager()
-        self.assertFalse(mgr._update_account("http://elsewhere", "izzie", "pw"))
+        self.assertFalse(mgr._update_account("http://elsewhere", "izzie", "pw")[0])
 
 
 class AClientWeDoNotKeepIsStoppedTest(unittest.TestCase):

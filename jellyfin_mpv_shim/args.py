@@ -145,6 +145,14 @@ def _build_parser() -> argparse.ArgumentParser:
         "(useful for SSO users); prompts for/uses only the server URL",
     )
     parser.add_argument(
+        "--read-stdin",
+        dest="read_stdin",
+        action="store_true",
+        help="read the sign-in answers (server URL, username, password, "
+        "add another) from standard input even when it is not a terminal, "
+        "one per line",
+    )
+    parser.add_argument(
         "--accept-server",
         dest="accept_server",
         metavar="ID",
@@ -162,9 +170,10 @@ def _build_parser() -> argparse.ArgumentParser:
         # every normal launch. metavar keeps the usage line unchanged;
         # get_args validates the values itself below.
         metavar="{%s}" % ",".join(COMMANDS),
-        help="add: prompt to add a server; clear: remove all stored "
-        "credentials; stop: shut down the copy already running against this "
-        "configuration directory",
+        help="add: sign in to another server, the one --server names, or "
+        "else prompt for one; clear: remove all stored credentials; stop: "
+        "shut down the copy already running against this configuration "
+        "directory",
     )
     return parser
 

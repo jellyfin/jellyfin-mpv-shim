@@ -28,6 +28,25 @@ from tests.test_sign_ins import _Case as _SignInCase
 NOBODY = "http://localhost:1"       # a name, so public; nothing listens
 
 
+def cli(cm, *argv, terminal=True, typed=True, answers=()):
+    """`cli_connect` started with ``argv``. Whether it asked anything.
+
+    ``terminal``: whether stdin is one. ``typed``: whether something is typed
+    before the prompt's deadline. ``answers``: what is typed; after them,
+    end of input."""
+    from jellyfin_mpv_shim import args
+    with mock.patch.object(args, "_args",
+                           args._build_parser().parse_args(argv)), \
+            mock.patch.object(clients, "_stdin_is_terminal",
+                              return_value=terminal), \
+            mock.patch.object(clients, "_wait_for_typing",
+                              return_value=typed), \
+            mock.patch("builtins.input",
+                       side_effect=[*answers, EOFError()]) as asked:
+        cm.cli_connect()
+    return asked.called
+
+
 class _Case(_SignInCase):
     def setUp(self):
         super().setUp()
@@ -521,16 +540,9 @@ class AnotherServerAnswersTest(_Case):
         self.assertEqual("SRV", self.cm.credentials[0]["Id"])
 
     def cli(self, *argv):
-        """`cli_connect` started with ``argv``. Whether it needed to ask."""
-        from jellyfin_mpv_shim import args
-        with mock.patch.object(args, "_args",
-                               args._build_parser().parse_args(argv)), \
-                mock.patch("builtins.input", side_effect=EOFError):
-            try:
-                self.cm.cli_connect()
-            except EOFError:
-                return True
-            return False
+        """`cli_connect` started with ``argv`` at a terminal. Whether it
+        needed to ask."""
+        return cli(self.cm, *argv)
 
     def test_the_command_line_says_it_with_a_flag(self):
         self.srv.id = "NEW"
@@ -561,6 +573,183 @@ class AnotherServerAnswersTest(_Case):
             self.assertTrue(self.connect_again())
             self.assertEqual(self.remote, self.route())
         self.assertEqual({None}, {t for _d, _p, t in other.seen})
+
+
+class TheCommandLineNeverHangsTest(_Case):
+    """Owner, 2026-12-19: no terminal, no prompt; at one, a prompt that gives
+    up; end of input is a line, not a traceback. README, "Signing in from
+    the command line"."""
+
+    def unreachable(self):
+        self.cm.credentials[0]["address"] = NOBODY
+        self.cm.save_credentials()
+
+    def nothing_saved(self):
+        self.cm.credentials.clear()
+        self.cm.save_credentials()
+
+    def test_without_a_terminal_a_saved_login_is_left_to_the_retries(self):
+        self.unreachable()
+        for _ in range(3):
+            with self.assertLogs("clients", "WARNING") as logged:
+                self.assertFalse(cli(self.cm, terminal=False))
+            self.assertIn("no terminal", " ".join(logged.output))
+            self.assertEqual({}, self.cm.clients)
+            self.assertEqual(["saved"], [c["uuid"] for c in self.saved()])
+
+    def test_at_a_terminal_the_prompt_gives_up(self):
+        self.unreachable()
+        with self.assertLogs("clients", "WARNING") as logged:
+            self.assertFalse(cli(self.cm, typed=False))
+        self.assertIn("No answer", " ".join(logged.output))
+        self.assertEqual({}, self.cm.clients)
+
+    def test_without_a_terminal_and_nothing_saved_it_exits(self):
+        self.nothing_saved()
+        with self.assertLogs("clients", "ERROR"), \
+                self.assertRaises(SystemExit) as exited:
+            cli(self.cm, terminal=False)
+        self.assertEqual(1, exited.exception.code)
+
+    def test_end_of_input_is_a_line_not_a_traceback(self):
+        self.unreachable()
+        with self.assertLogs("clients", "WARNING") as logged:
+            self.assertTrue(cli(self.cm))
+        self.assertIn("No more input", " ".join(logged.output))
+        self.nothing_saved()
+        with self.assertRaises(SystemExit) as exited:
+            cli(self.cm)
+        self.assertEqual(1, exited.exception.code)
+
+    def test_a_reachable_login_asks_nothing(self):
+        self.assertFalse(cli(self.cm))
+        self.assertIn("saved", self.cm.clients)
+
+    def test_read_stdin_takes_the_answers_from_a_pipe(self):
+        """Owner, 2026-12-20: piped answers stopping is expected, with a flag
+        for the residual. The answers are 3.3.0's, in 3.3.0's order, so an
+        old `printf ... |` setup only adds the flag. Three runs in a row."""
+        for n in range(3):
+            self.nothing_saved()
+            self.assertTrue(cli(self.cm, "--read-stdin", terminal=False,
+                                answers=[self.remote, "alice", "pw", "n"]))
+            self.assertEqual(["id-alice"],
+                             [c["UserId"] for c in self.saved()], n)
+
+    def test_read_stdin_without_any_stdin_exits_as_before(self):
+        """A windowed build has no stdin at all: the real `input` raises
+        RuntimeError, not EOFError."""
+        from jellyfin_mpv_shim import args
+        self.nothing_saved()
+        with mock.patch.object(args, "_args", args._build_parser(
+                ).parse_args(["--read-stdin"])), \
+                mock.patch("sys.stdin", None), \
+                self.assertLogs("clients", "ERROR"), \
+                self.assertRaises(SystemExit) as exited:
+            self.cm.cli_connect()
+        self.assertEqual(1, exited.exception.code)
+
+    def test_read_stdin_that_runs_dry_exits_as_before(self):
+        self.nothing_saved()
+        with self.assertLogs("clients", "ERROR"), \
+                self.assertRaises(SystemExit) as exited:
+            cli(self.cm, "--read-stdin", terminal=False)
+        self.assertEqual(1, exited.exception.code)
+
+
+class TheCommandLineSaysWhatToDoTest(_Case):
+    """What to type next, and an `add` that finishes on its own."""
+
+    def test_add_with_credentials_finishes_unattended(self):
+        self.assertFalse(cli(self.cm, "add", "--server", self.home,
+                             "--username", "alice", "--password", "pw"))
+        self.assertEqual([(self.remote, self.home)], [
+            (c["address"], c.get("local_address")) for c in self.saved()])
+
+    def test_add_for_a_saved_account_finishes_unattended_too(self):
+        self.assertFalse(cli(self.cm, "add", "--server", self.remote,
+                             "--username", "alice", "--password", "pw"))
+        self.assertEqual(["saved"], [c["uuid"] for c in self.saved()])
+
+    def test_credentials_it_did_not_use_are_named(self):
+        with self.assertLogs("clients", "WARNING") as logged:
+            self.assertFalse(cli(self.cm, "--server", self.home,
+                                 "--username", "bob", "--password", "pw"))
+        self.assertIn("not used", " ".join(logged.output))
+        self.assertEqual(["id-alice"], [c["UserId"] for c in self.saved()])
+
+    def test_a_reinstalled_server_that_refuses_says_add(self):
+        self.srv.id = "NEW"
+        self.srv.tokens.clear()
+        with self.assertLogs("clients", "WARNING") as logged:
+            cli(self.cm, "--accept-server", "NEW")
+        out = " ".join(logged.output)
+        self.assertIn("does not know the saved login", out)
+        self.assertIn("start with `add`", out)
+        self.assertNotIn("--accept-server NEW lets", out,
+                         "the hint for the flag it was started with")
+
+    def test_add_after_a_reinstall_signs_in_to_the_new_server(self):
+        """The advice for a reinstalled server is `add`; `add` with the
+        account's own credentials has to be what does it (owner,
+        2026-12-20: "Should fix that.")."""
+        self.srv.id = "NEW"
+        with self.assertLogs("clients", "INFO") as logged:
+            self.assertFalse(cli(self.cm, "add", "--server", self.remote,
+                                 "--username", "alice", "--password", "pw"))
+        self.assertEqual(["NEW"], [c["Id"] for c in self.saved()
+                                   if c.get("Id") == "NEW"])
+        self.assertNotIn("start with `add`", " ".join(logged.output))
+
+    def test_add_after_a_reinstall_dials_the_address_as_saved(self):
+        """A saved address is dialled as it is: without its :80, the :8096
+        a typed one gets would be another server. Nothing can listen on :80
+        here, so on the address dialled."""
+        saved = "http://10.0.0.5"
+        self.cm.credentials[0]["address"] = saved
+        self.cm.save_credentials()
+        dialled = mock.Mock()
+        dialled.auth.login.return_value = {}
+        with mock.patch.object(self.cm, "_update_account", return_value=(
+                False, clients.REAUTH_WRONG_SERVER, saved)), \
+                mock.patch.object(self.cm, "_client_for",
+                                  return_value=dialled):
+            cli(self.cm, "add", "--server", saved, "--username", "alice",
+                "--password", "pw")
+        self.assertEqual(mock.call(saved),
+                         dialled.auth.connect_to_address.call_args)
+
+    def test_add_after_a_reinstall_dials_the_route_that_was_refused(self):
+        """The route is chosen once: probing again could land on another
+        route to another server than the one that refused the sign-in."""
+        routes = iter(["http://10.0.0.5:8096", "http://other:8096"])
+        tried = []
+
+        def refuse(uuid, username, password, address=None, attempt=None,
+                   route=None):
+            tried.append(route)
+            return False, clients.REAUTH_WRONG_SERVER
+        dialled = mock.Mock()
+        dialled.auth.login.return_value = {}
+        with mock.patch.object(self.cm, "_reauth_address",
+                               side_effect=lambda *a: next(routes)), \
+                mock.patch.object(self.cm, "reauthenticate", refuse), \
+                mock.patch.object(self.cm, "_client_for",
+                                  return_value=dialled):
+            cli(self.cm, "add", "--server", self.remote, "--username",
+                "alice", "--password", "pw")
+        self.assertEqual(["http://10.0.0.5:8096"], tried)
+        self.assertEqual(mock.call("http://10.0.0.5:8096"),
+                         dialled.auth.connect_to_address.call_args)
+
+    def test_an_update_refused_as_another_server_says_add(self):
+        self.srv.id = "NEW"
+        with self.assertLogs("clients", "WARNING") as logged:
+            cli(self.cm, "--server", self.remote, "--username", "alice",
+                "--password", "pw")
+        out = " ".join(logged.output)
+        self.assertIn("now answers as another server", out)
+        self.assertIn("start with `add`", out)
 
 
 if __name__ == "__main__":

@@ -15,6 +15,7 @@ from .utils import answering_server, resolved_host_is_private
 from .i18n import _
 
 import os.path
+import sys
 import json
 import uuid
 import time
@@ -305,6 +306,40 @@ def expo(max_value: Optional[int] = None):
             yield max_value
 
 
+#: How long the command line waits at "Server URL:" when it has saved logins
+#: and none of them connected, before it carries on and leaves them to the
+#: health check (owner, 2026-12-19).
+CLI_PROMPT_WAIT_SECS = 60
+
+
+def _stdin_is_terminal():
+    try:
+        return bool(sys.stdin) and sys.stdin.isatty()
+    except (AttributeError, ValueError, OSError):
+        return False
+
+
+def _wait_for_typing(secs):
+    """True once something is typed, False after ``secs``. No reader thread:
+    one still blocked on stdin would race the `Username:` and password
+    prompts that follow."""
+    if os.name == "nt":
+        import msvcrt
+
+        deadline = time.monotonic() + secs
+        while time.monotonic() < deadline:
+            if msvcrt.kbhit():
+                return True
+            time.sleep(0.1)
+        return False
+    import select
+
+    try:
+        return bool(select.select([sys.stdin], [], [], secs)[0])
+    except (OSError, ValueError):
+        return True  # cannot wait on it: just ask
+
+
 class PeriodicHealthCheck(threading.Thread):
     def __init__(self, callback):
         self.halt = False
@@ -502,17 +537,23 @@ class ClientManager(object):
         properly, and the browser has used it since it existed; this was the
         last site on the old path. CX4.
 
-        False is a log line and nothing else: `cli_connect` clears
-        `cli_creds` either way, so a failed update does **not** fall through to
-        adding the server -- which is the point, since the credential it would
-        have added is the one that is already there.
+        Returns ``(signed in, reauthenticate's reason, the route dialled)``. A failure is a log
+        line and nothing else: `cli_connect` clears `cli_creds`, so it does
+        **not** fall through to adding the server -- the credential it would
+        have added is the one already there. The one exception is `add` to a
+        server that now answers as another (a reinstall), which signs in to
+        it as `add` says to.
         """
         existing = self._find_existing_credential(server, username)
         if existing is None:
-            return False
-        uuid, _reason = self.reauthenticate(existing["uuid"], username,
-                                            password, address=server)
-        return bool(uuid)
+            return False, None, None
+        # Chosen once: the reinstall fallback dials this same route, and a
+        # second choice probes again and can land elsewhere.
+        route = self._reauth_address(existing, server)
+        uuid, reason = self.reauthenticate(existing["uuid"], username,
+                                           password, address=server,
+                                           route=route)
+        return bool(uuid), reason, route
 
     def _cli_quick_connect(self, server: str):
         """Run a Quick Connect login from the terminal, printing the code."""
@@ -560,46 +601,133 @@ class ClientManager(object):
                     is_logged_in = True
                 else:
                     log.warning(_("Adding server failed."))
+                # `add` with a server named means "add this one".
+                add_another = False
+            else:
+                log.warning("--quick-connect --server %s not used: a server "
+                            "is already connected. Start with `add` to add "
+                            "this one.", server_arg)
 
         if cli_creds:
             server, username, password = cli_creds
+            as_saved = False
             if not clear_accounts:
                 existing = self._find_existing_credential(server, username)
                 if existing is not None:
                     log.info(_("Account already exists. Updating credentials."))
-                    if self._update_account(server, username, password):
+                    updated, reason, route = self._update_account(
+                        server, username, password)
+                    if updated:
                         log.info(_("Successfully updated server credentials."))
                         is_logged_in = True
+                    elif reason == REAUTH_WRONG_SERVER and add_another:
+                        # A reinstall: `add` is what the advice below says
+                        # to start with, so it signs in to the new server.
+                        log.info("%s now answers as another server than the "
+                                 "saved login's; signing in to it.", server)
+                        # Where the refused sign-in went.
+                        server, as_saved = route, True
                     else:
+                        if reason == REAUTH_WRONG_SERVER:
+                            log.warning("%s now answers as another server "
+                                        "than the saved login's. To sign in "
+                                        "to it, start with `add`.", server)
                         log.warning(_("Updating server credentials failed."))
-                    cli_creds = None
+                    if updated or not (reason == REAUTH_WRONG_SERVER
+                                       and add_another):
+                        cli_creds = None
+                        add_another = False
 
             if cli_creds and (not is_logged_in or add_another or clear_accounts):
-                is_logged_in = self.login(server, username, password)
+                is_logged_in = self.login(server, username, password,
+                                          as_saved=as_saved)
                 if is_logged_in:
                     log.info(_("Successfully added server."))
                 else:
                     log.warning(_("Adding server failed."))
+                add_another = False
+            elif cli_creds:
+                log.warning("--server %s --username %s not used: a server is "
+                            "already connected. Start with `add` to add this "
+                            "one.", server, username)
 
-        while not is_logged_in or add_another:
-            server = input(_("Server URL: "))
-            if use_quick_connect:
-                is_logged_in = self._cli_quick_connect(server)
-            else:
-                username = input(_("Username: "))
-                try:
-                    password = getpass(_("Password: "))
-                except (EOFError, OSError):
-                    password = ""
+        if not is_logged_in or add_another:
+            self._cli_prompt(is_logged_in, add_another, use_quick_connect)
 
-                is_logged_in = self.login(server, username, password)
+    def _cli_prompt(self, is_logged_in, add_another, use_quick_connect):
+        """Ask for servers on stdin, if anyone can answer.
 
-            if is_logged_in:
-                log.info(_("Successfully added server."))
-                add_another = input(_("Add another server?") + " [y/N] ")
-                add_another = add_another in ("y", "Y", "yes", "Yes")
-            else:
-                log.warning(_("Adding server failed."))
+        Saved logins that did not connect may only be down: they are left to
+        the health check rather than held at a prompt (owner, 2026-12-19).
+        Nothing saved and nobody to ask is the one way out, exit 1."""
+        saved = bool(self.credentials)
+        retrying = ("the saved servers are retried every %s seconds"
+                    % settings.health_check_interval
+                    if settings.health_check_interval is not None else
+                    "nothing retries the saved servers "
+                    "(health_check_interval is off)")
+
+        def give_up(why):
+            if saved or is_logged_in:
+                log.warning("%s; %s.", why, retrying)
+                return
+            log.error("%s, and no server is saved. Start with --server, "
+                      "--username and --password, or --quick-connect "
+                      "--server.", why)
+            raise SystemExit(1)
+
+        from .args import get_args
+        piped = not _stdin_is_terminal()
+        if piped and not get_args().read_stdin:
+            return give_up("No server to sign in to and no terminal to ask "
+                           "on" if not is_logged_in else
+                           "`add`: no terminal to ask on")
+        if sys.stdin is None:
+            # A windowed build: `input` raises RuntimeError, not EOFError.
+            return give_up("--read-stdin: this build has no standard input")
+        # --read-stdin: answers on a pipe, read as 3.3.0 read them. Nobody is
+        # typing, so no deadline and no echo to hide.
+        deadline = (not piped and saved and not is_logged_in
+                    and not add_another)
+        try:
+            while not is_logged_in or add_another:
+                if deadline:
+                    print(_("Server URL: "), end="", flush=True)
+                    if not _wait_for_typing(CLI_PROMPT_WAIT_SECS):
+                        print()
+                        return give_up("No answer in %d seconds"
+                                       % CLI_PROMPT_WAIT_SECS)
+                    server = input()
+                    deadline = False
+                else:
+                    server = input(_("Server URL: "))
+                if use_quick_connect:
+                    is_logged_in = self._cli_quick_connect(server)
+                else:
+                    username = input(_("Username: "))
+                    if piped:
+                        password = input(_("Password: "))
+                    else:
+                        try:
+                            password = getpass(_("Password: "))
+                        except (EOFError, OSError):
+                            password = ""
+
+                    is_logged_in = self.login(server, username, password)
+
+                if is_logged_in:
+                    log.info(_("Successfully added server."))
+                    try:
+                        add_another = input(_("Add another server?")
+                                            + " [y/N] ")
+                    except EOFError:
+                        add_another = ""
+                    add_another = add_another in ("y", "Y", "yes", "Yes")
+                else:
+                    log.warning(_("Adding server failed."))
+        except EOFError:
+            print()
+            give_up("No more input")
 
     def _client_for(self, profile):
         """A client that presents ``profile``'s device, whoever is active.
@@ -1163,16 +1291,19 @@ class ClientManager(object):
         else:
             userManager.append_credentials_for(profile, login)
 
-    def login(self, server: str, username: str, password: str, attempt=None):
+    def login(self, server: str, username: str, password: str, attempt=None,
+              as_saved=False):
         """Add a server under a **new** identity. `reauthenticate` is the one
         that signs back in to a server already saved, keeping its uuid.
-        Returns the login's uuid, or False."""
+        ``as_saved``: ``server`` is a saved route, dialled as it is
+        (`_reauth_address`). Returns the login's uuid, or False."""
         attempt = attempt or self._begin_own(server=server, username=username)
         if attempt is None:
             return False
         client = None
         try:
-            server = self._normalize_server(server)
+            if not as_saved:
+                server = self._normalize_server(server)
             client = self._client_for(attempt.profile)
             client.auth.connect_to_address(server)
             if not self.sign_ins.sending(attempt):
@@ -1599,7 +1730,11 @@ class ClientManager(object):
                 reason, None if changed == refused else changed)
         log.info("Server %s did not connect (%s).",
                  server.get("Name") or server.get("address"), reason)
-        if changed and changed != refused:
+        if changed and changed == refused:
+            log.warning("Server %s does not know the saved login (a new "
+                        "installation). To sign in to it, start with `add`.",
+                        changed)
+        elif changed and changed != self.accept_server_id:
             log.warning("If you reinstalled the server: in command-line "
                         "mode, --accept-server %s lets the saved login go "
                         "to it.", changed)
@@ -1659,7 +1794,7 @@ class ClientManager(object):
             return self._server_on_lan.get(uuid)
 
     def reauthenticate(self, uuid, username, password, address=None,
-                       attempt=None):
+                       attempt=None, route=None):
         """Sign back in to a server we already have, keeping its identity.
 
         **The uuid has to survive**, which is why this exists at all instead
@@ -1686,7 +1821,8 @@ class ClientManager(object):
             existing = self._saved_login(attempt.profile, uuid)
             if existing is None:
                 return False, None
-            address = self._reauth_address(existing, address)
+            # ``route``: one the caller chose already, dialled as it is.
+            address = route or self._reauth_address(existing, address)
             client = self._client_for(attempt.profile)
             client.auth.connect_to_address(address)
             # Before the password goes out. The connect has already asked the

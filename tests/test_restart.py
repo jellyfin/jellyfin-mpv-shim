@@ -707,7 +707,7 @@ class ShutdownOrderTest(unittest.TestCase):
         source = inspect.getsource(mpv_shim.main)
         self.assertIn("set_final_action", source)
         self.assertLess(source.index("set_final_action"),
-                        source.index("exit_watchdog.finish()"))
+                        source.index("exit_watchdog.finish("))
 
     def test_the_player_step_is_first_and_the_instance_lock_last(self):
         """The player step quits mpv and takes it, so every later step
