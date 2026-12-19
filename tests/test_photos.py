@@ -1089,7 +1089,7 @@ class PhotoDisplayDurationTest(unittest.TestCase):
 
         src = inspect.getsource(player_mod.PlayerManager._play_media)
         self.assertLess(src.index("image_display_duration"),
-                        src.index("self._player.play(self.url)"))
+                        src.index("self._load_url(self.url, offset)"))
 
     def test_the_setting_is_typed_and_documented(self):
         """settings_base only coerces the types in object_types, so an

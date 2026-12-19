@@ -284,6 +284,33 @@ class IdleQuitGatingTest(_IdleMixin, unittest.TestCase):
                 self._assert_fires(pm)
 
 
+class AnUnreadableVersionTest(unittest.TestCase):
+    """A read of `mpv-version` can fail -- a jsonipc timeout, a libmpv
+    error -- and the first one in `_init_mpv` was guarded for that. The
+    others were bare `getattr`, which catches AttributeError only, so the
+    same failure escaped `_init_mpv`. Every reader takes its helper's
+    default instead. Both OSC styles: "mpv" is the one with a third read."""
+
+    def test_a_failed_version_read_does_not_fail_the_setup(self):
+        def unreadable(_self):
+            raise TimeoutError("No response from MPV.")
+        version = property(unreadable, lambda _self, _value: None)
+        for style in ("default", "mpv"):
+            with self.subTest(style=style):
+                pm = h.build_player(player_module, test=self)
+                pm._mpv_alive = False
+                with mock.patch.object(h.FakeMPV, "mpv_version", version,
+                                       create=True), \
+                        mock.patch.object(pm, "_effective_osc_style",
+                                          return_value=style), \
+                        mock.patch.object(player_module.settings,
+                                          "mpv_ext_start", True):
+                    pm._ensure_mpv()
+                self.assertTrue(pm._mpv_alive, "the setup failed")
+                self.assertTrue(pm._loadfile_takes_index,
+                                "an unreadable version is a modern mpv")
+
+
 class ShutdownGuardTest(unittest.TestCase):
     """After an intentional idle-quit, mpv's ``shutdown`` event must be
     swallowed: no stop hook, no teardown task, no re-terminate. An

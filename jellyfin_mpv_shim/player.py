@@ -330,6 +330,20 @@ def runtime_force_window_works(version):
     return (int(m.group(1)), int(m.group(2))) >= (0, 41)
 
 
+def loadfile_takes_index(version):
+    """Whether this mpv's `loadfile` has the playlist-index argument (0.38+).
+
+    It was inserted before the per-file options, so the two forms are not
+    interchangeable: the wrong one is refused outright (measured on 0.41,
+    both backends). An unreadable version reads as new, because every build
+    we ship is; `_load_url` falls back to a plain load if that is wrong.
+    """
+    m = re.search(r"(\d+)\.(\d+)", version or "")
+    if not m:
+        return True
+    return (int(m.group(1)), int(m.group(2))) >= (0, 38)
+
+
 #: mpv's own name for the builtin OSC (`player/scripting.c`:
 #: `load_builtin_script(..., "@osc.lua")`). `load-script` takes it, which is
 #: how the stock OSC can be loaded *after* construction even though `--osc=no`
@@ -1394,12 +1408,17 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         self._snapshot_render_pristine()
         self._snapshot_background_pristine()
 
+        # Read once, here: a read can fail (a jsonipc timeout, a libmpv
+        # error), and each helper below already knows what an unreadable
+        # version means. `getattr`'s default catches AttributeError only.
         try:
-            self._runtime_force_window = runtime_force_window_works(
-                self._player.mpv_version)
+            self._mpv_version = self._player.mpv_version
         except Exception:
             log.debug("could not read the mpv version", exc_info=True)
-            self._runtime_force_window = False
+            self._mpv_version = None
+        self._runtime_force_window = runtime_force_window_works(
+            self._mpv_version)
+        self._loadfile_takes_index = loadfile_takes_index(self._mpv_version)
         if not self._runtime_force_window:
             log.info("This mpv cannot give up its window on request "
                      "(needs 0.41+); minimizing will quit mpv instead.")
@@ -1708,7 +1727,7 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         rather than a documented one, so the failure it could produce -- an
         OSC style with no OSC at all -- is caught rather than shipped.
         """
-        if osc_preview_api_works(getattr(self._player, "mpv_version", "")):
+        if osc_preview_api_works(self._mpv_version):
             try:
                 self._player.command("load-script", BUILTIN_OSC)
                 log.info("Using mpv's own OSC; previews go through its "
@@ -2677,53 +2696,55 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         self.seek(target, absolute=True)
 
     def _apply_resume_offset(self, offset):
-        """Seek to the saved position on a fresh start.
+        """Record the resume a fresh start made; `_load_url` did the seek.
 
-        **Marked as one of ours**, which is the whole reason this is a method:
-        `_on_seeking` treats any forward seek while `is_in_intro` as the
-        user asking to skip (`skip_intro_on_seek`), and a resume INTO an
-        intro is a forward seek. So quitting mid-intro and resuming skipped
-        the intro on open with no input at all. The exemption already exists
-        for seeks the UI makes; the resume simply never claimed it, and
-        keeping the claim next to the seek is what stops the two drifting.
+        **Claimed as one of ours**: `_on_seeking` treats any forward seek
+        while `is_in_intro` as the user asking to skip (`skip_intro_on_seek`),
+        and a resume INTO an intro is a forward seek.
 
-        **`last_seek` is set BEFORE the seek, and moving it below is a
-        regression, not a tidy-up.** A review asked for exactly that, so that
-        a resume which never happened is not recorded as a position reached.
-        It is `None` for the first item of a session, and the stop report
-        reads `int((self.last_seek or 0) * 10000000)`
-        (`player_reporting.py:643`) -- so a failed resume would report
-        position ZERO and destroy the user's place. Reporting the position
-        they asked to return to is the lesser wrong, and surfacing the failure
-        to them is the real fix (todo 17).
+        **`last_seek` is the resume position even if the resume did not
+        land**, and a review asking otherwise is to be refused. It is `None`
+        for the first item of a session, and the stop report reads
+        `int((self.last_seek or 0) * 10000000)` (`player_reporting.py`) -- so
+        an unset one reports position ZERO and destroys the user's place.
         Pinned by `TestAFailedResumeStillReportsItsPosition`.
         """
         self.last_seek = offset
         self._last_ui_seek_time = time.time()
-        # A command, not `self._player.playback_time = offset`: a property
-        # write python-mpv cannot deliver is caught by its own `__setattr__`
-        # and becomes a plain Python attribute, which wins every later read
-        # for the life of the process (#761, #765). Playback dying between the
-        # duration gate and here is the window, and the stale position the
-        # shadow reports makes `_check_stalled_finish` advance the queue.
-        try:
-            # **`str`, not the float.** mpv's `set` command takes its value as
-            # a string: python-mpv coerces one for you (`_mpv_coax_proptype`)
-            # and python-mpv-jsonipc puts the raw JSON on the socket, where a
-            # number comes back `MPVError: invalid parameter` -- measured on
-            # both backends against mpv 0.41. So the float form worked on
-            # libmpv and silently did nothing on the external backend, where
-            # the `except` below turned it into a resume that never happened
-            # (docs/mpv-backends.md section 1).
-            self._player.command("set", "playback-time", str(offset))
-        except Exception:
-            # Broader than _mpv_errors on purpose: with nothing loaded this is
-            # a bare `SystemError` (-12), which is in neither backend's error
-            # tuple. Swallowed rather than allowed out, because it runs in the
-            # tail of _play_media -- a resume that could not be applied is the
-            # old position, which the next timeline tick corrects, where a
-            # half-finished start skips send_timeline_initial and the rest.
-            log.debug("Could not apply the resume offset.", exc_info=True)
+        # No seek here: the position went in with the load (`_load_url`).
+
+    def _load_url(self, url, start):
+        """Hand mpv the file, starting `start` seconds in when resuming.
+
+        The resume rides on the load as mpv's per-file `start` option, not a
+        seek once `duration` is known: mpv refuses `playback-time` until
+        playback has started, and a slow external subtitle holds that off
+        after the duration is in. Measured with a sidecar that took 1.5 s, on
+        both backends: the seek was refused and the film played from 0, the
+        position the first timeline tick then reported (#882). Per-file, so
+        it does not outlive this item (docs/mpv-backends.md section 6).
+        """
+        if not start or start <= 0:
+            self._player.play(url)
+            return
+        option = "start=%.3f" % start
+        forms = [(url, "replace", -1, option), (url, "replace", option)]
+        if not self._loadfile_takes_index:
+            forms.reverse()
+        # The other form too, because a misread version is otherwise a
+        # resume lost twice: played from 0, and the first timeline tick
+        # reports 0 over the saved position. A refusal loads nothing.
+        for args in forms:
+            try:
+                self._player.command("loadfile", *args)
+                return
+            except _mpv_errors:
+                raise
+            except Exception:
+                log.debug("loadfile refused %r", args[2:], exc_info=True)
+        log.warning("mpv refused the resume position; playing from the "
+                    "start.")
+        self._player.play(url)
 
     def timeline_handle(self):
         if self.timeline_trigger:
@@ -3248,6 +3269,11 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
 
         self.pause_ignore = True
         self.do_not_handle_pause = True
+        # The flag above drops `seeking`, and a resume's seek can straddle
+        # the moment the start clears it (a slow sidecar delays it past the
+        # end of this method). A previous item's value here would then meet
+        # this item's resume position in `_on_seeking` and skip its intro.
+        self.playback_time_before_seek = None
         self.url = url
         # Real media replaces the backdrop.
         self._showing_browse_bg = False
@@ -3472,7 +3498,7 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
                     except _mpv_errors:
                         log.debug("could not hold the load paused",
                                   exc_info=True)
-                self._player.play(self.url)
+                self._load_url(self.url, offset)
                 loaded = wait_property(
                     self._player,
                     "duration",
@@ -4054,6 +4080,7 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
     #: silent half. The class answering makes the stand-ins right by
     #: default; `__init__` still sets the instance attribute.
     _hud_generation = 0
+    _loadfile_takes_index = True
     _aspect_pristine = _UNSET
     _panscan_pristine = _UNSET
     _fill = None

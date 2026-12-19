@@ -34,8 +34,8 @@ python-mpv-jsonipc puts the raw JSON on the socket and mpv refuses a number.
 Measured both ways on mpv 0.41. So a `command("set", …)` written and tested on
 libmpv works there and silently does nothing on the external backend — silently
 because the callers that use this form wrap it, having been written for a
-*different* failure (`_apply_resume_offset` catches so that a resume which
-cannot be applied does not abort the playback start). That is how the resume
+*different* failure (the resume seek caught so that a resume which could not
+be applied did not abort the playback start). That is how the resume
 position came to be applied on one backend only, and what caught it was the
 external-backend e2e leg, not any unit test. **Pass `str(value)`.**
 
@@ -241,6 +241,15 @@ one, so `force_window` was a flag alongside real media; `PlayerManager.force_win
 still works that way. The browser loads nothing deliberately — reloading a
 background file tears the video output down and reads as the window closing and
 reopening — and so inherited the newer behaviour.
+
+### `loadfile` gained an index argument in 0.38, before the options
+
+`loadfile url flags index options` from 0.38, `loadfile url flags options`
+before it, and the wrong form is refused outright (measured on 0.41, both
+backends). python-mpv's `loadfile()` picks the form itself; python-mpv-jsonipc
+has no wrapper, so `_load_url` picks it from `loadfile_takes_index`. The
+resume needs the options: a seek once `duration` is in is refused while a slow
+external subtitle holds playback off (#882), and the per-file `start` is not.
 
 ### A negative absolute seek is read as end-of-file
 

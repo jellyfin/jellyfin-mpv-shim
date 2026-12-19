@@ -28,6 +28,7 @@ Contents:
 import functools
 import atexit
 import os
+import re
 import shlex
 import shutil
 import subprocess
@@ -786,11 +787,38 @@ class FakeMPV:
         self._journal.record("mpv", "cmd", args[0] if args else "",
                              " ".join(str(a) for a in args[1:]) or _UNSET)
         self._section_command(args)
+        if args[:1] == ("loadfile",):
+            return self._loadfile(args[1:])
         if len(args) == 2 and args[0] == "get_property":
             # jsonipc's spelling of _get_property, and it has to answer
             # the same thing: a read the two backends disagree about is a
             # test that passes on one matrix leg.
             return self._read_raw(args[1])
+        return None
+
+    def _loadfile(self, args):
+        """`loadfile` with per-file options, in the form THIS version takes.
+
+        mpv 0.38 put a playlist index before the options, and the other form
+        is refused before anything loads (measured, 0.41, both backends) --
+        so a fake that took either would pass a shim that sends the wrong one
+        to every mpv. `start=` lands as the first position mpv reports.
+        """
+        m = re.search(r"(\d+)\.(\d+)", self.mpv_version or "")
+        indexed = not m or (int(m.group(1)), int(m.group(2))) >= (0, 38)
+        url, rest = args[0], list(args[1:])
+        if rest:
+            rest.pop(0)                              # flags
+        if indexed and rest:
+            if not isinstance(rest[0], int):
+                raise ValueError("Invalid value for mpv parameter", -4)
+            rest.pop(0)
+        if len(rest) > 1 or (rest and not isinstance(rest[0], str)):
+            raise ValueError("Invalid value for mpv parameter", -4)
+        options = dict(o.split("=", 1) for o in rest[0].split(",")) if rest else {}
+        self.play(url)
+        if "start" in options:
+            self.fire_property("playback-time", float(options["start"]))
         return None
 
     def _section_command(self, args):

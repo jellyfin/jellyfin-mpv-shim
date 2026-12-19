@@ -827,5 +827,112 @@ class AudioLayoutChangeTest(unittest.TestCase):
             "the 7.1 pan was never applied")
 
 
+
+class ResumeRidesOnTheLoadTest(unittest.TestCase):
+    """#882: the resume is mpv's per-file `start`, handed over with the file.
+
+    A `set playback-time` once `duration` was in was refused while a slow
+    external subtitle held playback off (measured: a 1.5 s sidecar, both
+    backends), and the film played from 0. Several starts on one player,
+    because a per-file option that outlived its item would be the next
+    item's bug.
+    """
+
+    def _start(self, pm, n, offset):
+        pm._start_in_progress = True          # what play() sets
+        answer_duration(self, pm, 100.0 + n)
+        url = "http://example.invalid/%d.mkv" % n
+        mark = len(pm._player.commands)
+        with mock.patch.object(player_module.settings, "playback_timeout", 2):
+            pm._play_media(make_video(item_id="v%d" % n), url,
+                           offset=offset, is_initial_play=True)
+        return url, pm._player.commands[mark:]
+
+    def test_the_position_goes_in_with_the_load_and_stays_with_its_item(self):
+        pm = build(test=self)
+        for n, offset in enumerate((1234.5, 0, 60.0, 0, 7.25)):
+            url, sent = self._start(pm, n, offset)
+            loads = [c for c in sent if c[:1] == ("loadfile",)]
+            self.assertEqual(
+                [], [c for c in sent if c[:2] == ("set", "playback-time")],
+                "start %d seeked after the load" % n)
+            self.assertEqual(url, pm._player.played[-1])
+            if offset:
+                self.assertEqual(
+                    [("loadfile", url, "replace", -1, "start=%.3f" % offset)],
+                    loads, "start %d" % n)
+                self.assertEqual(offset, pm._player.playback_time)
+                self.assertEqual(offset, pm.last_seek)
+            else:
+                self.assertEqual([], loads,
+                                 "start %d carried options it had no "
+                                 "reason to" % n)
+
+    def test_an_mpv_before_0_38_gets_the_form_it_takes(self):
+        """The index came in 0.38, ahead of the options; the version is read
+        once, when mpv is set up."""
+        pm = build(test=self)
+        pm._player.mpv_version = "mpv 0.37.0"
+        pm._loadfile_takes_index = player_module.loadfile_takes_index(
+            pm._player.mpv_version)
+        url, sent = self._start(pm, 0, 90.0)
+        self.assertEqual([("loadfile", url, "replace", "start=90.000")],
+                         [c for c in sent if c[:1] == ("loadfile",)])
+        self.assertEqual(90.0, pm._player.playback_time)
+
+    def test_the_version_is_read_from_the_mpv_it_runs(self):
+        pm = build(test=self)
+        self.assertEqual(
+            player_module.loadfile_takes_index(pm._player.mpv_version),
+            pm._loadfile_takes_index)
+
+    def test_a_misread_version_still_resumes(self):
+        """The form is refused before anything loads, so the other one is
+        tried. Played from 0 instead, the first timeline tick would report 0
+        over the saved position."""
+        pm = build(test=self)
+        pm._player.mpv_version = "mpv 0.37.0"        # mpv refuses the index
+        pm._loadfile_takes_index = True               # what the shim believes
+        url, sent = self._start(pm, 0, 90.0)
+        self.assertEqual(("loadfile", url, "replace", "start=90.000"),
+                         [c for c in sent if c[:1] == ("loadfile",)][-1])
+        self.assertEqual(90.0, pm._player.playback_time)
+        self.assertEqual(90.0, pm.last_seek)
+
+    def test_a_load_mpv_refuses_outright_still_plays_the_file(self):
+        pm = build(test=self)
+        real = pm._player.command
+
+        def refuse_loadfile(*args):
+            if args[:1] == ("loadfile",):
+                raise ValueError("Invalid value for mpv parameter", -4)
+            return real(*args)
+
+        pm._player.command = refuse_loadfile
+        with self.assertLogs(player_module.log, "WARNING"):
+            url, _sent = self._start(pm, 0, 90.0)
+        self.assertEqual(url, pm._player.played[-1])
+        self.assertIsNotNone(pm._video, "the start did not finish")
+
+    def test_a_late_seek_end_does_not_skip_a_resumed_intro(self):
+        """`do_not_handle_pause` drops `seeking` for the whole start, and a
+        slow sidecar can put the start seek's end after the start has
+        finished. Its beginning was dropped, so the comparison is against
+        whatever the last item left behind -- lower than a resume into an
+        intro, which reads as a forward seek and skips it."""
+        pm = build(test=self)
+        skips = []
+        pm.skip_intro = lambda: skips.append(1)
+        pm.playback_time_before_seek = 10.0          # the previous item's
+        self._start(pm, 0, 30.0)
+        pm.is_in_intro = True
+        pm._last_ui_seek_time = 0.0                  # a load slower than 2 s
+        pm._player.playback_time = 30.0
+        with mock.patch.object(player_module.settings,
+                               "skip_intro_on_seek", True):
+            pm._on_seeking("seeking", False)
+        self.assertEqual([], skips,
+                         "a resume into the intro skipped it with no input")
+
 if __name__ == "__main__":
     unittest.main()
