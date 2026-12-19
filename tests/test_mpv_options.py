@@ -369,10 +369,15 @@ class TlsTest(SettingsCase):
         self.assertEqual(opts["tls_key_file"], "k.pem")
         self.assertNotIn("tls_ca_file", opts)
 
-    def test_a_ca_is_only_read_alongside_a_pair(self):
+    def test_a_ca_is_read_without_a_pair(self):
+        """`tls_server_ca` needs no client certificate (docs/configuration.md),
+        and the stream is a request to the server like any other: one TLS
+        rule for all of them (`utils.server_tls`)."""
         self.set(tls_client_cert=None, tls_client_key=None,
                  tls_server_ca="ca.pem")
-        self.assertNotIn("tls_ca_file", self.build("default"))
+        opts = self.build("default")
+        self.assertEqual("ca.pem", opts.get("tls_ca_file"))
+        self.assertNotIn("tls_cert_file", opts)
 
 
 class AudioDeviceTest(SettingsCase):

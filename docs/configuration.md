@@ -517,7 +517,8 @@ settings**.
 - `tls_client_cert` - Client certificate for a server behind mutual TLS. Default: `null`.
   Requires restart.
 - `tls_client_key` - Its private key. Default: `null`. Requires restart.
-- `tls_server_ca` - CA bundle to verify the server with. Default: `null`. Requires restart.
+- `tls_server_ca` - CA bundle to verify the server with, for a server whose certificate a
+  private CA signed. Needs no client certificate. Default: `null`. Requires restart.
 - `path_substitutions` - With `direct_paths`, rewrite the server's file paths into ones this
   machine can open. Default: `[]`
   - For a server in Docker reporting `/media/...` when you need `Z:\media\...`:
