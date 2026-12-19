@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: jellyfin-mpv-shim\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-12 18:57-0500\n"
+"POT-Creation-Date: 2026-12-13 15:16-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -159,6 +159,12 @@ msgstr ""
 #. Terminal prompt asking whether to sign in to a further server.
 #: jellyfin_mpv_shim/clients.py
 msgid "Add another server?"
+msgstr ""
+
+#. Shown on the sign-in page and in the Local Address dialog: they cannot be used until the sign-in that is already running has finished.
+#: jellyfin_mpv_shim/clients.py jellyfin_mpv_shim/mpvtk_browser/auth.py
+#: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
+msgid "Another sign-in is still in progress."
 msgstr ""
 
 #. Printed in the terminal when the Jellyfin server could not be reached.
@@ -971,6 +977,7 @@ msgstr ""
 #. verb.
 #: jellyfin_mpv_shim/mpvtk_browser/auth.py
 #: jellyfin_mpv_shim/mpvtk_browser/livetv_dialogs.py
+#: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "Save"
 msgstr ""
 
@@ -1031,6 +1038,16 @@ msgstr ""
 #. it as-is.
 #: jellyfin_mpv_shim/mpvtk_browser/auth.py
 msgid "Connect to Jellyfin"
+msgstr ""
+
+#. Status shown on the sign-in page while the server is being contacted.
+#: jellyfin_mpv_shim/mpvtk_browser/auth.py
+msgid "Connecting…"
+msgstr ""
+
+#. Error on the sign-in page: the sign-in was given up on after 30 seconds.
+#: jellyfin_mpv_shim/mpvtk_browser/auth.py
+msgid "The server took too long to answer."
 msgstr ""
 
 #. Heading above the list of servers already signed in to, on the sign-in
@@ -1141,11 +1158,6 @@ msgid ""
 "instead."
 msgstr ""
 
-#. Status shown on the sign-in page while the server is being contacted.
-#: jellyfin_mpv_shim/mpvtk_browser/auth.py
-msgid "Connecting…"
-msgstr ""
-
 #. Error under the Sign In Again form when the server refused the username
 #. or password.
 #: jellyfin_mpv_shim/mpvtk_browser/auth.py
@@ -1169,6 +1181,14 @@ msgstr ""
 #. device instead of waiting for the server. An imperative verb.
 #: jellyfin_mpv_shim/mpvtk_browser/auth.py
 msgid "Work Offline"
+msgstr ""
+
+#. Button, when another server answers at a saved server's address: connect
+#. and send the saved login all the same. On the connecting screen, beside
+#. "Retry", and in the "Couldn't connect to" dialog, in its place.
+#: jellyfin_mpv_shim/mpvtk_browser/auth.py
+#: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
+msgid "Try Anyway"
 msgstr ""
 
 #. Shown when Work Offline was pressed but nothing has been downloaded to
@@ -4142,6 +4162,37 @@ msgstr ""
 msgid "Clipboard"
 msgstr ""
 
+#. Title of a question asked once per server: the server can also be reached at its address on the home network, but without encryption.
+#: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
+msgid "Use your home address?"
+msgstr ""
+
+#. The question under "Use your home address?". %(name)s is the server's name, %(address)s an http address. "Local Address" is the button of that name in Settings > Servers.
+#: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
+#, python-format
+msgid ""
+"%(name)s also answers at %(address)s. That connection is not encrypted: your "
+"sign-in and what you watch can be read on that network. On another network, "
+"a device could pose as your server and receive your sign-in. You can change "
+"this later under Local Address, in Settings."
+msgstr ""
+
+#. Button that answers "Use your home address?" with no: keep using only the server's encrypted (https) address.
+#: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
+msgid "Stay Encrypted"
+msgstr ""
+
+#. Button that answers "Use your home address?" with yes: allow the unencrypted connection.
+#: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
+msgid "Allow"
+msgstr ""
+
+#. Extra line under a warning about an unencrypted address. Tailscale is the name of a VPN product. "If", because other networks use the same numbers.
+#: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
+msgid ""
+"If this is a Tailscale address, Tailscale already encrypts the connection."
+msgstr ""
+
 #. Default title of the yes/no dialog, used when the caller supplied none.
 #. A noun naming the dialog, not an instruction to the reader. Split from
 #. the Set PIN dialog's field label of the same English word.
@@ -6791,14 +6842,40 @@ msgstr ""
 
 #. One-word status in the Servers list: this server answered, but it no
 #. longer accepts the saved login, so the user has to sign in again. The
-#. other two states are "Connected" and "Offline".
+#. other states are "Connected", "Offline" and "Different server".
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "Signed out"
+msgstr ""
+
+#. One-word status in the Servers list, like "Connected" and "Offline":
+#. something answers at this server's address, but it is not this server.
+#: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
+msgid "Different server"
 msgstr ""
 
 #. State beside a server in Settings: the application cannot reach it.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "Offline"
+msgstr ""
+
+#. Shown on the connecting screen, and in the dialog "Couldn't connect to
+#. <server>" (on the Servers page, or after Retry in the offline banner),
+#. above the "Try Anyway" button. %s is the saved server's name.
+#: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
+#, python-format
+msgid ""
+"The address of %s now answers as a different server. Your saved login is not "
+"sent to another server unless you choose to. If you reinstalled the server, "
+"you can try anyway."
+msgstr ""
+
+#. In the same two places, after "Try Anyway" did not work. %s is the saved
+#. server's name.
+#: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
+#, python-format
+msgid ""
+"The server that now answers at the address of %s does not accept the saved "
+"login. To sign in to it, add it as a new server."
 msgstr ""
 
 #. Placeholder in the empty field where the name of a new local profile is
@@ -6878,6 +6955,11 @@ msgstr ""
 msgid "active"
 msgstr ""
 
+#. Settings > Servers: a button on each server row, and the title of the dialog it opens. The server's address on the home network, tried before its usual one.
+#: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
+msgid "Local Address"
+msgstr ""
+
 #. Question in the dialog that forgets a server. %s is the server's name.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 #, python-format
@@ -6887,6 +6969,12 @@ msgstr ""
 #. Title of the dialog that forgets a server.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "Remove Server"
+msgstr ""
+
+#. Settings > Servers: a caption under a server's address. %s is the local network address, e.g. http://192.168.1.10:8096.
+#: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
+#, python-format
+msgid "Local: %s"
 msgstr ""
 
 #. Checkbox beside a server in Settings, letting that server's new episodes
@@ -6937,6 +7025,44 @@ msgstr ""
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 #, python-format
 msgid "Couldn't connect to %s"
+msgstr ""
+
+#. Local Address dialog: explanation. %s is the server's usual (often internet) address.
+#: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
+#, python-format
+msgid ""
+"Tried before %s whenever it answers as this server, so playing at home does "
+"not go out to the internet and back. Leave it empty to always use the "
+"address above."
+msgstr ""
+
+#. Local Address dialog: checkbox label. Consent to use a plain http address on the home network when the server's usual address is https.
+#: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
+msgid "Allow an unencrypted connection on my local network"
+msgstr ""
+
+#. Local Address dialog: the note under the unencrypted-connection checkbox.
+#: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
+msgid ""
+"Only for an http address, and only if it is a numeric one. That connection "
+"is not encrypted: your sign-in and what you watch can be read on that "
+"network. On another network, a device could pose as your server and receive "
+"your sign-in."
+msgstr ""
+
+#. Local Address dialog: error when the address typed belongs to another Jellyfin server.
+#: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
+msgid "That address answered as a different server."
+msgstr ""
+
+#. Local Address dialog: generic error after Save.
+#: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
+msgid "The local address could not be saved."
+msgstr ""
+
+#. Status line after saving a local address that did not respond (e.g. typed while away from home).
+#: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
+msgid "Saved. It is not answering right now, and will be used when it does."
 msgstr ""
 
 #. Status message when forgetting a server failed.

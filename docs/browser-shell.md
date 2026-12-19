@@ -278,7 +278,10 @@ dict is still the route's -- a resize, `reset` and `Paginator.replace`
 all replace or drop it, so none of them needs to tell the request.
 
 **`on_done(result)`** — applied only if the epoch still matches. Runs under the
-lock.
+lock. The epoch also moves when a page is refreshed in place: `set_source` bumps it
+with `keep_place`, for any server that reconnects. That is right for a page, whose
+load is asked again, and wrong for an answer nobody asks twice. The sign-in form
+passes `None` as the epoch and checks in `on_done` whether its form is still there.
 
 **`on_error(exc)`** — runs when `work()` raises, and is **deliberately not
 epoch-gated**. A rollback undoes an optimistic edit in the route dict it

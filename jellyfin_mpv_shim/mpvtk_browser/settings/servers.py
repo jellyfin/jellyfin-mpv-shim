@@ -7,7 +7,10 @@ these end in a navigation rather than an invalidate.
 
 import logging
 
-from ...constants import CONNECT_BUSY, CONNECT_SIGNED_OUT
+from ...constants import (CONNECT_BUSY, CONNECT_SIGNED_OUT,
+                          CONNECT_WRONG_SERVER,
+                          LOCAL_BUSY, LOCAL_NOT_ANSWERING,
+                          LOCAL_WRONG_SERVER)
 from ...i18n import _
 from ...mpvtk.widgets import (
     Button,
@@ -39,7 +42,24 @@ def _server_status(sv):
         return _("Connected")
     if sv.get("problem") == CONNECT_SIGNED_OUT:
         return _("Signed out")
+    if sv.get("problem") == CONNECT_WRONG_SERVER:
+        return _("Different server")
     return _("Offline")
+
+
+def changed_server_text(row):
+    """What CONNECT_WRONG_SERVER means for this row of `list_servers`, for
+    the dialog and the connecting screen. Without an ``other_id`` the new
+    server has just refused the login."""
+    name = row.get("name") or row.get("address") or ""
+    if row.get("other_id"):
+        return _("The address of %s now answers as a different server. Your "
+                 "saved login is not sent to another server unless you "
+                 "choose to. If you reinstalled the server, you can try "
+                 "anyway.") % name
+    return _("The server that now answers at the address of %s does not "
+             "accept the saved login. To sign in to it, add it as a new "
+             "server.") % name
 
 
 class ServersTabMixin:
@@ -165,6 +185,10 @@ class ServersTabMixin:
                         if sv.get("problem") == CONNECT_SIGNED_OUT
                         else [retry, reauth])
         buttons.append(
+            Button(_("Local Address"), id="sv-local-%d" % i, icon="lan",
+                   size="small",
+                   on_click=lambda s=sv: self._open_local_address(s)))
+        buttons.append(
             Button(_("Remove"), id="sv-rm-%d" % i, icon="delete",
                    size="small",
                    on_click=lambda u=sv.get("uuid"), n=sv.get("name"):
@@ -184,7 +208,11 @@ class ServersTabMixin:
                      color=theme.OK_GREEN if connected else theme.FAV_RED),
                 Column([Text(sv.get("name", "?"), size="normal", bold=True),
                         Text(sv.get("address", ""), size="caption",
-                             color=theme.SUBTLE_FG)], gap=1, flex=1),
+                             color=theme.SUBTLE_FG)]
+                       + ([Text(_("Local: %s") % sv["local_address"],
+                                size="caption", color=theme.SUBTLE_FG)]
+                          if sv.get("local_address") else []),
+                       gap=1, flex=1),
                 Text(sv.get("username", ""), size="small",
                      color=theme.SUBTLE_FG),
                 Text(_server_status(sv), size="small",
@@ -200,7 +228,7 @@ class ServersTabMixin:
     # -------------------------------------------- getting a server back
 
     def reconnect_server(self, uuid, on_success=None, switch=True,
-                         on_refused=None):
+                         on_refused=None, anyway=None):
         """Try a saved server again, and say what happened either way.
 
         Shared by the Servers tab's Retry button and by picking an offline
@@ -233,19 +261,25 @@ class ServersTabMixin:
         *including the one being browsed* -- so that would call `sync_leave`
         on the server just reconnected.
 
+        ``anyway`` is the "Try Anyway" of CONNECT_WRONG_SERVER: the id of the
+        server the question was about.
+
         The connect carries the apiclient's timeouts, so it goes through
         ``_run_long`` rather than the four-worker pool: a dead address parks
         the attempt for ~10 s, and four of those would be the whole pool.
         """
         if self.controller is None:
             return
-        server = next((s for s in self._servers_snapshot()
-                       if s.get("uuid") == uuid), None)
-        name = (server or {}).get("name") or ""
+        def row():
+            return next((s for s in self._servers_snapshot()
+                         if s.get("uuid") == uuid), {"uuid": uuid})
+
+        name = row().get("name") or ""
 
         def work():
             try:
-                ok, problem = self.controller.retry_server(uuid)
+                ok, problem = self.controller.retry_server(
+                    uuid, anyway=anyway)
             except Exception:
                 log.error("retry_server failed", exc_info=True)
                 ok, problem = False, None
@@ -265,7 +299,8 @@ class ServersTabMixin:
                 self.set_status("")
                 if on_refused is not None:
                     on_refused()
-                self._server_problem_dialog(server or {"uuid": uuid}, problem)
+                # Read again: what answers now is what the dialog is about.
+                self._server_problem_dialog(row(), problem)
                 return
             source = None
             try:
@@ -317,16 +352,21 @@ class ServersTabMixin:
             return []
 
     def _server_problem_dialog(self, server, problem):
-        """What to do about a server that still will not connect.
+        """What to do about a server that still will not connect. ``server``
+        is its row as it is now.
 
         Two buttons, always both, for the reason in ``_server_row``: the
         verdict decides the emphasis and never the availability.
         """
         name = server.get("name") or server.get("address") or ""
+        other_id = (server.get("other_id")
+                    if problem == CONNECT_WRONG_SERVER else None)
         if problem == CONNECT_SIGNED_OUT:
             detail = _("%s answered, but it no longer accepts the saved "
                        "login. Signing in again keeps its downloads and "
                        "settings.") % name
+        elif problem == CONNECT_WRONG_SERVER:
+            detail = changed_server_text(server)
         else:
             detail = _("%s did not answer. It may be switched off, or this "
                        "machine may not be able to reach it right now.") % name
@@ -340,11 +380,13 @@ class ServersTabMixin:
                 self._dialog_buttons([
                     Button(_("Cancel"), id="srvfail-cancel",
                            on_click=self._close_dialog),
-                    Button(_("Retry"), id="srvfail-retry", icon="refresh",
+                    Button(_("Try Anyway") if other_id else _("Retry"),
+                           id="srvfail-retry", icon="refresh",
                            on_click=lambda: (
                                self._close_dialog(),
                                self.reconnect_server(server.get("uuid"),
-                                                     switch=False))),
+                                                     switch=False,
+                                                     anyway=other_id))),
                     Button(_("Sign In Again"), id="srvfail-reauth",
                            icon="person",
                            on_click=lambda: (self._close_dialog(),
@@ -395,6 +437,112 @@ class ServersTabMixin:
         except Exception:
             log.debug("auto_download_logins failed", exc_info=True)
             return set()
+    def _open_local_address(self, sv):
+        """One server's local route (#873): tried before its address when it
+        answers as this server. Under an https server an http one also needs
+        the consent box, and a private or Tailscale number
+        (`clients.local_route_allowed`). The box left alone is not an answer:
+        `_ask_home_address` then asks."""
+        before = bool(sv.get("allow_insecure_local"))
+        state = {"local": sv.get("local_address") or "", "allow": before}
+
+        def is_tailscale():
+            return (self.controller is not None
+                    and self.controller.is_tailscale_address(state["local"]))
+
+        def typed(text):
+            was = is_tailscale()
+            state["local"] = text
+            if https and is_tailscale() != was:
+                self._show_dialog(build)
+        https = (sv.get("address") or "").lower().startswith("https:")
+
+        def busy():
+            # Not `_pending_sign_in`: one that was cancelled has the slot
+            # until its answer is in, and the save would be refused.
+            return (self.controller is not None
+                    and self.controller.sign_in_busy())
+
+        def toggle():
+            state["allow"] = not state["allow"]
+            self._show_dialog(build)    # a Checkbox only moves on a repaint
+
+        def build():
+            from ..components import chrome
+
+            # One sign-in or address edit at a time: both rewrite a login.
+            pending = busy()
+            rows = [
+                Text(_("Local Address"), size="title", bold=True),
+                chrome.paragraph(
+                    _("Tried before %s whenever it answers as this server, "
+                      "so playing at home does not go out to the internet "
+                      "and back. Leave it empty to always use the address "
+                      "above.") % (sv.get("address") or ""),
+                    16, self.MESSAGE_W, color=theme.SUBTLE_FG),
+                TextBox("la-addr", text=state["local"], w=360, force=True,
+                        on_change=typed, on_submit=lambda v: save()),
+            ]
+            if https:
+                rows += [
+                    Checkbox(_("Allow an unencrypted connection on my local "
+                               "network"), state["allow"], id="la-insecure",
+                             on_toggle=toggle),
+                    chrome.paragraph(
+                        _("Only for an http address, and only if it is a "
+                          "numeric one. That connection is not encrypted: "
+                          "your sign-in and what you watch can be read on "
+                          "that network. On another network, a device could "
+                          "pose as your server and receive your sign-in."),
+                        14, self.MESSAGE_W, color=theme.SUBTLE_FG),
+                ]
+                if is_tailscale():
+                    rows.append(chrome.paragraph(
+                        self._tailscale_note(), 14, self.MESSAGE_W,
+                        color=theme.SUBTLE_FG))
+            if pending:
+                rows.append(Text(_("Another sign-in is still in progress."),
+                                 size="small", color=theme.SUBTLE_FG))
+            rows.append(self._dialog_buttons([
+                Button(_("Cancel"), id="la-cancel",
+                       on_click=self._close_dialog),
+                Button(_("Save"), id="la-ok", disabled=pending,
+                       on_click=save)]))
+            return Dialog("localaddr", self._dialog_shell("localaddr", rows),
+                          on_dismiss=self._close_dialog)
+
+        def save():
+            if busy():
+                return          # Enter in the field; the dialog says why
+            self._close_dialog()
+            if self.controller is None:
+                return
+            ep = self._epoch
+            local = state["local"].strip()
+            allow = state["allow"] if state["allow"] != before else None
+
+            def work():
+                return self.controller.set_local_address(
+                    sv.get("uuid"), local, allow)
+
+            def done(result):
+                ok, status = result if result else (False, None)
+                if not ok:
+                    self._message(
+                        _("That address answered as a different server.")
+                        if status == LOCAL_WRONG_SERVER else
+                        _("Another sign-in is still in progress.")
+                        if status == LOCAL_BUSY else
+                        _("The local address could not be saved."))
+                elif status == LOCAL_NOT_ANSWERING:
+                    self.set_status(_("Saved. It is not answering right "
+                                      "now, and will be used when it does."))
+                self.invalidate()
+
+            self.run_async(work, done, ep)
+
+        self._show_dialog(build)
+
     def _toggle_auto_server(self, uuid):
         """Include/exclude one server from automatic downloads.
 

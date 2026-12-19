@@ -68,6 +68,10 @@ def split_offline_playlist_id(item_id):
 #: made "remove the server and add it again" the single way back.
 CONNECT_UNREACHABLE = "unreachable"
 CONNECT_SIGNED_OUT = "signed_out"
+#: Something answers at the address, and it is not the server this login is
+#: for. The saved login was not sent to it, unless the user said to try
+#: (`ClientManager.connect_client`, ``server_id``).
+CONNECT_WRONG_SERVER = "wrong_server"
 #: Not a failure: a connect to this server is in flight right now, started by
 #: something other than whoever is asking -- the periodic health check, a
 #: websocket reconnect, the cast verifier. Its own answer, because the two
@@ -75,6 +79,13 @@ CONNECT_SIGNED_OUT = "signed_out"
 #: answering "unreachable" for it told a user their server may be switched off
 #: while it was being connected to. CR10.
 CONNECT_BUSY = "busy"
+
+#: What `ClientManager.set_local_address` found at the address (#873).
+LOCAL_ANSWERED = "answered"
+LOCAL_NOT_ANSWERING = "not_answering"
+LOCAL_WRONG_SERVER = "wrong_server"
+#: ...and a sign-in holds the slot, so nothing was looked at or saved.
+LOCAL_BUSY = "busy"
 
 #: Why a re-authentication was refused, for the sign-in form. Only reasons
 #: the user can act on differently: everything else is "it did not work",

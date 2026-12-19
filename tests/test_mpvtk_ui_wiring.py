@@ -111,6 +111,7 @@ class FakeClients:
     def __init__(self):
         self.on_server_connected = None
         self.on_servers_changed = None
+        self.sign_ins = types.SimpleNamespace(on_change=None)
         self.loaded = 0
 
     def load_credentials(self):
@@ -788,7 +789,7 @@ class TestLoginActions(AuthHarness):
                 return [{"uuid": "srv1", "name": "Old"},
                         {"uuid": "srv2", "name": "New"}]
 
-        b = self._browser(add_server=lambda *a: True,
+        b = self._browser(add_server=lambda *a: "srv2",
                           rebuild_source=lambda: TwoServers(),
                           get_last_server=lambda: "srv1")
         b.show_login()
@@ -798,14 +799,12 @@ class TestLoginActions(AuthHarness):
                          "the login landed on the server that was already "
                          "there")
 
-    def test_re_authenticating_an_existing_server_keeps_the_place(self):
-        """The half a "just pick the last one in the list" fix would break.
-        The login form can re-authenticate a server already present, which
-        keeps its uuid (`replacing_uuid`) -- so nothing was added, and the
-        remembered choice must still win."""
+    def test_a_login_filed_under_another_profile_keeps_the_place(self):
+        """The profile was switched while the sign-in ran: what it wrote is
+        not in this profile's library, so the remembered choice wins."""
         from tests._shell_harness import FakeSource
 
-        b = self._browser(add_server=lambda *a: True,
+        b = self._browser(add_server=lambda *a: "not-here",
                           rebuild_source=lambda: FakeSource(),
                           get_last_server=lambda: "srv1")
         b.show_login()
@@ -816,7 +815,7 @@ class TestLoginActions(AuthHarness):
     def test_login_credentials_reach_the_controller_intact(self):
         seen = []
         b = self._browser(
-            add_server=lambda s, u, p: (seen.append((s, u, p)) or True))
+            add_server=lambda s, u, p, attempt: (seen.append((s, u, p)) or True))
         b.show_login()
         b._login.update({"server": "http://s", "user": "u", "pass": "p"})
         b._do_login()
@@ -909,8 +908,8 @@ class TestQuickConnect(AuthHarness):
         Connect keeps polling the server until it times out."""
         b = self._browser()
         b.show_login()
-        b.route["_qc"] = {"code": "X", "status": "", "cancelled": False}
-        qc = b.route["_qc"]
+        attempt = self.ctl.begin_sign_in(waiting=True)
+        b.route["_qc"] = {"code": "X", "status": "", "attempt": attempt}
         b._cancel_quick_connect(b.route)
-        self.assertTrue(qc["cancelled"])
+        self.assertIsNotNone(attempt.reason)
         self.assertIsNone(b.route.get("_qc"))

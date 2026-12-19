@@ -669,12 +669,51 @@ without credentials.
   the login screen.
 
 **A login can finish after the user who started it has been switched away.**
-`_finalize_login` therefore carries the initiating `owner_id`, and if the active user
-changed while the (slow) login ran it files the credential under that user via
+`_finalize_login` therefore takes the profile from the attempt (below), and if the active
+user changed while the (slow) login ran it files the credential under that user via
 `append_credentials_for` instead of leaking it into whoever is active now, and does not
-register a live client under the wrong user's session. A switch that slips in between
-the save and the connect is caught on the far side too: the credential is already
-safely filed, so the live client that was just registered is torn down.
+register a live client under the wrong user's session.
+
+**`connect_client` connects what is saved under the uuid now, not the dict it is handed**, and
+refuses a uuid the active profile does not have: when it reserves, and again when it registers. Its
+callers come from waits that outlive a switch, a removal or a new sign-in, and none of them has to
+check.
+
+**`_reconnect(uuid)` is how a change to a saved login takes effect.** `connect_client` alone answers
+for a client already registered, or turns away from a connect already running, and both use what was
+saved before. It is called after the sign-in slot is free, it does nothing in offline mode except for
+a sign-in, and its caller announces the result (`on_server_connected`), except a sign-in, whose form
+rebuilds the source itself.
+
+### 7.3 One sign-in at a time
+
+`sign_in.SignInSlot` on `clientManager` holds the one sign-in in progress, whoever started it: the
+form, the command line, or a Local Address save (owner, 2026-12-12). An `Attempt` is begun at the
+press and carried to the write. It records the profile.
+
+- `_finalize_login` asks `commit` **once, under `_switch_lock`, immediately before the first write**.
+  Nothing of an attempt that was cancelled, replaced, or past its 30 s is written; after the write
+  nothing undoes it. The connect comes after the slot is free.
+- A Quick Connect showing its code does not hold the slot. The next sign-in replaces it. Once
+  approved it takes the slot like any other, behind a Local Address save if one is running.
+- **The slot is held by the request, not by the user's patience.** A server cancels a device's
+  token when it issues the next one, so with two requests out there is no telling which token is
+  the good one. `sending` is asked immediately before the password, or the Quick Connect exchange,
+  goes out. Given up on before that, nothing is sent and the slot is free at once. After it, the form
+  is free at once, and the next sign-in is told that one is still in progress until the answer is in
+  (the apiclient gives up after 30 s).
+- If that answer is a yes and the account is saved, its token goes to the saved login, whose own the
+  server has just cancelled, if the two addresses are one live server (`docs/do-not-fix.md` F69).
+  Nothing else of the attempt is kept. If the app closes in that moment,
+  or the answer never arrives, the login stays signed out.
+- A sign-in presents the device of **its own** profile (`_client_for`), whoever is active by then: on
+  the active one's it signs that profile out.
+- Signing in as another person on the "Sign In Again" form makes a login of its own. The saved one
+  stays, with its downloads. A saved login whose `UserId` was blanked by a refused token is not
+  another person.
+- The address that counts is the one **dialled**: the apiclient reports where it ended up.
+
+`tests/test_sign_ins.py` and `tests/test_sign_in_form.py` pin this.
 
 ## 8. How the singletons find each other
 
