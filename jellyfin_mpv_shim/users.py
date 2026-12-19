@@ -80,7 +80,7 @@ def _twins(credentials):
 def _fold(twins):
     """One login out of several for one account. The first keeps its uuid;
     whatever can only be had once comes from the most recently used."""
-    from .clients import merge_addresses
+    from .clients import merge_addresses, needs_consent
 
     newest_last = list(twins)
     if all(c.get("DateLastAccessed") for c in twins):
@@ -104,6 +104,12 @@ def _fold(twins):
             if cred.get(key) is not None:
                 out[key] = cred[key]
     out["address"], out["local_address"] = address, local
+    # Signing in over the home address is a yes (docs/auth-headers.md
+    # section 5); 3.3.0 saved no answer on either twin.
+    if local in signed_in_at and not any(
+            c.get("allow_insecure_local") is not None for c in twins) \
+            and needs_consent(out):
+        out["allow_insecure_local"] = True
     tokens = []
     for cred in reversed(newest_last):
         for token in (cred.get("AccessToken"),

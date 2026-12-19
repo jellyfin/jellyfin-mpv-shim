@@ -95,18 +95,18 @@ class _Case(unittest.TestCase):
 
 
 class WhetherToAskTest(_Case):
-    def test_a_merged_login_is_asked_about_until_there_is_an_answer(self):
+    def test_a_merged_login_signed_in_at_home_is_not_asked(self):
+        """Signing in over the home address is the answer, for a twin folded
+        at load too (owner, 2026-12-19; docs/auth-headers.md section 5)."""
         self.start(self.login(address=self.home, local_address=None),
                    self.login(uuid="other", local_address=None))
         self.assertEqual((HTTPS, self.home), tuple(
             self.saved()[k] for k in ("address", "local_address")),
             "the premise: merged at load")
-        self.connect()
-        self.assertEqual(["saved"], self.asked)
-        self.answer(False)
+        self.assertIs(True, self.saved()["allow_insecure_local"])
         for _ in range(3):
             self.connect()
-        self.assertEqual(["saved"], self.asked)
+        self.assertEqual([], self.asked)
 
     def test_each_answer_is_remembered(self):
         for allow in (True, False):
