@@ -252,7 +252,7 @@ class EventHandler(object):
         elif command == "NextTrack":
             playerManager.play_next()
         elif command == "Stop":
-            playerManager.stop()
+            playerManager.request_stop()
         elif command == "Seek":
             playerManager.seek(
                 arguments.get("SeekPositionTicks") / 10000000, absolute=True

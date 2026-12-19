@@ -676,6 +676,45 @@ _LIFECYCLE_LOCK = threading.Lock()
 #: Guards `_stop_owed`: ends of playback race each other across threads
 #: (a stop, the action thread's end of queue, a lost connection).
 _STOP_OWED_LOCK = threading.Lock()
+#: Decides, once, whether a start was cancelled or played: `cancel_load` and
+#: `_commit_start` are each one section of it, so a Stop is never lost
+#: between them. A leaf: never held across I/O, an mpv call, a hook or
+#: `_lock`.
+_START_LOCK = threading.Lock()
+
+
+class _StartEnded(Exception):
+    """A start leaving without playing; ``reason`` is "cancelled",
+    "unplayable" or "failed". Raised inside a start, caught by `play()`."""
+
+    def __init__(self, reason, detail=None, timed_out=False):
+        super().__init__(reason)
+        self.reason = reason
+        self.detail = detail
+        self.timed_out = timed_out
+
+
+class _Start:
+    """One playback start, from `play()` until it plays (`_commit_start`) or
+    ends otherwise (`_finish_start`), which happens exactly once."""
+
+    __slots__ = ("video", "offset", "serial", "stop_options", "negotiated",
+                 "in_media", "cancelled", "outcome")
+
+    def __init__(self, video, offset, serial):
+        self.video = video
+        self.offset = offset
+        self.serial = serial
+        #: A same-item restart's stop, captured before it renegotiates.
+        self.stop_options = None
+        #: Its own stream exists, and is released if it does not play.
+        self.negotiated = False
+        #: mpv has been handed (or is being handed) its file.
+        self.in_media = False
+        self.cancelled = False
+        #: None in flight; then "played", "cancelled", "unplayable",
+        #: "failed" or "superseded".
+        self.outcome = None
 
 def _shutdown_seen(handle):
     """Read through `__dict__`: on libmpv an unset attribute is a property
@@ -776,6 +815,8 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
     # The thread re-creating mpv, or None. Class-level so players built with
     # __new__ (the test harness) have it too. See _reopen_mpv.
     _mpv_build = None
+    # The playing video; class-level for the same reason (play() reads it).
+    _video: Optional["Video_type"] = None
     # The handle `_init_mpv` constructed and has not yet published or
     # abandoned. Under `_LIFECYCLE_LOCK`.
     _mpv_building = None
@@ -896,13 +937,13 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         self._load_error_detail = None
         self._load_generation = 0
         self._loading = False
-        self._load_cancelled = False
         # A browse-window setup that had to skip its `stop` because a start
         # was in flight; applied by _abort_load if that start never plays.
         self._browse_bg_deferred = False
-        # True for the whole of a start, including the PlaybackInfo round trip
-        # that precedes _loading. This is what Cancel is gated on.
-        self._start_in_progress = False
+        # The start in flight, from `play()` entry: a PlaybackInfo round trip
+        # before _loading. This is what Cancel is gated on.
+        self._start = None
+        self._start_serial = 0
         # Set when a video starts; the action thread fires the trickplay tile
         # fetch off it once playback is live (see _pump_trickplay).
         self._trickplay_pending = False
@@ -914,6 +955,8 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         # browser; None in CLI mode, where the log is the only surface.
         self.on_load_start = None
         self.on_load_error = None
+        # A start that did not play: ``{"start", "outcome", ...}``.
+        self.on_start_ended = None
         # True only when mpv reported a genuine end-of-file (eof-reached).
         # playback-abort fires on ANY abort — including decode/network failure —
         # so this flag is what distinguishes "watched to the end" from "the
@@ -1866,13 +1909,13 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         # Closing the window (CLOSE_WIN) still quits.
         log.info("handle_stop triggered")
         if self.mpvtk_active:
-            self.put_task(self.stop_to_browser)
+            self.request_stop(lambda: self.put_task(self.stop_to_browser))
         else:
-            self.put_task(self.stop_and_close)
+            self.request_stop(lambda: self.put_task(self.stop_and_close))
 
     def _on_stop_key(self):
         log.info("handle_stop triggered")
-        self.put_task(self.stop_and_close)
+        self.request_stop(lambda: self.put_task(self.stop_and_close))
 
     def _on_close_win(self):
         # With the in-window browser, closing the window is "minimize to
@@ -2977,16 +3020,20 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
             # copy; never let that propagate into a crash here.
             log.error("PlayerManager::play called without a video")
             return
-        self.should_send_timeline = False
-        self.start_time = time.time()
         # A start begins HERE, not when mpv is handed the url: resolving it is
         # a PlaybackInfo round trip, and the UI has had a spinner up since the
         # click. Cancel used to be gated on _loading, which only covers the
         # mpv-side wait, so cancelling during this round trip was silently
         # dropped and the video played anyway.
-        self._load_cancelled = False
-        self._start_in_progress = True
+        s = self._open_start(video, offset)
+        self.should_send_timeline = False
+        self.start_time = time.time()
         try:
+            outgoing = self._video
+            if outgoing is not None and outgoing is not video:
+                self._end_outgoing(outgoing)
+                self._check_start(s)
+            video.stop_reported = video.stream_released = False
             # BEFORE the url is built: whether the header took decides
             # whether the url has to carry the token itself.
             video.auth_via_header = self._apply_auth_headers(video)
@@ -3000,6 +3047,7 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
                 self._track_memory = None  # new queue; start fresh
             elif apply_memory and self._track_memory is not None:
                 self._apply_remembered_tracks(video)
+            s.negotiated = True
             url = video.get_playback_url()
             if not url:
                 log.error("PlayerManager::play no URL found")
@@ -3007,7 +3055,7 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
                 # that outlives this attempt, so it must not sit there
                 # pointing at whatever plays next.
                 self._revoke_auth_header(video)
-                return
+                raise _StartEnded("unplayable")
             # ...and AFTER, because only now is the stream's host known.
             # `_apply_auth_headers` can only ask about subtitles -- the media
             # host does not exist until the negotiation above has run. This
@@ -3054,17 +3102,203 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
             # first lookup (and comes from the catalog for anything
             # downloaded).
             self._warm_shader_scope(video)
-            if self._load_cancelled:
-                # The warm above is bounded but not instant, and cancel is a
-                # button on the loading screen. Without this it appears dead
-                # for the length of the lookup.
-                log.info("Playback start cancelled during the profile lookup.")
-                self._load_cancelled = False
-                return
+            # The warm above is bounded but not instant, and cancel is a
+            # button on the loading screen. Without this it appears dead for
+            # the length of the lookup.
+            self._check_start(s)
             self._play_media(video, url, offset, no_initial_timeline,
-                             is_initial_play, apply_memory, pause_stills)
+                             is_initial_play, apply_memory, pause_stills,
+                             start=s)
+        except _StartEnded as end:
+            self._finish_start(s, end)
+        except Exception as exc:
+            self._finish_start(s, exc)
+            raise
         finally:
-            self._start_in_progress = False
+            self._close_start(s)
+
+    def _end_outgoing(self, outgoing):
+        """End the item a new start replaces (#887): report its stop and let
+        its stream go, once each (`Video.stop_reported`/`stream_released`).
+
+        A live stream is closed inline, before the new item's PlaybackInfo:
+        on a one-tuner server that close has to win, and on the reporter's
+        FIFO it would not. Never through `stop()`, which would leave a
+        SyncPlay group and send the browser to the library between items."""
+        options = None
+        if not getattr(outgoing, "stop_reported", False):
+            options = self.get_timeline_options(video=outgoing)
+        live = (getattr(outgoing, "media_source", None) or {}).get(
+            "LiveStreamId")
+        if live and not getattr(outgoing, "stream_released", False):
+            outgoing.stream_released = True
+            try:
+                outgoing.terminate_transcode()
+            except Exception:
+                log.warning("Could not close the previous live stream.",
+                            exc_info=True)
+        if not getattr(outgoing, "stop_reported", False):
+            if (outgoing.client is None and options is not None
+                    and hasattr(outgoing, "record_offline_progress")):
+                outgoing.record_offline_progress(options.get("PositionTicks"))
+            self.send_timeline_stopped(options=options,
+                                       client=outgoing.client,
+                                       stopped=outgoing)
+        self.release_stream(outgoing)
+
+    def _open_start(self, video, offset):
+        """Mint this `play()`'s `_Start`.
+
+        A same-item restart (`restart_playback`: a track or quality change)
+        is the one start whose item the server already holds as playing, so
+        its stop is captured here, before anything changes: renegotiating
+        overwrites the ids (`Video.get_playback_url`), and an idle mpv
+        reads 0, which would wipe the resume point."""
+        stop_options = None
+        if video is self._video and not getattr(video, "stop_reported",
+                                                False):
+            stop_options = self.get_timeline_options(video=video)
+            if stop_options is not None:
+                at = offset if offset is not None \
+                    else self._last_playback_position
+                stop_options["PositionTicks"] = int((at or 0) * 10000000)
+        with _START_LOCK:
+            self._start_serial += 1
+            s = _Start(video, offset, self._start_serial)
+            s.stop_options = stop_options
+            self._start = s
+        return s
+
+    def _close_start(self, s):
+        with _START_LOCK:
+            if self._start is s:
+                self._start = None
+
+    def _check_start(self, s):
+        """A cancel checkpoint: leave through `_finish_start` if this start
+        was cancelled, or a newer one has replaced it."""
+        if s.cancelled or self._start is not s:
+            raise _StartEnded("cancelled")
+
+    def _commit_start(self, s):
+        """The start has played. With `cancel_load`, one section of
+        `_START_LOCK`: a Stop that lands first cancels it, one that lands
+        after finds nothing to cancel and stops the film."""
+        with _START_LOCK:
+            if s.cancelled or self._start is not s:
+                raise _StartEnded("cancelled")
+            s.outcome = "played"
+            self._start = None
+
+    def _finish_start(self, s, why):
+        """End a start that did not play, once, and everything it left: the
+        file handed to mpv, a restarted item the server holds as playing,
+        the stream it negotiated, and the browser's loading screen. Owner,
+        2026-12-20: "When the user stops at any point during playback of
+        anything which is not audio, it should quit the player and go back
+        to the library browser", and "Server should get the stop"."""
+        with _START_LOCK:
+            if s.outcome is not None:
+                return
+            s.outcome = ("superseded" if self._start is not s
+                         else "cancelled" if s.cancelled
+                         else why.reason if isinstance(why, _StartEnded)
+                         else "failed")
+        log.info("Playback start ended: %s.", s.outcome)
+        # Before the abort: an item the server holds as playing is reported
+        # where it is, which an idle mpv cannot say.
+        try:
+            self._end_unplayed(s)
+        except Exception:
+            # The rest still runs: a half-open file left loading plays
+            # under the library, and the browser would hold its spinner.
+            log.warning("Could not end the start that failed.",
+                        exc_info=True)
+        if s.in_media:
+            self._abort_load()      # stop() alone would not; see there
+        if s.outcome == "superseded":
+            return      # the newer start owns the window and the browser
+        # Retry replays this exact start; nothing else is worth retrying.
+        self._failed_playback = ((s.video, s.offset)
+                                 if s.outcome == "failed" else None)
+        # Before any stopped push: the browser holds the window against one
+        # until it has heard how this start ended.
+        self._tell_start_ended(s, why)
+        held = self._video
+        if s.in_media:
+            self.stop()
+        else:
+            if self.syncplay.is_enabled():
+                # As `stop()` would, which the in-media exits reach: a first
+                # group item that ends before mpv has it has nothing to stop,
+                # and the group would wait on this member.
+                self._release_syncplay()
+            self._abandon_replacement()
+        if held is None:
+            # Every start that did not play says stopped, with or without a
+            # film before it: that is what returns the window to the
+            # library. A film it dropped has just said so (`stop`).
+            self.push_playstate(stopped=True)
+
+    def _end_unplayed(self, s):
+        """The server's half of a start that did not play: a stop for the
+        item if it holds it as playing (a restart, or a start that reported
+        in before it was cancelled), and its own stream released (#887)."""
+        video = s.video
+        if video is not None and video is self._video and not getattr(
+                video, "stop_reported", False):
+            options = s.stop_options
+            if options is None:
+                options = self.get_timeline_options(video=video)
+                if options is not None and s.offset:
+                    # Not committed: still held at its resume point, where
+                    # mpv may not have a position to read yet.
+                    options["PositionTicks"] = int(s.offset * 10000000)
+            if (video.client is None and options is not None
+                    and hasattr(video, "record_offline_progress")):
+                video.record_offline_progress(options.get("PositionTicks"))
+            self.send_timeline_stopped(options=options, client=video.client,
+                                       stopped=video)
+        if s.negotiated and video is not None:
+            self.release_stream(video)
+
+    def _abandon_replacement(self):
+        """A start that ends before `_play_media` after `_end_outgoing` ran:
+        the outgoing item is over on the server but still loaded here."""
+        video = self._video
+        if video is not None and getattr(video, "stop_reported", False):
+            self.stop()
+
+    def nothing_started(self):
+        """A click the library put a spinner up for found nothing to play
+        before any start existed: no client and no local copy, no video, or
+        building the item raised (`PlayerGateway.play_list`). Said as a
+        start would say it, so the spinner is not left up."""
+        cb = self.on_start_ended
+        if cb is not None:
+            try:
+                cb({"outcome": "unplayable", "click": True})
+            except Exception:
+                log.error("on_start_ended handler failed.", exc_info=True)
+        # What hands the window back: a stop, or the state of what is still
+        # playing (music under the click).
+        self.push_playstate(stopped=self._video is None)
+
+    def _tell_start_ended(self, s, why):
+        cb = self.on_start_ended
+        if cb is None:
+            return
+        info = {"start": s.serial, "outcome": s.outcome,
+                "title": self._safe_title(s.video)}
+        if s.outcome == "failed":
+            info.update(
+                detail=getattr(why, "detail", None),
+                timed_out=bool(getattr(why, "timed_out", False)),
+                can_transcode=not getattr(s.video, "is_transcode", False))
+        try:
+            cb(info)
+        except Exception:
+            log.error("on_start_ended handler failed.", exc_info=True)
 
     def _apply_auth_headers(self, video):
         """Hand mpv this server's Authorization header. True if it took.
@@ -3264,7 +3498,33 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         is_initial_play: bool = False,
         apply_memory: bool = True,
         pause_stills: bool = True,
+        start=None,
     ):
+        """Hand mpv the file and finish the start, under `_lock`. Every way
+        out that is not the commit ends the start here, still under the
+        lock: an mpv `playback-abort` from the teardown must not find the
+        item half-ended. ``start``: `play()`'s; one is minted without it."""
+        s = start or self._open_start(video, offset)
+        try:
+            # Under `_lock` now: a newer start may have played meanwhile,
+            # and only the start that owns the window touches mpv.
+            self._check_start(s)
+            s.in_media = True
+            self._load_and_commit(s, video, url, offset, no_initial_timeline,
+                                  is_initial_play, pause_stills)
+        except _StartEnded as end:
+            self._finish_start(s, end)
+            if start is not None:
+                raise
+        except Exception as exc:
+            self._finish_start(s, exc)
+            raise
+        finally:
+            if start is None:
+                self._close_start(s)
+
+    def _load_and_commit(self, s, video, url, offset, no_initial_timeline,
+                         is_initial_play, pause_stills):
         self._ensure_mpv()
 
         self.pause_ignore = True
@@ -3471,14 +3731,16 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         self._sync_window_geometry()
         clear_mpv_errors()
         self._loading = True
-        # ...and a comic page, not before `_loading` (see `_page_up`).
+        # ...and a comic page, not before `_loading` (see `_page_up`). A start
+        # that does not play tells the reader its page is gone: the stopped
+        # push in `_finish_start`.
         self._page_up = False
         # Tell the UI a load is in flight. Until this existed the window just
         # went blank for however long the load took (up to playback_timeout),
         # with nothing to distinguish "still loading" from "silently failed".
-        self._notify_load_start(video)
+        self._notify_load_start(video, s)
         try:
-            if self._load_cancelled:
+            if s.cancelled or self._start is not s:
                 # Cancelled while the url was still being resolved — don't
                 # hand mpv a file only to stop it a moment later.
                 loaded = False
@@ -3511,15 +3773,8 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         finally:
             self._loading = False
         if not loaded:
-            cancelled, self._load_cancelled = self._load_cancelled, False
-            if cancelled:
-                # The user abandoned the start. Nothing to report and nothing
-                # to retry — they already moved on.
-                log.info("Playback start cancelled.")
-                self._failed_playback = None
-                self._abort_load()      # stop() alone would not; see there
-                self.stop()
-                return
+            # A cancel aborts the same wait: it is not a failure.
+            self._check_start(s)
             # Two distinct failures: mpv said the file is unloadable (fast,
             # with a cause), or nothing arrived within playback_timeout.
             errored = self._load_failed.is_set()
@@ -3528,32 +3783,10 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
                 log.error("Could not load media: %s", detail or "unknown error")
             else:
                 log.error("Timeout when waiting for media duration. Stopping playback!")
-            # Stash before stop(): the retry offered below replays this exact
-            # video, and stop() is what clears the rest of the play state.
-            self._failed_playback = (video, offset)
-            # BEFORE stop(), which pushes a stopped playstate that sends the
-            # browser back to the library. Reporting after it meant the UI had
-            # already returned to browse by the time the error arrived, so it
-            # was classified as a non-playback failure and downgraded to a
-            # toast — a failed load looked like an unexplained bounce back to
-            # the library.
-            self._notify_load_error(video, detail, timed_out=not errored)
-            # Before stop(), which early-returns here: the half-open file has
-            # to be dropped or it keeps loading and eventually plays itself.
-            self._abort_load()
-            self.stop()
-            return
+            raise _StartEnded("failed", detail, timed_out=not errored)
         log.info("Finished waiting for media duration.")
-        if self._load_cancelled:
-            # Cancelled in the gap between duration arriving and the start
-            # finishing. Small window, but without this check the cancel is
-            # swallowed and the video the user just dismissed plays anyway.
-            log.info("Playback start cancelled just as it completed.")
-            self._load_cancelled = False
-            self._failed_playback = None
-            self._abort_load()
-            self.stop()
-            return
+        # Cancelled in the gap between duration arriving and here.
+        self._check_start(s)
         # A start that got this far succeeded; nothing is left to retry.
         self._failed_playback = None
         self._video = video
@@ -3625,9 +3858,10 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         if self.syncplay.is_enabled():
             self.set_speed(1)
             # Loaded, and held for the group: "paused" is the truth now.
-            # Before play_done(), whose Ready is a blocking round trip that
-            # Cancel must not reach and playstates must not wait behind.
-            self._start_in_progress = False
+            # Committed before play_done(), whose Ready is a blocking round
+            # trip that Cancel must not reach and playstates must not wait
+            # behind.
+            self._commit_start(s)
             self.push_playstate()
             self.syncplay.play_done()
         else:
@@ -3640,10 +3874,9 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
             # playstate is read when it is delivered, and one read before
             # the release says "paused" (#785). The push is this start's
             # first report -- the release's own may have been read, and held
-            # back, while the flag was still set.
-            self._start_in_progress = False
+            # back, while the start was in flight.
+            self._commit_start(s)
             self.push_playstate()
-        # play()'s finally clears the flag again for every other way out.
 
         # Trickplay (scrubbing thumbnails) is video-only — skip the fetch for
         # audio so switching songs isn't slowed by a pointless request.
@@ -3789,8 +4022,12 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
                 self.exec_stop_cmd()
             return
 
+        # Already reported: a start replacing it ended it, and then failed
+        # or was cancelled (#887). What is left is dropping it and bringing
+        # the browser back, whatever mpv says about the file.
+        ended = getattr(local_video, "stop_reported", False)
         try:
-            if self._player.playback_abort:
+            if not ended and self._player.playback_abort:
                 if self._take_stop_owed():
                     self.exec_stop_cmd()
                 return
@@ -3802,7 +4039,8 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         log.info("PlayerManager::stop stopping playback of %s" % local_video)
 
         self.should_send_timeline = False
-        options = self.get_timeline_options(video=local_video)
+        options = (None if ended
+                   else self.get_timeline_options(video=local_video))
         self.set_paused(False)
         owed = self._end_playback()
         self._player.command("stop")
@@ -3815,8 +4053,8 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         # or a stop_cmd hook was time spent staring at a dead window.
         self.push_playstate(stopped=True)
         self.release_stream(local_video)
-        if local_video.client is None and hasattr(local_video,
-                                                  "record_offline_progress"):
+        if (options is not None and local_video.client is None
+                and hasattr(local_video, "record_offline_progress")):
             local_video.record_offline_progress(options.get("PositionTicks"))
         self.send_timeline_stopped(options=options, client=local_video.client,
                                    stopped=local_video)
@@ -4535,6 +4773,13 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         if not video:
             self.pause_ignore = False
             return
+        if self._start_in_progress:
+            # A start is in flight -- a click, a cast, or the replacement
+            # that ended this item (closing its live stream is what made mpv
+            # call it finished, #887). Advancing would replace it: the
+            # user's start beats the automatic one (owner, 2026-12-20).
+            self.pause_ignore = False
+            return
 
         # A network stream mpv saw fail, that ended far from its end, did
         # not finish: the server stopped answering mid-item and mpv ran out
@@ -5011,14 +5256,14 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         except Exception:
             return ""
 
-    def _notify_load_start(self, video):
+    def _notify_load_start(self, video, s):
         """Tell the UI a load is in flight. Best-effort and never fatal — a
         broken UI hook must not stop playback from starting."""
         cb = self.on_load_start
         if cb is None:
             return
         try:
-            cb({"title": self._safe_title(video)})
+            cb({"title": self._safe_title(video), "start": s.serial})
         except Exception:
             log.error("on_load_start handler failed.", exc_info=True)
 
@@ -5075,10 +5320,6 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         if self._browse_bg_deferred:
             self._browse_bg_deferred = False
             self._showing_browse_bg = True
-            # The library asked during the start and was told it was busy. A
-            # comic reader has to hear that the window is free, and its page
-            # gone.
-            self.push_playstate(stopped=True)
 
     def cancel_load(self):
         """Abandon a playback start that is still in flight.
@@ -5097,12 +5338,42 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         trip earlier -- and the spinner carrying this Cancel has been up since
         the click.
         """
-        if not self._start_in_progress:
-            return False
+        with _START_LOCK:
+            s = self._start
+            if s is None or s.outcome is not None:
+                return False
+            s.cancelled = True
+            # Inside the lock: a start minted after it cannot be woken by it.
+            self._load_failed.set()
         log.info("Cancelling playback start.")
-        self._load_cancelled = True
-        self._load_failed.set()
         return True
+
+    # The start in flight. Class-level so a bare `PlayerManager.__new__`
+    # (the unit tests') reads as idle.
+    _start = None
+    _start_serial = 0
+    on_start_ended = None
+
+    @property
+    def _start_in_progress(self):
+        return self._start is not None
+
+    @_start_in_progress.setter
+    def _start_in_progress(self, value):
+        # Tests stand a start up by hand.
+        self._start = _Start(None, 0, 0) if value else None
+
+    def request_stop(self, then=None):
+        """Stop, from anywhere a user can say it: abandon a start still in
+        flight, or else run ``then`` (default `stop`).
+
+        Lock-free first, because a start holds `_lock` until it has loaded
+        and `stop()` waits for it and then stops the film the user had just
+        asked not to see. Returns whether a start was cancelled."""
+        if self.cancel_load():
+            return True
+        (then or self.stop)()
+        return False
 
     def retry_failed_playback(self, force_transcode: bool = False):
         """Re-attempt the start that just failed. Returns whether one was queued.
@@ -5137,18 +5408,15 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         if not video:
             return False
         current_time = self._player.playback_time
+        if current_time is None:
+            # Unreadable mid-reload: not 0, which would restart the film.
+            current_time = self._last_playback_position
         # Same item, same media source: the video already carries the user's
         # exact aid/sid (e.g. a just-selected burn-in subtitle). Don't re-derive
         # tracks from memory or we'd revert the very change that forced this
         # restart.
         self.play(video, current_time, apply_memory=False)
         return True
-
-    @synchronous("_lock")
-    def get_video_attr(self, attr: str, default=None):
-        if self._video:
-            return self._video.get_video_attr(attr, default)
-        return default
 
     def _capture_track_memory(self, video):
         self._track_memory = ((video.media_source or {}), video.aid, video.sid)
@@ -5377,8 +5645,9 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
             self.restart_playback()
         else:
             self.configure_streams()
-        # Remember the user's manual choice for subsequent episodes.
-        self._capture_track_memory(self._video)
+        # Remember the user's manual choice for subsequent episodes. `video`:
+        # a restart that was stopped or failed leaves `_video` None.
+        self._capture_track_memory(video)
         # (The HUD re-reads osc_bridge.build_state on its next repaint,
         # so track changes show up there without a push.)
         self.timeline_handle()

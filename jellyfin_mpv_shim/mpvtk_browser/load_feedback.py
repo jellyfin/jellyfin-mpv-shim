@@ -59,7 +59,11 @@ class LoadFeedback:
         #: Ask the shell to run the spinner timer. See the module docstring.
         self._arm = arm
 
-        #: The in-flight load: ``{"title", "owns_window", "at"}`` or None.
+        #: The in-flight load: ``{"title", "owns_window", "at"}`` or None,
+        #: plus ``"after"``: how many starts the player had minted at the
+        #: click, and ``"start"``: the one it is, once the player names it.
+        #: ``"at"`` is for the spinner's delay only; which start a spinner
+        #: belongs to is never told by the clock.
         self.starting = None
         #: The last failure's info dict, or None. Read by ``build()``.
         self.error = None
@@ -80,8 +84,34 @@ class LoadFeedback:
         through here.
         """
         self.starting = {"title": title, "owns_window": True,
-                         "at": time.time()}
+                         "at": time.time(), "after": self._serial(),
+                         "start": None, "clicked": True}
         self._arm()
+
+    @staticmethod
+    def _relation(spinner, start):
+        """Whether ``start`` is the spinner's own, an ``"older"`` one it has
+        replaced, or a ``"newer"`` one. Named by the player once it loads;
+        before that, a guess: the first start minted after the click
+        (``after``), which is wrong when another start is minted between the
+        click and its own (docs/do-not-fix.md, the spinner's start)."""
+        mine = spinner.get("start")
+        if not spinner or not start:
+            return "mine"
+        if mine is None:
+            after = spinner.get("after", 0)
+            return ("older" if start <= after else
+                    "mine" if start == after + 1 else "newer")
+        return ("mine" if start == mine else
+                "older" if start < mine else "newer")
+
+    def _serial(self):
+        read = getattr(self.controller, "start_serial", None)
+        try:
+            return read() if read is not None else 0
+        except Exception:
+            log.debug("could not read the start serial", exc_info=True)
+            return 0
 
     def on_load_start(self, info):
         """Player hook: a file is being loaded into mpv.
@@ -93,6 +123,12 @@ class LoadFeedback:
         # suffix), but keep the click-time title when it has none rather than
         # blanking a spinner that was already naming the item.
         prev = self.starting or {}
+        start = (info or {}).get("start")
+        relation = self._relation(prev, start)
+        if relation == "older":
+            return      # a start the spinner's own has replaced
+        if relation == "newer":
+            prev = {}   # another start's: nothing of the click carries over
         title = (info or {}).get("title") or prev.get("title") or ""
         # Latched, not re-read at failure time: stop() on the failure path
         # pushes a stopped playstate that returns us to browse, so reading
@@ -105,7 +141,10 @@ class LoadFeedback:
         # trip after the user pressed play, and restarting the clock here
         # would push the spinner out by that much again.
         self.starting = {"title": title, "owns_window": bool(owns),
-                         "at": prev.get("at") or time.time()}
+                         "at": prev.get("at") or time.time(),
+                         "after": prev.get("after", 0),
+                         "start": start,
+                         "clicked": prev.get("clicked", False)}
         self.error = None
         self._arm()
         self._invalidate()
@@ -129,6 +168,48 @@ class LoadFeedback:
             self._status(self.error_text(info))   # invalidates
             return
         self.error = info
+        self._invalidate()
+
+    def on_start_ended(self, info):
+        """Player hook: start ``info["start"]`` ended without playing --
+        cancelled by a Stop from anywhere, unplayable, or failed -- or, with
+        ``click``, the click found nothing to play before any start existed.
+        Foreign thread: write and invalidate. The stopped playstate that
+        follows is what returns to browse; until this clears `starting`,
+        `on_playstate` holds the loading screen against it.
+
+        An older start's end is ignored. Any other ends the spinner: its own
+        start's, or a newer one's, which replaced it (`_relation` is a guess
+        before the player names the spinner's start; docs/do-not-fix.md).
+        Only the spinner's own clicked start gets the error screen."""
+        info = dict(info or {})
+        starting = self.starting
+        outcome = info.get("outcome")
+        if info.get("click") and (starting or {}).get("start") is not None:
+            return      # a start has taken the spinner since; it will say
+        relation = self._relation(starting or {}, info.get("start") or 0)
+        if relation == "older":
+            return
+        # A newer start replaced the spinner's own, which says nothing now
+        # (`_finish_start`): its end is the last word, shown on the status
+        # line, never as the click's error screen.
+        if not info.get("title"):
+            info["title"] = (starting or {}).get("title") or ""
+        if outcome == "failed":
+            # A start nobody clicked -- an auto-advance, a track change --
+            # fails to the library with a status line: its error screen
+            # would land on a window whose UI may not be drawing (owner,
+            # 2026-12-20, "Back to library").
+            info["owns_window"] = bool(starting and starting.get("clicked")
+                                       and relation == "mine")
+            self.on_load_error(info)
+            return
+        self.starting = None
+        if outcome == "unplayable":
+            # No Retry: it would fail the same way. The library comes back
+            # on the stopped push, with this on its status line.
+            self._status(self.error_text(info))     # invalidates
+            return
         self._invalidate()
 
     def clear(self):
@@ -294,7 +375,8 @@ class LoadFeedback:
         # Straight to the loading screen: the retry is dispatched, and leaving
         # the error up until the player reports back reads as a dead button.
         self.starting = {"title": err.get("title") or "",
-                         "owns_window": True, "at": time.time()}
+                         "owns_window": True, "at": time.time(),
+                         "after": self._serial(), "clicked": True}
         self._arm()
         self._invalidate()
         retry = getattr(self.controller, "retry_playback", None)

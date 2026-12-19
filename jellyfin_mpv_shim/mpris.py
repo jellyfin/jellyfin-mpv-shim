@@ -216,7 +216,7 @@ class Controls:
         self._task(self.pm.toggle_pause)
 
     def stop(self):
-        self._task(self.pm.stop)
+        self.pm.request_stop(lambda: self._task(self.pm.stop))
 
     def next(self):
         # Honours media_key_seek.

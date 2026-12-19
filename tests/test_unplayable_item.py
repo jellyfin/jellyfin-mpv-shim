@@ -103,9 +103,15 @@ def _pm():
     pm._mpv_alive = True
     pm.should_send_timeline = False
     pm.start_time = 0.0
-    pm._load_cancelled = False
     pm._start_in_progress = False
     pm._track_memory = None
+    pm.on_start_ended = None
+    pm.on_playstate = None     # the stopped push a start that ends makes
+    # A start that ends before mpv has it asks whether to leave a group.
+    pm.syncplay = type("S", (), {"is_enabled": lambda _s: False})()
+    # A start that ends unplayed releases what its negotiation may have
+    # opened, on the reporter's FIFO.
+    pm._reporter = NS(submit=lambda fn, name: fn())
     pm.menu = None
     pm.played = []
     pm._play_media = lambda video, url, *a, **kw: pm.played.append(url)

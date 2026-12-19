@@ -74,7 +74,9 @@ class TransportMixin(GatewayCore):
         # The now-playing bar's stop button must not take the window with it:
         # stop_and_close() drops force_window, which closed the library out
         # from under the bar that was just clicked.
-        self._act(lambda pm: pm.stop_to_browser())
+        from ...player import playerManager
+        playerManager.request_stop(
+            lambda: self._act(lambda pm: pm.stop_to_browser()))
 
     def stop_for_close(self):
         """Stop playback on the way out of the window — NOT stop_to_browser(),

@@ -20,6 +20,7 @@ if __name__ == "__main__":
 import sys
 import time
 import unittest
+from unittest import mock
 
 sys.argv = [sys.argv[0]]      # importing the browser reaches args.get_args()
 
@@ -272,6 +273,122 @@ class LoadingAndFailureScreenTest(unittest.TestCase):
         b.on_playstate({"stopped": True})
         self.assertTrue(self._has_spinner(),
                         "a stopped push mid-load took the spinner away")
+
+    def test_a_cancel_from_outside_the_screen_lets_the_stop_through(self):
+        """A Stop from the phone, a key or the bar cancels a start through
+        the player alone (`request_stop`), never this screen's Cancel. The
+        player says so first; the stopped push after it then returns to the
+        library instead of being held off by the start it cancelled. Three
+        starts in a row, so nothing carries into the next."""
+        b = self.browser
+        for n in range(1, 4):
+            b.load.on_load_start({"title": "Movie %d" % n, "start": n})
+            b._browsing = False
+            with mock.patch.object(b.load, "_invalidate") as repaint:
+                b.load.on_start_ended({"start": n, "outcome": "cancelled"})
+            repaint.assert_called()
+            b.on_playstate({"stopped": True})
+            self.assertIsNone(b.load.starting, n)
+            self.assertTrue(b._browsing,
+                            "the cancelled start kept its loading screen")
+
+    def test_a_newer_start_keeps_its_spinner(self):
+        """Which start a spinner is, by the player's count, never the clock:
+        clicked after start 5 was minted, or already named start 6, it is
+        not start 5's to clear. Clicked before, it is."""
+        b = self.browser
+        for kept in ({"after": 5, "start": None}, {"after": 5, "start": 6},
+                     {"after": 0, "start": 6}):
+            with self.subTest(**kept):
+                b.load.begin("Next Movie")
+                b.load.starting.update(kept)
+                b.load.on_start_ended({"start": 5, "outcome": "cancelled"})
+                self.assertIsNotNone(b.load.starting,
+                                     "an older start took this spinner")
+        for cleared in ({"after": 4, "start": None},
+                        {"after": 4, "start": 5}):
+            with self.subTest(**cleared):
+                b.load.begin("This Movie")
+                b.load.starting.update(cleared)
+                with mock.patch.object(b.load, "_invalidate") as repaint:
+                    b.load.on_start_ended({"start": 5,
+                                           "outcome": "cancelled"})
+                self.assertIsNone(b.load.starting)
+                repaint.assert_called()
+
+    def test_an_unplayable_start_returns_with_a_status(self):
+        """No error screen: its Retry would fail the same way."""
+        b = self.browser
+        b.load.begin("Virtual Episode")
+        own = b.load.starting["after"] + 1
+        with mock.patch.object(b, "invalidate") as repaint:
+            b.load.on_start_ended({"start": own, "outcome": "unplayable",
+                                   "title": "Virtual Episode"})
+        repaint.assert_called()
+        self.assertIn("Virtual Episode", b.status)
+        self.assertIsNone(b.load.starting)
+        self.assertIsNone(b.load.error)
+        b.on_playstate({"stopped": True})
+        self.assertTrue(b._browsing)
+
+    def test_another_start_ends_the_spinner_safely(self):
+        """Until the player names it, the click's start is a guess (the
+        first minted after the click; docs/do-not-fix.md F71). An older
+        start's end is ignored; any other clears the spinner to the library
+        with a status line, never the click's error screen, and never
+        leaves it up: the start it replaced says nothing."""
+        b = self.browser
+        b.load.begin("This Movie")
+        b.load.starting["after"] = 5
+        b.load.on_start_ended({"start": 4, "outcome": "cancelled"})
+        self.assertIsNotNone(b.load.starting, "an older start took it")
+        b.load.on_load_start({"title": "Old Song", "start": 3})
+        self.assertEqual("This Movie", b.load.starting["title"],
+                         "an older start took the click's spinner")
+        with mock.patch.object(b.load, "_invalidate") as repaint:
+            b.load.on_start_ended({"start": 7, "outcome": "failed",
+                                   "title": "Song"})
+        self.assertIsNone(b.load.starting, "the spinner was stranded")
+        self.assertIsNone(b.load.error, "another start took the error screen")
+        self.assertIn("Song", b.status)
+        b.on_playstate({"stopped": True})
+        self.assertTrue(b._browsing)
+
+    def test_a_click_that_starts_nothing_says_so(self):
+        """No client and no copy, no video, or the item failed to build: no
+        start exists to end the spinner, so the player says it for the
+        click, and the status names what was clicked."""
+        b = self.browser
+        b.load.begin("Offline Film")
+        b.load.on_start_ended({"outcome": "unplayable", "click": True})
+        self.assertIsNone(b.load.starting)
+        self.assertIn("Offline Film", b.status)
+        b.on_playstate({"stopped": True})
+        self.assertTrue(b._browsing)
+        # ...but not over a start that has since taken the spinner.
+        b.load.begin("Film")
+        b.load.on_load_start({"title": "Film", "start": 9})
+        b.load.on_start_ended({"outcome": "unplayable", "click": True})
+        self.assertIsNotNone(b.load.starting)
+
+    def test_a_start_nobody_clicked_fails_to_the_library(self):
+        """C2 (owner, 2026-12-20, "Back to library"): episode two of a queue
+        fails while the player UI may not be drawing; an error screen would
+        be an empty window. A clicked start keeps its error screen."""
+        b = self.browser
+        b._browsing = False
+        b.load.on_load_start({"title": "Episode 2", "start": 7})
+        b.load.on_start_ended({"start": 7, "outcome": "failed",
+                               "title": "Episode 2", "detail": "refused"})
+        self.assertIsNone(b.load.error)
+        self.assertIn("Episode 2", b.status)
+        b.on_playstate({"stopped": True})
+        self.assertTrue(b._browsing, "the library did not come back")
+        b.load.begin("Clicked Film")
+        own = b.load.starting["after"] + 1
+        b.load.on_start_ended({"start": own, "outcome": "failed",
+                               "title": "Clicked Film"})
+        self.assertIsNotNone(b.load.error, "a clicked failure lost its Retry")
 
     def test_a_stop_with_no_load_in_flight_still_returns_to_browse(self):
         """The guard must not swallow the ordinary end of playback."""

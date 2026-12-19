@@ -789,6 +789,9 @@ class FakeMPV:
         self._section_command(args)
         if args[:1] == ("loadfile",):
             return self._loadfile(args[1:])
+        if args[:1] == ("stop",):
+            self._go_idle()
+            return None
         if len(args) == 2 and args[0] == "get_property":
             # jsonipc's spelling of _get_property, and it has to answer
             # the same thing: a read the two backends disagree about is a
@@ -864,6 +867,20 @@ class FakeMPV:
         finally:
             self._suppress_set = False
         self._journal.record("mpv", "prop", "playback-abort", False)
+
+    def _go_idle(self):
+        """What `stop` leaves: no file, so `playback-abort` reads true and
+        there is no position. A fake that kept both made every early return
+        on `playback_abort` unreachable, and a stopped film still reported
+        the place it had been (the same-item restart's stop, 2026-12-20).
+        mpv's doing, so not recorded as a write (see `play`)."""
+        self._suppress_set = True
+        try:
+            self.playback_abort = True
+            self.playback_time = None
+        finally:
+            self._suppress_set = False
+        self._journal.record("mpv", "prop", "playback-abort", True)
 
     def show_text(self, text, duration=None, level=None):
         self._journal.record("mpv", "text", text)
@@ -1541,7 +1558,6 @@ def build_player(player_module, video=None, test=None):
     pm._reporter = SessionReporter()
     pm._load_failed = Event()
     pm._load_completed = Event()
-    pm._load_cancelled = False
     pm._load_error_detail = None
     pm._load_generation = 0
     pm._start_in_progress = False
@@ -1568,6 +1584,7 @@ def build_player(player_module, video=None, test=None):
     pm.syncplay_menu_reachable = None
     pm.on_load_start = None
     pm.on_load_error = None
+    pm.on_start_ended = None
     pm.on_mpv_terminated = None
     pm.on_decorations_changed = None
     pm._showing_browse_bg = False

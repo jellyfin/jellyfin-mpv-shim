@@ -307,6 +307,28 @@ class TerminateTranscodeTest(unittest.TestCase):
         video.terminate_transcode()
         video.client.jellyfin.close_transcode.assert_called_once_with("dev", "sess")
 
+    def test_a_queued_release_closes_the_stream_it_was_given(self):
+        """Retry renegotiates the same Video, so a release still queued
+        behind a slow report would close the retry's new stream."""
+        video = make_video(media_source={"LiveStreamId": "live-old"},
+                           is_transcode=True,
+                           playback_info={"PlaySessionId": "old"})
+        video.client.config.data = {"app.device_id": "dev"}
+        video.client.jellyfin.close_live_stream.side_effect = RuntimeError
+        jobs = []
+        reporting = mock.Mock(_reporter=mock.Mock(
+            submit=lambda job, name: jobs.append(job)))
+        PlayerManager.release_stream(reporting, video)
+        video.media_source = {"LiveStreamId": "live-new"}
+        video.playback_info = {"PlaySessionId": "new"}
+        video.stream_released = False
+        for job in jobs:
+            job()
+        video.client.jellyfin.close_live_stream.assert_called_once_with(
+            "live-old")
+        video.client.jellyfin.close_transcode.assert_called_once_with(
+            "dev", "old")
+
     def test_plain_direct_play_closes_nothing(self):
         video = make_video(media_source={}, is_transcode=False)
         video.terminate_transcode()
@@ -319,6 +341,22 @@ class TerminateTranscodeTest(unittest.TestCase):
         video.client.config.data = {"app.device_id": "dev"}
         video.terminate_transcode()
         video.client.jellyfin.close_transcode.assert_called_once_with("dev", "sess")
+
+
+class ATrackChangeThatEndsTheFilmTest(unittest.TestCase):
+    def test_a_stop_during_the_restart_is_not_a_crash(self):
+        """A track change that needs a restart, stopped while it reloads:
+        the restart ends the film, and the choice is still remembered."""
+        pm = PlayerManager.__new__(PlayerManager)
+        pm._lock = threading.RLock()
+        pm._track_memory = None
+        pm.timeline_trigger = None
+        video = mock.Mock(media_source={"Id": "ms"}, aid=2, sid=3)
+        video.set_streams.return_value = True
+        pm._video = video
+        pm.restart_playback = lambda: setattr(pm, "_video", None)
+        pm.set_streams(2, 3)
+        self.assertEqual(({"Id": "ms"}, 2, 3), pm._track_memory)
 
 
 class BestMediaSourceTest(unittest.TestCase):

@@ -1,4 +1,5 @@
 import logging
+import functools
 import urllib.parse
 import os.path
 import re
@@ -239,6 +240,11 @@ class Video(object):
     audio_external = frozenset()
     #: Embedded image subtitles a transcode delivers as extracted sidecars.
     subtitle_extracted = frozenset()
+    #: Its stop has gone to the server / its stream has been let go. Each
+    #: happens once per video whichever path ends it: a stop, an advance, or
+    #: another item played over it (#887).
+    stop_reported = False
+    stream_released = False
 
     def __init__(
         self,
@@ -588,6 +594,19 @@ class Video(object):
             return settings.remote_kbps
 
     def terminate_transcode(self):
+        self.stream_release()()
+
+    def stream_release(self):
+        """`terminate_transcode` for the stream this has now, to run later:
+        Retry renegotiates this same Video, and a release queued behind a
+        slow report closed the new stream."""
+        return functools.partial(
+            self._close_stream, self.client,
+            (self.media_source or {}).get("LiveStreamId"), self.is_transcode,
+            (self.playback_info or {}).get("PlaySessionId"))
+
+    @staticmethod
+    def _close_stream(client, live_stream_id, is_transcode, play_session_id):
         # Closing the live stream is deliberately NOT gated on is_transcode:
         # a live source that direct-streams (the usual HDHomeRun path) still
         # holds a tuner server-side. There is no reaper for a leaked stream —
@@ -595,24 +614,22 @@ class Video(object):
         # LiveStreamId, or a server restart — so on a single-tuner box a leak
         # means no more live TV until the server comes back. Closing the live
         # stream tears down any transcode with it, hence the early return.
-        live_stream_id = (self.media_source or {}).get("LiveStreamId")
         if live_stream_id:
             try:
-                self.client.jellyfin.close_live_stream(live_stream_id)
+                client.jellyfin.close_live_stream(live_stream_id)
                 return
             except Exception:
                 log.warning("Closing live stream failed.", exc_info=True)
 
-        if not self.is_transcode:
+        if not is_transcode:
             return
 
-        play_session_id = (self.playback_info or {}).get("PlaySessionId")
         if play_session_id is None:
             return
 
         try:
-            self.client.jellyfin.close_transcode(
-                self.client.config.data["app.device_id"],
+            client.jellyfin.close_transcode(
+                client.config.data["app.device_id"],
                 play_session_id,
             )
         except Exception:

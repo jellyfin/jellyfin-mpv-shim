@@ -592,12 +592,21 @@ class ReportingMixin:
     @synchronous("_tl_lock")
     def send_timeline_stopped(self, finished=False, options=None, client=None,
                               stopped=None):
-        """``stopped`` is the video an explicit stop has already cleared from
-        `_video`: only the UI announcement uses it (`_announce_stop`)."""
+        """``stopped`` is the video being reported when it may not be
+        `_video` any more: one an explicit stop has already cleared, or one
+        a report from another thread is about while a new start has replaced
+        it. The once-per-video latch and the UI announcement both key on it;
+        the progress record only when it is still the current video."""
         self.should_send_timeline = False
 
         video = self._video
         announced = video if stopped is None else stopped
+        if announced is not None:
+            # Under _tl_lock: a replace (play(), unlocked) can race the
+            # advance for the same item.
+            if getattr(announced, "stop_reported", False):
+                return
+            announced.stop_reported = True
         if options is None:
             options = self.get_timeline_options(finished, video=video)
 
@@ -609,7 +618,8 @@ class ReportingMixin:
         # position is set at all -- the periodic tick above may never have
         # fired. Gating it was why a downloaded episode watched online and
         # then opened on a train started from the beginning.
-        if video is not None and options is not None:
+        if (video is not None and options is not None
+                and (stopped is None or stopped is video)):
             self._record_progress(video, options.get("PositionTicks"),
                                   finished)
 
@@ -734,9 +744,12 @@ class ReportingMixin:
         It is submitted before the browser has even repainted the library, so
         it has the whole of the user's navigation to land in.
         """
-        if video is None:
+        if video is None or getattr(video, "stream_released", False):
             return
-        self._reporter.submit(video.terminate_transcode, "terminate_transcode")
+        video.stream_released = True
+        # The ids as they are now: the job runs later, and Retry
+        # renegotiates this same Video (`get_playback_url`).
+        self._reporter.submit(video.stream_release(), "terminate_transcode")
 
     def upd_player_hide(self):
         video = self._video
@@ -769,7 +782,8 @@ class ReportingMixin:
         # it -- online too, for the reason in send_timeline_stopped above.
         self._record_progress(video, options.get("PositionTicks"), False)
         try:
-            self.send_timeline_stopped(options=options, client=video.client)
+            self.send_timeline_stopped(options=options, client=video.client,
+                                       stopped=video)
         except Exception:
             log.warning("Could not report playback stop to server.", exc_info=True)
         # Same worker as the stop report above, so the two still arrive in

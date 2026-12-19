@@ -76,6 +76,9 @@ class FakeVideo:
     def terminate_transcode(self):
         self.terminated = True
 
+    def stream_release(self):
+        return self.terminate_transcode
+
 
 class RecordingClient:
     """Jellyfin client stand-in that records the stop payload, so tests can

@@ -120,9 +120,9 @@ class LoadOutcomeTest(unittest.TestCase):
         # The one collaborator that has to be watched rather than inferred:
         # a timeout and a refusal both stop playback and both stash a retry,
         # and `timed_out` is the only thing that differs.
-        self.pm._notify_load_error = (
-            lambda video, detail, timed_out=False:
-            self.notices.append((video, detail, timed_out)))
+        self.pm.on_start_ended = lambda info: (
+            info["outcome"] == "failed" and self.notices.append(
+                (info.get("detail"), info.get("timed_out"))))
 
     def _play(self, video, timeout=1):
         with mock.patch.object(player_module.settings,
@@ -163,7 +163,7 @@ class LoadOutcomeTest(unittest.TestCase):
         self.assertEqual(self.pm._failed_playback, (video, 0),
                          "a timed-out start left nothing to retry")
         self.assertEqual(len(self.notices), 1)
-        _v, detail, timed_out = self.notices[0]
+        detail, timed_out = self.notices[0]
         self.assertTrue(timed_out)
         self.assertIsNone(detail, "a timeout has no cause to report")
 
@@ -185,7 +185,7 @@ class LoadOutcomeTest(unittest.TestCase):
         self.assertIsNone(self.pm._video)
         self.assertEqual(self.pm._failed_playback, (video, 0))
         self.assertEqual(self.notices,
-                         [(video, "Unrecognized file format", False)])
+                         [("Unrecognized file format", False)])
 
     def test_a_cancelled_load_reports_nothing_and_offers_no_retry(self):
         video = make_video()
@@ -933,6 +933,686 @@ class ResumeRidesOnTheLoadTest(unittest.TestCase):
             pm._on_seeking("seeking", False)
         self.assertEqual([], skips,
                          "a resume into the intro skipped it with no input")
+
+class _JournalClient:
+    """A client whose reports go into the player's journal, so their order
+    against mpv and against the next item's PlaybackInfo is one sequence."""
+
+    def __init__(self, journal):
+        self.jellyfin = self
+        self.stops = []
+        self.journal = journal
+        self.config = mock.Mock(data={})
+        self.http = mock.Mock()
+        self.http._get_authenication_header.side_effect = RuntimeError
+
+    def session_stop(self, options):
+        self.stops.append(options)
+        self.journal.record("server", "stop", options.get("ItemId"))
+
+    def session_playing(self, options):
+        self.journal.record("server", "playing", options.get("ItemId"))
+
+    def session_progress(self, options):
+        pass
+
+
+def _live_video(journal, client, item_id, live=True, has_next=False):
+    """A video `play()` can run start to finish. A live source holds a tuner
+    until its stream is closed (`Video.terminate_transcode`)."""
+    from tests.integration.test_player_state_machine import FakeVideo
+
+    video = FakeVideo(item_id=item_id, client=client, has_next=has_next)
+    video.item = {"MediaType": "Video", "Id": item_id}
+    video.get_proper_title = lambda: item_id
+    video.get_current_streams = lambda: (None, None)
+    video.resolve_tracks_for_negotiation = lambda: None
+    video.foreign_subtitle_hosts = lambda: set()
+    video.reauthorize_sidecars = lambda: None
+    if live:
+        video.media_source = {"Id": "ms-" + item_id,
+                              "LiveStreamId": "live-" + item_id}
+
+    def get_playback_url():
+        journal.record("server", "playbackinfo", item_id)
+        return "http://example.invalid/%s.ts" % item_id
+
+    def terminate_transcode():
+        video.terminated = True
+        journal.record("server", "close", item_id)
+
+    video.get_playback_url = get_playback_url
+    video.terminate_transcode = terminate_transcode
+    return video
+
+
+class AReplacedItemIsEndedTest(unittest.TestCase):
+    """#887: an item played over another used to send no stop for it and
+    never close its stream, so Live TV held its tuner until the server
+    restarted. The outgoing item is ended at the top of `play()`: its stream
+    closed before the next item's PlaybackInfo (on a one-tuner box the close
+    has to win), its stop reported before the next item's first playing
+    report. Not through `stop()`, which would leave a SyncPlay group and send
+    the browser to the library between the two."""
+
+    def setUp(self):
+        self.pm = pm = h.build_player(player_module, test=self)
+        pm.action_trigger = threading.Event()
+        pm.timeline_trigger = threading.Event()
+        self.client = _JournalClient(pm.journal)
+        self.stopped_pushes = []
+        real_push = pm.push_playstate
+
+        def push(*a, **k):
+            if k.get("stopped"):
+                self.stopped_pushes.append(1)
+                pm.journal.mark("pushed-stopped")
+            return real_push(*a, **k)
+        pm.push_playstate = push
+        for key, value in (("playback_timeout", 2),
+                           ("thumbnail_enable", False),
+                           ("fullscreen", False)):
+            patch = mock.patch.object(player_module.settings, key, value)
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def video(self, item_id, live=True):
+        return _live_video(self.pm.journal, self.client, item_id, live)
+
+    def start(self, video, succeed=True):
+        if succeed:
+            # A new value each time: the load wait drops a repeat of the
+            # previous file's as stale (docs/mpv-backends.md section 9).
+            self.durations = getattr(self, "durations", 99.0) + 1
+            answer_duration(self, self.pm, self.durations)
+        self.pm.play(video, apply_memory=False)
+        self.assertTrue(self.pm._reporter.drain(5))
+
+    def test_each_replaced_item_is_stopped_and_closed_first(self):
+        items = [self.video(i) for i in "ABCD"]
+        for video in items:
+            self.start(video)
+            self.assertIs(self.pm._video, video)
+        journal = self.pm.journal
+        for out, new in zip(items, items[1:]):
+            journal.order("server.close:" + out.item_id,
+                                 "server.playbackinfo:" + new.item_id)
+            journal.order("server.stop:" + out.item_id,
+                                 "server.playing:" + new.item_id)
+        for video in items[:-1]:
+            self.assertEqual(1, journal.count("server.stop:" + video.item_id),
+                             video.item_id)
+            self.assertEqual(1, journal.count("server.close:" + video.item_id),
+                             video.item_id)
+        self.assertEqual([], self.stopped_pushes,
+                         "the browser was sent to the library between items")
+
+    def test_a_replacement_that_fails_reports_the_outgoing_once(self):
+        a, b = self.video("A"), self.video("B")
+        self.start(a)
+        self.start(b, succeed=False)            # times out
+        self.assertIsNone(self.pm._video)
+        journal = self.pm.journal
+        self.assertEqual(1, journal.count("server.stop:A"))
+        self.assertEqual(1, journal.count("server.close:A"))
+        self.assertEqual(1, len(self.stopped_pushes),
+                         "a failed start has to bring the browser back")
+        self.assertEqual(0, journal.count("server.stop:B"))
+
+    def test_an_advance_reports_the_finished_item_once(self):
+        a, b = self.video("A", live=False), self.video("B", live=False)
+        self.start(a)
+        self.pm.send_timeline_stopped(True)     # what the advance does first
+        self.start(b)
+        self.assertTrue(self.pm._reporter.drain(5))
+        self.assertEqual(1, self.pm.journal.count("server.stop:A"))
+
+    def test_playing_the_same_video_again_is_not_a_replacement(self):
+        """`restart_playback` replays the video it holds."""
+        a = self.video("A")
+        self.start(a)
+        self.start(a)
+        self.assertEqual(0, self.pm.journal.count("server.stop:A"))
+        self.assertEqual(0, self.pm.journal.count("server.close:A"))
+
+
+class AStopDuringAStartTest(unittest.TestCase):
+    """The phone's Stop while a film opens used to wait for the start to
+    finish -- `stop()` takes the lock a start holds -- and then stop nothing,
+    because the film was not yet the video. Every stop entry cancels a start
+    in flight first (`request_stop`)."""
+
+    def test_a_remote_stop_abandons_the_start(self):
+        from jellyfin_mpv_shim import event_handler
+        pm = build(test=self)
+        client = _JournalClient(pm.journal)
+        for name, value in (("playerManager", pm),
+                            ("timelineManager", mock.Mock())):
+            patch = mock.patch.object(event_handler, name, value)
+            patch.start()
+            self.addCleanup(patch.stop)
+        for n in range(3):
+            video = _live_video(pm.journal, client, "film%d" % n, live=False)
+            with mock.patch.object(player_module.settings,
+                                   "playback_timeout", 30):
+                start = threading.Thread(target=pm.play, args=(video,), kwargs={"apply_memory": False},
+                                         daemon=True)
+                start.start()
+                deadline = time.monotonic() + 5
+                while not pm._loading:
+                    self.assertLess(time.monotonic(), deadline,
+                                    "the start never reached its load wait")
+                    time.sleep(0.005)
+                stop = threading.Thread(
+                    target=event_handler.eventHandler.play_state,
+                    args=(client, "Playstate", {"Command": "Stop"}),
+                    daemon=True)
+                stop.start()
+                stop.join(2)
+                self.assertFalse(stop.is_alive(),
+                                 "Stop waited for the start to finish")
+                start.join(2)
+                self.assertFalse(start.is_alive(), "the start went on")
+            self.assertIsNone(pm._video)
+            self.assertTrue(pm._reporter.drain(5))
+            pm.journal.never("server.playing:" + video.item_id)
+
+
+
+class AStartThatWillNotPlayEndsWhatItLeavesTest(unittest.TestCase):
+    """Owner, 2026-12-20: "Server should get the stop, otherwise it can leave
+    stranded player UI in jellyfin-web." Every way a start ends without
+    playing -- a Stop, a timeout -- ends what it leaves: the item the server
+    holds as playing gets its stop, at a real position; the stream the start
+    negotiated is released (one tuner: a cancelled channel held it, #887);
+    the browser hears of the cancel before the stopped playstate it would
+    otherwise hold its loading screen against."""
+
+    def setUp(self):
+        self.pm = pm = h.build_player(player_module, test=self)
+        pm.action_trigger = threading.Event()
+        pm.timeline_trigger = threading.Event()
+        self.client = _JournalClient(pm.journal)
+        real_push = pm.push_playstate
+
+        def push(*a, **k):
+            if k.get("stopped"):
+                pm.journal.mark("pushed-stopped")
+            return real_push(*a, **k)
+        pm.push_playstate = push
+        pm.on_start_ended = (
+            lambda info: pm.journal.record("ui", "ended", info["outcome"]))
+        for key, value in (("playback_timeout", 30),
+                           ("thumbnail_enable", False),
+                           ("fullscreen", False)):
+            patch = mock.patch.object(player_module.settings, key, value)
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def video(self, item_id, live=True, has_next=False):
+        return _live_video(self.pm.journal, self.client, item_id, live,
+                           has_next)
+
+    def play(self, video, offset=0):
+        """A start that succeeds."""
+        self.durations = getattr(self, "durations", 99.0) + 1
+        answer_duration(self, self.pm, self.durations)
+        self.pm.play(video, offset, apply_memory=False)
+        self.assertIs(self.pm._video, video)
+
+    def stop_while_loading(self, video, offset=0):
+        """Start ``video`` and press Stop while mpv is loading it."""
+        start = threading.Thread(
+            target=self.pm.play, args=(video, offset),
+            kwargs={"apply_memory": False}, daemon=True)
+        start.start()
+        deadline = time.monotonic() + 5
+        while not self.pm._loading:
+            self.assertLess(time.monotonic(), deadline,
+                            "the start never reached its load wait")
+            time.sleep(0.005)
+        self.assertTrue(self.pm.request_stop(), "no start was in flight")
+        start.join(5)
+        self.assertFalse(start.is_alive(), "the start went on")
+        self.assertTrue(self.pm._reporter.drain(5))
+
+    def assert_ended_at(self, video, seconds):
+        journal = self.pm.journal
+        self.assertIsNone(self.pm._video, "the player still holds a film")
+        self.assertEqual(1, journal.count("server.stop:" + video.item_id))
+        stop = [s for s in self.client.stops
+                if s.get("ItemId") == video.item_id][-1]
+        self.assertEqual(int(seconds * 10000000), stop["PositionTicks"])
+
+    def test_a_stop_during_a_track_change_ends_the_film_where_it_was(self):
+        """`restart_playback` replays the video it holds, at the position
+        it read; Stop ends it there, three times running. An episode with
+        a next one: a lone film was tidied by the end-of-file handler."""
+        for n in range(3):
+            self.pm.journal.reset()
+            film = self.video("film%d" % n, has_next=True)
+            self.play(film)
+            self.stop_while_loading(film, offset=42.0 + n)
+            self.assert_ended_at(film, 42.0 + n)
+            self.assertGreaterEqual(
+                self.pm.journal.count("server.close:" + film.item_id), 1)
+            self.pm.journal.order("ui.ended:cancelled",
+                                  "test:pushed-stopped")
+
+    def test_a_track_change_that_times_out_ends_the_film_too(self):
+        film = self.video("film", has_next=True)
+        self.play(film)
+        with mock.patch.object(player_module.settings, "playback_timeout", 1):
+            self.pm.play(film, 42.0, apply_memory=False)    # never loads
+        self.assertTrue(self.pm._reporter.drain(5))
+        self.assert_ended_at(film, 42.0)
+
+    def test_a_cancelled_channel_lets_its_own_tuner_go(self):
+        for n in range(3):
+            first, second = self.video("a%d" % n), self.video("b%d" % n)
+            self.play(first)
+            self.stop_while_loading(second)
+            journal = self.pm.journal
+            self.assertIsNone(self.pm._video)
+            self.assertEqual(1, journal.count("server.stop:" + first.item_id))
+            self.assertEqual(
+                1, journal.count("server.close:" + second.item_id),
+                "the cancelled channel kept its tuner")
+            journal.never("server.playing:" + second.item_id)
+
+    def test_a_stop_during_stream_setup_still_stops_the_film(self):
+        """After the last cancel check and before the start lets go of
+        `_start_in_progress`, `request_stop` can only cancel. The start
+        has to honour it: the film was announced playing, so it ends with
+        a stop at its start position."""
+        for where in ("configure_streams", "set_paused"):
+            film = self.video("film-" + where, live=False)
+            real = getattr(self.pm, where)
+            fired = []
+
+            def stop_here(*a, _real=real, **k):
+                if not fired:
+                    fired.append(1)
+                    self.assertTrue(self.pm.request_stop())
+                return _real(*a, **k)
+            with mock.patch.object(self.pm, where, stop_here):
+                self.durations = getattr(self, "durations", 99.0) + 1
+                answer_duration(self, self.pm, self.durations)
+                self.pm.play(film, 30.0, apply_memory=False)
+            self.assertTrue(self.pm._reporter.drain(5))
+            self.assertEqual([1], fired, where)
+            self.assert_ended_at(film, 30.0)
+
+    def pushed_stopped(self):
+        return self.pm.journal.count("test:pushed-stopped")
+
+    def test_a_stop_during_a_first_start_returns_to_the_library(self):
+        """Nothing playing before: the browser has no film to wait on and
+        returns on the stopped playstate, which nothing else sends. Owner,
+        2026-12-20: a Stop at any point quits the player and goes back to
+        the library. Three rounds, one stopped push each."""
+        for n in range(3):
+            before = self.pushed_stopped()
+            film = self.video("first%d" % n)
+            self.stop_while_loading(film)
+            self.assertIsNone(self.pm._video)
+            self.assertEqual(before + 1, self.pushed_stopped(),
+                             "the library was never told the start is over")
+            journal = self.pm.journal
+            self.assertEqual(1, journal.count("server.close:" + film.item_id))
+            journal.never("server.stop:" + film.item_id)
+            journal.order("ui.ended:cancelled", "test:pushed-stopped")
+
+    def test_a_stop_before_mpv_has_the_file_returns_too(self):
+        """The same at the two checkpoints before the load: during
+        PlaybackInfo and during the profile lookup."""
+        for where in ("get_playback_url", "_warm_shader_scope"):
+            before = self.pushed_stopped()
+            film = self.video("early-" + where)
+            target = film if where == "get_playback_url" else self.pm
+            real = getattr(target, where)
+
+            def stop_here(*a, _real=real, **k):
+                self.assertTrue(self.pm.request_stop())
+                return _real(*a, **k)
+            with mock.patch.object(target, where, stop_here):
+                self.pm.play(film, apply_memory=False)
+            self.assertTrue(self.pm._reporter.drain(5))
+            self.assertIsNone(self.pm._video, where)
+            self.assertEqual(before + 1, self.pushed_stopped(), where)
+            self.pm.journal.never("server.playing:" + film.item_id)
+
+    def test_a_start_that_cannot_play_says_so_and_returns(self):
+        """No url (a virtual episode), and a PlaybackInfo that raised: the
+        browser hears which, then the stopped push. Only the failure can be
+        retried."""
+        for kind in ("unplayable", "failed"):
+            before = self.pushed_stopped()
+            film = self.video("bad-" + kind)
+
+            def answer(_kind=kind):
+                if _kind == "failed":
+                    raise RuntimeError("PlaybackInfo refused")
+                return None
+            film.get_playback_url = answer
+            if kind == "failed":
+                with self.assertRaises(RuntimeError):
+                    self.pm.play(film, apply_memory=False)
+            else:
+                self.pm.play(film, apply_memory=False)
+            self.assertTrue(self.pm._reporter.drain(5))
+            self.assertEqual(before + 1, self.pushed_stopped(), kind)
+            self.pm.journal.order("ui.ended:" + kind, "test:pushed-stopped")
+            self.assertEqual(kind == "failed",
+                             self.pm._failed_playback is not None, kind)
+
+    def test_a_stop_taken_as_the_start_finishes_is_never_lost(self):
+        """F2: Stop read the start as in flight, the start finished, then
+        Stop published its cancel, returned True, and nothing stopped the
+        film. Held right there: the cancel's log line."""
+        film = self.video("race", live=False)
+        released = threading.Event()
+        real_info = player_module.log.info
+
+        def held(msg, *a, **k):
+            if msg == "Cancelling playback start.":
+                released.wait(5)
+            return real_info(msg, *a, **k)
+
+        stopper = []
+
+        def stop_from_the_phone(*a, _real=self.pm.set_paused, **k):
+            if not stopper:
+                t = threading.Thread(
+                    target=lambda: stopper.append(self.pm.request_stop()),
+                    daemon=True)
+                stopper.append(t)
+                t.start()
+                time.sleep(0.05)
+            return _real(*a, **k)
+        with mock.patch.object(player_module.log, "info", held), \
+                mock.patch.object(self.pm, "set_paused", stop_from_the_phone):
+            self.durations = getattr(self, "durations", 99.0) + 1
+            answer_duration(self, self.pm, self.durations)
+            starter = threading.Thread(
+                target=self.pm.play, args=(film, 0),
+                kwargs={"apply_memory": False}, daemon=True)
+            starter.start()
+            starter.join(3)
+            released.set()
+            starter.join(5)
+            stopper[0].join(5)
+        self.assertTrue(self.pm._reporter.drain(5))
+        self.assertIsNone(self.pm._video,
+                          "the film played on after the Stop")
+
+    def test_a_failure_after_the_start_has_played_leaves_the_film(self):
+        """Once committed it is playing: a later step that raises is that
+        step's failure, not the start's."""
+        film = self.video("committed", live=False)
+        with mock.patch.object(self.pm.update_check, "check",
+                               side_effect=RuntimeError("after")):
+            self.durations = getattr(self, "durations", 99.0) + 1
+            answer_duration(self, self.pm, self.durations)
+            with self.assertRaises(RuntimeError):
+                self.pm.play(film, apply_memory=False)
+        self.assertTrue(self.pm._reporter.drain(5))
+        self.assertIs(self.pm._video, film, "a playing film was ended")
+        self.pm.journal.never("server.stop:" + film.item_id)
+
+    def test_a_restart_with_no_readable_position_keeps_the_last_one(self):
+        """C17: mpv cannot say where it is mid-reload; the stop carries the
+        last known position, not 0."""
+        film = self.video("unread", has_next=True)
+        self.play(film)
+        self.pm._last_playback_position = 42.0
+        self.stop_while_loading(film, offset=None)
+        self.assert_ended_at(film, 42.0)
+
+    def test_a_restart_whose_renegotiation_has_no_source(self):
+        """C5: the failed answer has already replaced the ids; the stop is
+        the one captured before it, at the restart's position."""
+        film = self.video("nosource", has_next=True)
+        self.play(film)
+
+        def no_source():
+            film.media_source = None
+            return None
+        film.get_playback_url = no_source
+        self.pm.play(film, 42.0, apply_memory=False)
+        self.assertTrue(self.pm._reporter.drain(5))
+        self.assert_ended_at(film, 42.0)
+
+    def test_a_lone_film_stopped_during_a_track_change(self):
+        """No next item, so mpv's `playback-abort` queues the finish: that
+        must not report the film finished, before or after the stop. The
+        fake does not fire it (`_go_idle`), so both orders by hand."""
+        for order in ("before-stop", "after-stop"):
+            self.pm.journal.reset()
+            self.client.stops.clear()
+            film = self.video("lone-" + order, has_next=False)
+            self.play(film)
+            real_abort = self.pm._abort_load
+
+            def abort_then_fire(_real=real_abort, _order=order):
+                _real()
+                if _order == "before-stop":
+                    self.pm._player.fire_property("playback-abort", True)
+            with mock.patch.object(self.pm, "_abort_load", abort_then_fire):
+                self.stop_while_loading(film, offset=42.0)
+            if order == "after-stop":
+                self.pm._player.fire_property("playback-abort", True)
+            while not self.pm.evt_queue.empty():
+                func, args = self.pm.evt_queue.get_nowait()
+                func(*args)
+            self.assertTrue(self.pm._reporter.drain(5))
+            self.assert_ended_at(film, 42.0)
+            self.assertEqual(1, len(self.client.stops), order)
+
+    def test_the_stop_and_the_commit_take_turns(self):
+        """F2 at the decision itself: Stop has read the start as in flight
+        and is about to mark it cancelled when the start tries to commit.
+        One section of `_START_LOCK` makes the commit wait and then end the
+        film; read and write as two steps let it play and the Stop vanish."""
+        film = self.video("turns", live=False)
+        stopper = []
+
+        class Paused(player_module._Start):
+            """Holds the Stop between its read and its write, for as long
+            as the start could take to commit."""
+
+            @property
+            def cancelled(self):
+                return self.__dict__.get("_c", False)
+
+            @cancelled.setter
+            def cancelled(self, value):
+                if value and stopper and \
+                        threading.current_thread() is stopper[0]:
+                    deadline = time.monotonic() + 1
+                    while (self.outcome != "played"
+                           and time.monotonic() < deadline):
+                        time.sleep(0.005)
+                self.__dict__["_c"] = value
+
+        def stop_from_the_phone(*a, _real=self.pm.set_paused, **k):
+            if not stopper:
+                t = threading.Thread(target=self.pm.request_stop,
+                                     daemon=True)
+                stopper.append(t)
+                t.start()
+                time.sleep(0.05)
+            return _real(*a, **k)
+        with mock.patch.object(player_module, "_Start", Paused), \
+                mock.patch.object(self.pm, "set_paused", stop_from_the_phone):
+            self.durations = getattr(self, "durations", 99.0) + 1
+            answer_duration(self, self.pm, self.durations)
+            self.pm.play(film, 0, apply_memory=False)
+            stopper[0].join(5)
+        self.assertTrue(self.pm._reporter.drain(5))
+        self.assertIsNone(self.pm._video, "the film played on after the Stop")
+
+    def test_the_loading_screens_cancel_as_the_start_plays(self):
+        """C1: the start has just committed and still holds the lock; the
+        loading screen's Cancel finds nothing to cancel, so it is a Stop,
+        and the screen enters the library at once, ending the HUD session.
+        The Stop must survive that."""
+        from jellyfin_mpv_shim.mpvtk_browser.gateway import PlayerGateway
+
+        for n in range(3):
+            film = self.video("cancelled-late%d" % n, live=False)
+            self.play(film)
+            held, go = threading.Event(), threading.Event()
+
+            def finishing():
+                with self.pm._lock:     # the tail of a committed start
+                    held.set()
+                    go.wait(5)
+            t = threading.Thread(target=finishing, daemon=True)
+            t.start()
+            self.assertTrue(held.wait(5))
+            with mock.patch.object(player_module, "playerManager", self.pm):
+                self.assertFalse(PlayerGateway().cancel_load())
+            self.pm.end_hud_session()   # what entering the library does
+            go.set()
+            t.join(5)
+            while not self.pm.evt_queue.empty():
+                func, args = self.pm.evt_queue.get_nowait()
+                func(*args)
+            self.assertTrue(self.pm._reporter.drain(5))
+            self.assertIsNone(self.pm._video,
+                              "the film played on under the library")
+
+    def test_a_click_that_starts_nothing_ends_its_spinner(self):
+        """A click whose item cannot start (no client and no local copy)
+        makes no start, so the gateway has the player say so: the browser
+        hears it, and a stopped push returns the window."""
+        from jellyfin_mpv_shim.mpvtk_browser.gateway import PlayerGateway
+        from jellyfin_mpv_shim.mpvtk_browser.gateway import deps
+
+        for n in range(3):
+            before = self.pushed_stopped()
+            with mock.patch.object(player_module, "playerManager", self.pm), \
+                    mock.patch.object(deps, "clientManager",
+                                      mock.Mock(clients={})):
+                PlayerGateway().play_list(["missing%d" % n], "gone", 0)
+            self.assertEqual(before + 1, self.pushed_stopped(), n)
+            self.pm.journal.order("ui.ended:unplayable",
+                                  "test:pushed-stopped")
+
+    def test_a_resumed_start_stopped_before_it_plays_keeps_its_place(self):
+        """C3: held at its resume point, mpv may have no position yet; the
+        stop carries the resume point, not 0."""
+        film = self.video("resumed", live=False)
+        fired = []
+
+        def stop_here(*a, _real=self.pm.set_paused, **k):
+            if not fired:
+                fired.append(1)
+                self.pm._player.playback_time = None
+                self.assertTrue(self.pm.request_stop())
+            return _real(*a, **k)
+        with mock.patch.object(self.pm, "set_paused", stop_here):
+            self.durations = getattr(self, "durations", 99.0) + 1
+            answer_duration(self, self.pm, self.durations)
+            self.pm.play(film, 1800.0, apply_memory=False)
+        self.assertTrue(self.pm._reporter.drain(5))
+        self.assert_ended_at(film, 1800.0)
+
+    def test_a_start_that_lost_the_window_touches_nothing(self):
+        """C4: A is replaced by B, which plays before A gets the lock. A
+        must not write mpv state, announce itself, or stop B's file."""
+        a, b = self.video("lost", live=False), self.video("won", live=False)
+        announced = []
+        self.pm.on_load_start = lambda info: announced.append(info)
+        s = self.pm._open_start(a, 0)
+        self.play(b)
+        mark = len(self.pm.journal.entries())
+        del announced[:]
+        with self.assertRaises(player_module._StartEnded):
+            self.pm._play_media(a, "http://example.invalid/lost.ts", 0,
+                                start=s)
+        self.assertIs(self.pm._video, b)
+        self.assertEqual([], announced, "the lost start put up a spinner")
+        self.assertFalse(
+            [e for e in self.pm.journal.entries()[mark:]
+             if e.startswith("mpv.cmd:stop") or e.startswith("mpv.play")],
+            "the lost start touched mpv")
+
+    def test_a_first_group_item_stopped_early_leaves_the_group_too(self):
+        """C6: a local Stop during PlaybackInfo of a SyncPlay queue's first
+        item releases SyncPlay, as `stop()` would."""
+        self.pm.syncplay.join_group("group")
+        for how in ("stopped", "failed"):
+            film = self.video("group-first-" + how, live=False)
+            released = []
+            with mock.patch.object(self.pm, "_release_syncplay",
+                                   lambda: released.append(1)):
+                def answer(_real=film.get_playback_url, _how=how):
+                    if _how == "failed":
+                        raise RuntimeError("PlaybackInfo refused")
+                    self.assertTrue(self.pm.request_stop())
+                    return _real()
+                film.get_playback_url = answer
+                try:
+                    self.pm.play(film, apply_memory=False)
+                except RuntimeError:
+                    pass
+            self.assertEqual([1], released, how)
+
+    def test_a_start_that_cannot_report_still_ends(self):
+        """C9: the server half raising must not skip the rest."""
+        for n in range(3):
+            before = self.pushed_stopped()
+            film = self.video("noreport%d" % n)
+            with mock.patch.object(self.pm, "_end_unplayed",
+                                   side_effect=RuntimeError("catalog")):
+                self.stop_while_loading(film)
+            self.assertIsNone(self.pm._video)
+            self.assertEqual(before + 1, self.pushed_stopped(), n)
+            self.pm.journal.order("ui.ended:cancelled", "test:pushed-stopped")
+
+    def test_a_click_beats_the_automatic_advance(self):
+        """C14: a song ends as a film is clicked; the click wins, and the
+        advance gives way (owner, 2026-12-20: "User beats auto where
+        possible")."""
+        for in_flight in (False, True):
+            with self.subTest(in_flight=in_flight):
+                song = self.video("song-%s" % in_flight, live=False,
+                                  has_next=True)
+                song.parent.get_next = lambda: mock.Mock(
+                    video=self.video("next"))
+                self.play(song)
+                if in_flight:       # a click's start, between mint and file
+                    film = self.pm._open_start(self.video("clicked"), 0)
+                    self.addCleanup(self.pm._close_start, film)
+                self.assertTrue(self.pm._finished_lock.acquire(False))
+                with mock.patch.object(self.pm, "play") as advance, \
+                        mock.patch.object(player_module.settings,
+                                          "auto_play", True):
+                    self.pm.finished_callback(True, self.pm._play_epoch)
+                self.assertEqual(not in_flight, advance.called,
+                                 "the control did not advance" if not
+                                 in_flight else "the advance beat the click")
+                if self.pm._finished_lock.locked():
+                    self.pm._finished_lock.release()
+
+    def test_a_report_from_the_dead_mpv_marks_only_its_own_film(self):
+        """`_report_stopped_offline` runs on a daemon thread; a start can
+        have replaced the film by the time it reports."""
+        old, new = self.video("old", live=False), self.video("new", live=False)
+        self.play(old)
+        self.pm._video = new                    # the start that overtook it
+        with mock.patch.object(self.pm, "_record_progress") as record:
+            self.pm._report_stopped_offline(old)
+        self.assertTrue(self.pm._reporter.drain(5))
+        self.assertTrue(old.stop_reported)
+        self.assertFalse(getattr(new, "stop_reported", False),
+                         "the new film was marked stopped")
+        for call in record.call_args_list:
+            self.assertIs(call.args[0], old,
+                          "progress was recorded against the new film")
+
 
 if __name__ == "__main__":
     unittest.main()

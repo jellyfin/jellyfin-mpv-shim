@@ -84,6 +84,7 @@ def _pm(video):
 
     pm = PlayerManager.__new__(PlayerManager)
     pm._video = video
+    pm._start_in_progress = False
     return pm
 
 

@@ -1151,7 +1151,7 @@ class LoopFileNeverOutlivesAudioTest(unittest.TestCase):
 
         from jellyfin_mpv_shim import player as player_mod
 
-        src = inspect.getsource(player_mod.PlayerManager._play_media)
+        src = inspect.getsource(player_mod.PlayerManager._load_and_commit)
         for needle in (self.WRITE, self.PLAY, self.RETURN):
             self.assertIn(needle, src,
                           "the statement this test orders has moved or been "
@@ -1226,7 +1226,7 @@ class LoopFileNeverOutlivesAudioTest(unittest.TestCase):
 
         from jellyfin_mpv_shim import player as player_mod
 
-        src = inspect.getsource(player_mod.PlayerManager._play_media)
+        src = inspect.getsource(player_mod.PlayerManager._load_and_commit)
         write = src[src.index("self._player.loop_file"):][:220]
         self.assertIn("_item_is_audio(video)", write,
                       "the loop-file write asks the player, which still holds "

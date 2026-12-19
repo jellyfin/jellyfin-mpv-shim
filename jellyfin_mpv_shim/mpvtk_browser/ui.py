@@ -334,6 +334,7 @@ class UserInterface:
         # a blank window for the whole playback_timeout and then nothing.
         playerManager.on_load_start = browser.load.on_load_start
         playerManager.on_load_error = browser.load.on_load_error
+        playerManager.on_start_ended = browser.load.on_start_ended
         # Update notices surface in the browser banner (not the MPV OSD).
         playerManager.notify_update = browser.notify_update
         # SyncPlay chatter surfaces on the status line, same reason.

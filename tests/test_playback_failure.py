@@ -344,7 +344,6 @@ class CancelLoadTest(unittest.TestCase):
         pm._lock = threading.RLock()
         pm._loading = False
         pm._start_in_progress = False
-        pm._load_cancelled = False
         pm._load_failed = threading.Event()
         return pm
 
@@ -354,7 +353,7 @@ class CancelLoadTest(unittest.TestCase):
         self.assertTrue(pm.cancel_load())
         self.assertTrue(pm._load_failed.is_set(),
                         "the duration wait was left to run its full timeout")
-        self.assertTrue(pm._load_cancelled)
+        self.assertTrue(pm._start.cancelled)
 
     def test_cancelling_with_no_load_in_flight_is_a_no_op(self):
         pm = self._manager()
@@ -362,7 +361,7 @@ class CancelLoadTest(unittest.TestCase):
         self.assertFalse(pm._load_failed.is_set())
 
     def test_cancelling_works_before_mpv_is_even_asked(self):
-        """The start begins at the click, but _loading only covers the
+        """The start begins at `play()`, but _loading only covers the
         mpv-side wait — it is set one PlaybackInfo round trip later. Gating
         Cancel on _loading made the button do nothing for that whole window,
         while the spinner offering it was already on screen."""
@@ -371,7 +370,7 @@ class CancelLoadTest(unittest.TestCase):
         pm._loading = False              # url still being resolved
         self.assertTrue(pm.cancel_load(),
                         "Cancel was dropped during the PlaybackInfo fetch")
-        self.assertTrue(pm._load_cancelled)
+        self.assertTrue(pm._start.cancelled)
 
     def test_cancel_takes_no_lock(self):
         """It is called straight from the UI thread while _play_media holds
@@ -481,8 +480,8 @@ class BrowseWindowMustNotAbortALoadTest(unittest.TestCase):
         self.assertTrue(pm._showing_browse_bg,
                         "the flag still disagrees with the window")
         self.assertFalse(pm._browse_bg_deferred)
-        self.assertEqual([True], pm.told, "the library was told it was busy "
-                                          "and never that it is over")
+        # Telling the library is `_finish_start`'s, for every start that
+        # did not play (tests/integration/test_playback_start.py).
 
 
 class AbortedStartActuallyStopsMpvTest(unittest.TestCase):
@@ -552,27 +551,28 @@ class CancelRacesTest(unittest.TestCase):
         pm._lock = threading.RLock()
         pm._loading = False
         pm._start_in_progress = False
-        pm._load_cancelled = False
         pm._load_failed = threading.Event()
         return pm
 
-    def test_a_new_start_clears_a_stale_cancel(self):
-        """cancel_load only sets a flag. Without play() resetting it, a
-        cancel would poison the next start."""
+    def test_a_cancel_is_aimed_at_its_own_start(self):
+        """A cancel marks the start in flight, not the player: the next
+        start begins uncancelled, three times over."""
         pm = self._manager()
-        pm._start_in_progress = True
-        pm.cancel_load()
-        self.assertTrue(pm._load_cancelled)
-
-        # What play() does on entry, before resolving the url.
-        pm._load_cancelled = False
-        pm._start_in_progress = True
-        self.assertFalse(pm._load_cancelled,
-                         "a stale cancel would kill the next playback")
+        pm._video = None
+        for _ in range(3):
+            first = pm._open_start(object(), 0)
+            self.assertTrue(pm.cancel_load())
+            nxt = pm._open_start(object(), 0)
+            self.assertTrue(first.cancelled)
+            self.assertFalse(nxt.cancelled,
+                             "a stale cancel would kill the next playback")
+            pm._close_start(nxt)
 
     def test_cancel_is_rejected_once_the_start_has_finished(self):
         pm = self._manager()
-        pm._start_in_progress = False        # play() returned
+        pm._video = None
+        s = pm._open_start(object(), 0)
+        pm._commit_start(s)
         self.assertFalse(pm.cancel_load())
-        self.assertFalse(pm._load_cancelled,
-                         "a cancel after the fact would arm the next start")
+        self.assertFalse(s.cancelled,
+                         "a cancel after the fact would end the film unseen")

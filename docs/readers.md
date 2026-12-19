@@ -622,8 +622,8 @@ goes through `run_action`, which can defer it behind the page or drop it.
 The claim's answer runs the other way. **True means the window is empty**, and a reader that believes its
 page is up shows it again. A song replaces the page while the library stays up, so the reader never
 yields and would not know. During a start the answer is "busy". If that start then does not end up
-playing, `_abort_load` says "stopped", and the reader asks again. Only if it was asked: a cast that fails
-to open over a page with no claim in between leaves the reader blank (`docs/do-not-fix.md` F70).
+playing, `_finish_start` says "stopped", and the reader asks again, claim or no claim
+(`docs/do-not-fix.md` F70).
 
 ### 5.3 `keepaspect` is the trap, twice
 
