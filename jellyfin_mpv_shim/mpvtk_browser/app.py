@@ -951,7 +951,9 @@ class MpvtkBrowser(DialogsMixin, LiveTvDialogsMixin, AuthMixin, SettingsMixin,
                 else:
                     continue
                 if route is self.route:
-                    self._load_route(route)
+                    # This runs on a pool worker; build() loads it on the
+                    # loop thread. Routes further back reload on landing.
+                    route["_reload"] = True
         self.invalidate()
 
     def _refetch_underneath(self, route):
@@ -3207,6 +3209,8 @@ class MpvtkBrowser(DialogsMixin, LiveTvDialogsMixin, AuthMixin, SettingsMixin,
         # double, an embedder) still has composited rows to shed.
         self._shed_caches_on_screen_change()
         route = self.route
+        if route.pop("_reload", None):
+            self._load_route(route)
         if route["kind"] in LIVE_KINDS:
             self._poll_live_tv(route)
         content = self._render_route(route, size)

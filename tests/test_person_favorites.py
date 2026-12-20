@@ -177,6 +177,24 @@ class PersonFavoritesTest(unittest.TestCase):
         self.b._pool.drain()
         self.assertNotIn("fav-people-p1", ids(build_scene(self.b)[0]))
 
+    def test_a_pool_worker_never_loads_a_page_itself(self):
+        """The write lands on a pool worker (`ItemActions._fire`); page loads
+        are the loop thread's (docs/browser-shell.md, the thread contract).
+        The worker marks the page, and the next build reloads it."""
+        self._open_favorites()
+        build_scene(self.b)
+        loads = []
+        real = self.b._load_route
+        self.b._load_route = lambda route, epoch=None: (
+            loads.append(route["kind"]), real(route, epoch))
+        self.src.favorite_rows = []
+        self.b._favorite_changed(dict(PERSON), "srv1", False)
+        self.assertEqual([], loads, "the worker started a page load")
+        self.assertNotIn("fav-people-p1", ids(build_scene(self.b)[0]))
+        self.assertEqual(["favorites"], loads)
+        build_scene(self.b)
+        self.assertEqual(["favorites"], loads, "it reloaded on every frame")
+
     def test_removing_a_person_on_page_two_keeps_the_reading_position(self):
         self._open_favorites()
         self.src.list_items = [
