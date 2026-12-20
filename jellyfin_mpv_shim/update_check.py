@@ -3,7 +3,6 @@ import datetime
 import logging
 import re
 import time
-import webbrowser
 
 from urllib.parse import urljoin, urlsplit
 
@@ -272,7 +271,12 @@ class UpdateChecker:
 
     def open(self):
         self.playerManager.set_fullscreen(False)
+        from .system_open import open_url
+
         try:
-            webbrowser.open(self.release_url + "latest")
+            ok, _method = open_url(self.release_url + "latest")
         except Exception:
             log.error("Could not open release URL.", exc_info=True)
+            return
+        if not ok:
+            log.error("Could not open release URL.")

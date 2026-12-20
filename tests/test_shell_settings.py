@@ -225,7 +225,8 @@ class TestSettings(unittest.TestCase):
         b = MpvtkBrowser(app=None, source=FakeSource())
         opened = []
         b.controller = type("Ctl", (), {
-            "open_config_folder": lambda self: opened.append(True)})()
+            "open_config_folder":
+                lambda self: opened.append(True) or (True, "xdg-open")})()
         # The click goes through `_client_call`, which is deliberately
         # asynchronous -- reaching outside the process must not stall the
         # loop thread. Inline here, or the assertion below races the pool.
@@ -235,6 +236,18 @@ class TestSettings(unittest.TestCase):
         self.assertIn("set-open-config", {n.get("id") for n in nodes})
         handlers["set-open-config"]["click"]()
         self.assertEqual(len(opened), 1)
+
+    def test_a_folder_that_would_not_open_says_so(self):
+        """No opener on the box, or the portal refused: before, the click
+        did nothing and said nothing."""
+        b = MpvtkBrowser(app=None, source=FakeSource())
+        b.controller = type("Ctl", (), {
+            "open_config_folder": lambda self: (False, None)})()
+        b._pool = _SyncPool()
+        b.open_settings("playback")
+        _nodes, handlers = layout(b.build((1280, 720)), 1280, 720)
+        handlers["set-open-config"]["click"]()
+        self.assertEqual("Could not open the config folder.", b.status)
 
     def test_the_other_config_tabs_do_not_carry_it(self):
         """It is on Playback because that is where the notes point at

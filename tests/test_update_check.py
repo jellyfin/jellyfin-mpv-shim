@@ -530,5 +530,25 @@ class RepositoryMoveTest(unittest.TestCase):
 
 
 
+class TheReleaseLinkOpensThroughSystemOpenTest(unittest.TestCase):
+    """The OSD menu's "Release Info" path: the same opener, allowlist and
+    honest answer as every other link."""
+
+    def test_open_uses_open_url_and_never_webbrowser(self):
+        import webbrowser
+
+        from jellyfin_mpv_shim import system_open
+
+        player = FakePlayer(with_ui=False)
+        player.set_fullscreen = lambda value: None
+        chk = UpdateChecker(player)
+        with mock.patch.object(system_open, "open_url",
+                               return_value=(True, "xdg-open")) as opened, \
+                mock.patch.object(webbrowser, "open") as browser:
+            chk.open()
+        opened.assert_called_once_with(chk.release_url + "latest")
+        browser.assert_not_called()
+
+
 if __name__ == "__main__":
     unittest.main()

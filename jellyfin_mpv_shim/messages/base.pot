@@ -6863,6 +6863,12 @@ msgstr ""
 msgid "Copied %d log lines."
 msgstr ""
 
+#. Settings, a short status line after the "Open Config Folder" button did
+#. not manage to open the folder in the system file manager.
+#: jellyfin_mpv_shim/mpvtk_browser/settings/logs.py
+msgid "Could not open the config folder."
+msgstr ""
+
 #. State beside a server in Settings: the application can reach it.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "Connected"

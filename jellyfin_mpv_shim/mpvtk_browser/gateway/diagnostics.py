@@ -21,8 +21,9 @@ class DiagnosticsMixin(GatewayCore):
         own release URL, and a desktop opener hands ``file://`` or a
         registered application scheme to whatever claims it. It uses the same
         opener list the rest of the app does, which in a Flatpak means
-        ``xdg-open`` and therefore the portal, where ``webbrowser`` looks for
-        a browser *inside* the sandbox and finds none. And it answers whether
+        ``xdg-open`` and therefore the portal (``webbrowser`` happens to find
+        the same ``xdg-open`` first, but only by the order it probes in).
+        And it answers whether
         it worked, so a caller can say so; ``webbrowser.open``'s return value
         is famously optimistic and this one ignored it anyway.
         """
@@ -92,24 +93,21 @@ class DiagnosticsMixin(GatewayCore):
             player=player)
 
     def open_config_folder(self):
-        """Reveal the config directory. The tray menu used to be the only way
-        to reach it, and the mpvtk browser has no tray."""
-        import subprocess
-        import sys
+        """Reveal the config directory. ``(ok, method)``, as ``open_url``.
 
+        Through ``system_open`` for its opener list (``gio``, ``kde-open``
+        when ``xdg-open`` is missing) and its detached spawn, and so a
+        failure can be said instead of swallowed."""
         from ... import conffile
         from ...constants import APP_NAME
+        from ...system_open import open_path
 
         path = os.path.dirname(conffile.get(APP_NAME, "conf.json"))
         try:
-            if sys.platform == "darwin":
-                subprocess.Popen(["open", path])
-            elif sys.platform == "win32":
-                os.startfile(path)  # noqa: S606 - documented Windows API
-            else:
-                subprocess.Popen(["xdg-open", path])
+            return open_path(path)
         except Exception:
             log.error("could not open config folder %s", path, exc_info=True)
+            return False, None
 
     @staticmethod
     def can_restart():
