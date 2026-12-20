@@ -119,6 +119,7 @@ class Relay:
 
     def __init__(self, upstream, host="127.0.0.1"):
         self.upstream = upstream
+        self._first_upstream = upstream
         self.mode = "pass"
         self.requests = []          # [(method, path)] in the order sent
         #: [(path, bytearray)] for every request carrying a body, in order:
@@ -200,6 +201,20 @@ class Relay:
     def _should_hold(self, data):
         return self._matches(self._hold, data)
 
+    def repoint(self, upstream):
+        """Forward to ``upstream`` from now on: the same address, another
+        server behind it. Every open connection is closed first, so none to
+        the old server straddles the change (a kept-alive one would carry
+        the next request there), and the record starts empty."""
+        mode = self.mode
+        self.cut()
+        self.upstream = upstream
+        for seen in (self.requests, self.bodies, self.redirects,
+                     self.request_tokens, self.ranges):
+            del seen[:]
+        if mode != "cut":
+            self.restore()
+
     def restore(self):
         """Back to ``pass``. Anything held or stalled is reset, not
         delivered; the app reconnects on its own."""
@@ -223,7 +238,9 @@ class Relay:
     def reset(self):
         """Pass everything at full speed, nothing held or failing, and forget
         what was recorded: a relay shared by a class's tests starts each one
-        clean."""
+        clean, in front of the server it was made for."""
+        if self.upstream != self._first_upstream:
+            self.repoint(self._first_upstream)
         self.fail(None)
         self.drop_held()
         self.throttle(None)

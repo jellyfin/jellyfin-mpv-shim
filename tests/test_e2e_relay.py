@@ -214,6 +214,32 @@ class RelayTest(unittest.TestCase):
         self.assertGreater(slow, 0.5)
         self.assertLess(fast, slow / 3)
 
+    def test_repoint_moves_new_connections_and_drops_old_ones(self):
+        class Other(_Handler):
+            def do_GET(self):
+                body = b'{"ServerName": "other"}'
+                self.send_response(200)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+        other = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Other)
+        other.daemon_threads = True
+        threading.Thread(target=other.serve_forever, daemon=True).start()
+        self.addCleanup(other.server_close)
+        self.addCleanup(other.shutdown)
+
+        kept = self._conn()
+        self.assertEqual(200, self._get(kept)[0])       # keep-alive, open
+        self.relay.repoint(("127.0.0.1", other.server_address[1]))
+        self.assertEqual([], self.relay.requests)
+        with self.assertRaises((OSError, http.client.HTTPException)):
+            self._get(kept)          # it must not carry on to the old one
+        self.assertEqual(b'{"ServerName": "other"}',
+                         self._get(self._conn())[1])
+        self.relay.reset()
+        self.assertEqual(b'{"ServerName": "fake"}',
+                         self._get(self._conn())[1])
+
     def test_a_redirect_is_recorded(self):
         self.assertEqual(302, self._get(self._conn(), "/redirect")[0])
         self.assertEqual([302], self.relay.redirects)
