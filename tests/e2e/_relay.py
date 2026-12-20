@@ -16,15 +16,22 @@ it buffered: late bytes would arrive at a moment no test chose. A request
 forwarded before the stall began cannot be taken back, and tests must not
 assume it can.
 
-Plain HTTP only, like the QA server, so the relay can read what passes:
+``Relay(..., tls=make_tls(dir))`` serves https instead, terminating TLS
+here and forwarding plain HTTP, so what passes can still be read.
+
+Plain HTTP upstream, like the QA server, so the relay can read what passes:
 ``requests`` is every HTTP request line the app sent, in order, and
 ``redirects`` is every 3xx the server answered (a redirect could move the app
 off the relay's address). The plan this implements is
 ~/Desktop/mpv-shim-offline-e2e-plan.md, "Architecture" item 5.
 """
 
+import os
 import re
+import shutil
 import socket
+import ssl
+import subprocess
 import threading
 import time
 
@@ -34,6 +41,41 @@ _STATUS_LINE = re.compile(rb"^HTTP/1\.[01] (3\d\d) ")
 _RANGE = re.compile(rb"\r\nRange: *([^\r\n]+)", re.I)
 _TOKEN = re.compile(rb'(?:Token="([^"]+)"|X-Emby-Token: *([^\r\n]+)|'
                     rb'[?&]api_key=([^&\s]+))', re.I)
+
+
+def make_tls(directory):
+    """A CA and a leaf for ``localhost``/127.0.0.1 it signed, made with
+    `openssl` in ``directory``. Returns ``(server context, CA file)``, or
+    None when `openssl` is not installed."""
+    if not shutil.which("openssl"):
+        return None
+    ca, ca_key = (os.path.join(directory, n) for n in ("ca.pem", "ca.key"))
+    leaf, key, csr, ext = (os.path.join(directory, n) for n in (
+        "leaf.pem", "leaf.key", "leaf.csr", "leaf.ext"))
+
+    def run(*args):
+        subprocess.run(["openssl"] + list(args), check=True,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    run("req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "2",
+        "-subj", "/CN=jms-e2e CA", "-keyout", ca_key, "-out", ca,
+        # Python 3.13 verifies strictly: a CA without key usage is refused.
+        "-addext", "basicConstraints=critical,CA:TRUE",
+        "-addext", "keyUsage=critical,keyCertSign,cRLSign")
+    run("req", "-newkey", "rsa:2048", "-nodes", "-subj", "/CN=localhost",
+        "-keyout", key, "-out", csr)
+    with open(ext, "w", encoding="utf-8") as fh:
+        fh.write("subjectAltName=DNS:localhost,IP:127.0.0.1\n"
+                 "basicConstraints=CA:FALSE\n"
+                 "keyUsage=critical,digitalSignature,keyEncipherment\n"
+                 "extendedKeyUsage=serverAuth\n"
+                 "subjectKeyIdentifier=hash\n"
+                 "authorityKeyIdentifier=keyid\n")
+    run("x509", "-req", "-in", csr, "-CA", ca, "-CAkey", ca_key,
+        "-CAcreateserial", "-days", "2", "-extfile", ext, "-out", leaf)
+    ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    ctx.load_cert_chain(leaf, key)
+    return ctx, ca
 
 
 class _Flow:
@@ -49,6 +91,11 @@ class _Flow:
 
     def start(self):
         try:
+            if self.relay.tls is not None:
+                self.client.settimeout(5)
+                self.client = self.relay.tls.wrap_socket(self.client,
+                                                         server_side=True)
+                self.client.settimeout(None)
             self.upstream = socket.create_connection(self.relay.upstream,
                                                      timeout=10)
             self.upstream.settimeout(None)
@@ -117,7 +164,9 @@ class Relay:
     """``Relay(("127.0.0.1", 8096))``; ``relay.address`` is what the app is
     given. ``close()`` when done (also a context manager)."""
 
-    def __init__(self, upstream, host="127.0.0.1"):
+    def __init__(self, upstream, host="127.0.0.1", tls=None):
+        """``tls``: what `make_tls` returns, to serve https."""
+        self.tls = tls[0] if tls else None
         self.upstream = upstream
         self._first_upstream = upstream
         self.mode = "pass"
@@ -141,10 +190,24 @@ class Relay:
         self._listener.bind((host, 0))
         self._listener.listen(64)
         self.port = self._listener.getsockname()[1]
-        self.address = "http://%s:%d" % (host, self.port)
+        self._listeners = [self._listener]
+        if host == "127.0.0.1":
+            # `localhost` tries ::1 first on Windows, and a refused ::1
+            # costs 2 s there -- the app's whole probe timeout, so an
+            # address named `localhost` looked dead (gate 340-g2).
+            try:
+                six = socket.socket(socket.AF_INET6, socket.SOCK_STREAM)
+                six.bind(("::1", self.port))
+                six.listen(64)
+                self._listeners.append(six)
+            except OSError:
+                pass        # no IPv6 loopback: nothing to wait on either
+        self.address = "%s://%s:%d" % ("https" if tls else "http", host,
+                                       self.port)
         self._running = True
-        threading.Thread(target=self._accept, daemon=True,
-                         name="relay-accept").start()
+        for listener in self._listeners:
+            threading.Thread(target=self._accept, args=(listener,),
+                             daemon=True, name="relay-accept").start()
 
     # -- modes ---------------------------------------------------------
 
@@ -290,10 +353,10 @@ class Relay:
 
     # -- internals -----------------------------------------------------
 
-    def _accept(self):
+    def _accept(self, listener):
         while self._running:
             try:
-                client, _ = self._listener.accept()
+                client, _ = listener.accept()
             except OSError:
                 return
             if self.mode == "cut":
@@ -366,10 +429,11 @@ class Relay:
 
     def close(self):
         self._running = False
-        try:
-            self._listener.close()
-        except OSError:
-            pass
+        for listener in self._listeners:
+            try:
+                listener.close()
+            except OSError:
+                pass
         self._close_all()
 
     def __enter__(self):
