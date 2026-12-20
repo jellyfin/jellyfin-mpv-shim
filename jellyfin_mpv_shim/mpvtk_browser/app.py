@@ -44,6 +44,7 @@ import threading
 import time
 from types import SimpleNamespace
 
+from ..constants import CONNECT_SIGNED_OUT, CONNECT_WRONG_SERVER
 from ..i18n import _
 from ..mpvtk.layout import natural_size
 from ..mpvtk.rawimage import cache_dir
@@ -117,6 +118,11 @@ CHROME_FREE = {"login", "locked", "connecting", "cast", "reader", "comic"}
 # access it was meant to deny. The other three are pre-library screens where
 # nothing can be playing.
 NO_NOW_PLAYING = {"login", "locked", "connecting"}
+
+#: Where the one-time question about a home address does not come up. The
+#: connecting screen is not one of them: the address may be what gets it
+#: connected.
+NO_QUESTIONS = {"login", "locked", "cast", "reader", "comic"}
 
 # Route kinds whose data goes stale on its own. Everything else in the
 # library changes only when this user changes it, so it is loaded once per
@@ -348,8 +354,14 @@ class MpvtkBrowser(DialogsMixin, LiveTvDialogsMixin, AuthMixin, SettingsMixin,
         self._live_page = None
         self._csd = False
         self._maximized = False
-        # Modal dialog: a builder callable -> Dialog node, or None.
+        # Modal dialog: a builder callable -> Dialog node, or None. Read it
+        # through `_open_dialog`, which knows about the lock screen.
         self._dialog = None
+        self._lock_dialog = None
+        # Home addresses the user is to be asked about, and the ones that
+        # have been: (profile, login uuid, address). See _ask_home_address.
+        self._home_waiting = []
+        self._home_answered = set()
         # Download dialog state {"server","item","est","watched"} or None.
         self._dl = None
         # Live TV modals (livetv_dialogs.py): the recording editor and the
@@ -654,7 +666,7 @@ class MpvtkBrowser(DialogsMixin, LiveTvDialogsMixin, AuthMixin, SettingsMixin,
         if (server is not None and route.get("kind") != "home"
                 and (route.get("server") or self.server) != server):
             return False
-        if self._menu is not None or self._dialog is not None:
+        if self._menu is not None or self._open_dialog is not None:
             return False
         if route.get("_loading") or route.get("_refreshing"):
             # Not dropped: the load in flight may have read the server before
@@ -917,10 +929,7 @@ class MpvtkBrowser(DialogsMixin, LiveTvDialogsMixin, AuthMixin, SettingsMixin,
         was the one that did not, which is the same one-step-of-two the test
         for it made: it asserted `_items` and nothing else.
         """
-        route.pop("_data", None)
-        route.pop("_items", None)
-        route.pop("_loading", None)
-        self._pages.reset(route)
+        self._pages.replace(route, "_data", "_items", "_loading")
         self._load_route(route)
 
     def go_forward(self):
@@ -984,10 +993,7 @@ class MpvtkBrowser(DialogsMixin, LiveTvDialogsMixin, AuthMixin, SettingsMixin,
         self._nav.prune(
             lambda r: playlist_id not in (r.get("item_id"), r.get("parent_id")))
         route = self.route
-        route.pop("_data", None)
-        route.pop("_items", None)
-        route.pop("_loading", None)
-        self._pages.reset(route)
+        self._pages.replace(route, "_data", "_items", "_loading")
         self._bump_epoch()
         self._load_route(route)
         self.invalidate()
@@ -1126,8 +1132,10 @@ class MpvtkBrowser(DialogsMixin, LiveTvDialogsMixin, AuthMixin, SettingsMixin,
         """BACK / ESC from a remote or the keyboard. Returns True when it
         consumed the press, so the player can fall back to its own handling
         (leaving fullscreen) at the root of the stack."""
-        if self._dialog is not None:
-            self._close_dialog()
+        dialog = self._open_dialog
+        if dialog is not None:
+            # Its own way out, as ESC takes: some drop state as they close.
+            (dialog().on_dismiss or self._close_dialog)()
             return True
         if self._menu is not None:
             self._close_menu()
@@ -1150,7 +1158,7 @@ class MpvtkBrowser(DialogsMixin, LiveTvDialogsMixin, AuthMixin, SettingsMixin,
         The renderer's mouse group is also live while the playback HUD is
         summoned, where the library is not on screen at all.
         """
-        if not self._browsing or self._dialog is not None \
+        if not self._browsing or self._open_dialog is not None \
                 or self._menu is not None:
             return
         self.go_forward()
@@ -1442,7 +1450,8 @@ class MpvtkBrowser(DialogsMixin, LiveTvDialogsMixin, AuthMixin, SettingsMixin,
 
     def run_async(self, work, on_done, epoch, on_error=None, always=None):
         """Run ``work()`` off the loop thread; apply ``on_done(result)`` only
-        if the epoch still matches (the user hasn't navigated away).
+        if the epoch still matches (the user hasn't navigated away), or if
+        it is None.
 
         The contract — why ``on_error`` is not epoch-gated, why ``always``
         exists, why every callback is individually guarded — lives with the
@@ -1672,14 +1681,11 @@ class MpvtkBrowser(DialogsMixin, LiveTvDialogsMixin, AuthMixin, SettingsMixin,
 
     def _retry_route(self, route):
         route.pop("_error", None)
-        route.pop("_data", None)
-        route.pop("_items", None)
-        route.pop("_loading", None)
         # The page cache goes with the items. `ensure` only rebuilds when the
         # page SIZE changes, so pages left from before the failure would be
         # served straight back -- and `_npages` left set draws the bottom bar
         # over the spinner of a route that is loading again from nothing.
-        self._pages.reset(route)
+        self._pages.replace(route, "_data", "_items", "_loading")
         self._bump_epoch()
         self._load_route(route)
         self.invalidate()
@@ -2396,7 +2402,7 @@ class MpvtkBrowser(DialogsMixin, LiveTvDialogsMixin, AuthMixin, SettingsMixin,
         else:
             self._set_renderer_active(False)
 
-    def _tell_controller(self, name):
+    def _tell_controller(self, name, *args):
         """Fire one of the browse/playback transition callbacks, and survive
         it raising. Returns its result, or None if it raised.
 
@@ -2417,7 +2423,7 @@ class MpvtkBrowser(DialogsMixin, LiveTvDialogsMixin, AuthMixin, SettingsMixin,
         if fn is None:
             return
         try:
-            return fn()
+            return fn(*args)
         except Exception:
             log.exception("controller.%s failed", name)
             return None
@@ -2615,7 +2621,10 @@ class MpvtkBrowser(DialogsMixin, LiveTvDialogsMixin, AuthMixin, SettingsMixin,
         self._browsing = True
         self._minimized = False
         self.hud.shown = False
-        if self._tell_controller("on_browse_enter") is False:
+        # `_comic`, not `_showing`: another thread sets that one after the load.
+        window = self._tell_controller("on_browse_enter",
+                                       self.route.get("_comic") is not None)
+        if window is False:
             # The gateway got mpv's lock behind a video's start and left the
             # window to it -- a yield that landed before this call never
             # reached us (minimized, it was a no-op). So yield here: HUD or
@@ -2639,6 +2648,11 @@ class MpvtkBrowser(DialogsMixin, LiveTvDialogsMixin, AuthMixin, SettingsMixin,
             # A video yielded to while the controller waited for mpv: the
             # last word is the truth, as in _yield.
             return
+        if window is True and self.route.get("_showing"):
+            # The window is empty: a song, or a start that failed, replaced
+            # the comic's page without the window leaving us. The reader puts
+            # it back.
+            self.route["_showing"] = False
         # Whatever just finished may have moved the resume rows, and this is
         # the moment they are about to be looked at. go_back has re-read Home
         # for this reason all along; coming back from PLAYBACK does not go
@@ -2716,8 +2730,10 @@ class MpvtkBrowser(DialogsMixin, LiveTvDialogsMixin, AuthMixin, SettingsMixin,
         self.invalidate()
 
     def on_playstate(self, state):
-        """Registered as playerManager.on_playstate. Drives browse/playback
-        state and the now-playing bar. Audio keeps the browser visible (bar +
+        """Registered as playerManager.on_playstate, which calls it on its
+        playstate relay: one at a time, in order, each read when delivered
+        (player_reporting.push_playstate). Drives browse/playback state and
+        the now-playing bar. Audio keeps the browser visible (bar +
         browsing); video stays yielded to the picture + OSC."""
         # Playback is reporting in, so the load resolved: drop the loading
         # screen (and any stale error) before anything else reads them. A
@@ -2795,13 +2811,20 @@ class MpvtkBrowser(DialogsMixin, LiveTvDialogsMixin, AuthMixin, SettingsMixin,
             self.hud.state = state   # feeds the playback HUD bar
             if self._browsing:
                 self._yield()         # video: yield the window + the OSC
-                if self._held_item() is None:
+                held = self._held_item()
+                if held is None:
                     # The stop landed between the check above and the
-                    # yield, and its enter_browse ran first. Not "a
-                    # different item": an advance mid-yield is still
-                    # playback.
+                    # yield, and its enter_browse ran first.
                     self.hud.state = None
                     self.enter_browse()
+                    return
+                if held is not _UNKNOWN and held != state.get("id"):
+                    # An advance mid-yield. If it was to a song, the song's
+                    # playstate has already put the library back and this
+                    # late yield just took it away (black background behind
+                    # music); a video must keep the window. Only the player
+                    # knows which, so it re-reports what it holds now.
+                    self._tell_controller("refresh_playstate")
                     return
             else:
                 self.invalidate()     # HUD/bar repaint (clock, pause icon)
@@ -2822,13 +2845,13 @@ class MpvtkBrowser(DialogsMixin, LiveTvDialogsMixin, AuthMixin, SettingsMixin,
     def _still_playing(self, state):
         """Whether the player still holds the item ``state`` describes.
 
-        Playstates arrive from several threads unordered: the 1 s ticker's
-        snapshot of a video could land after that video's stop had put the
-        library back, and yielding to it left the library blank after HUD
-        Back. The player clears the item before it reports a stop, so asking
-        before the yield and again after leaves the last word with the truth.
-        Not a lock across on_playstate: that deadlocks a playback start
-        (on_browse_leave -> enable_osc waits on the player's _lock).
+        Playstates arrive in order and are read when delivered, but the
+        player moves on while one is being handled: a stop can land during
+        a video's yield, which then left the library blank after HUD Back.
+        So the browser asks before the yield and again after, and the player
+        has the last word. Not a lock across on_playstate: that deadlocks a
+        playback start (on_browse_leave -> enable_osc waits on the player's
+        _lock).
         """
         held = self._held_item()
         return held is _UNKNOWN or held == state.get("id")
@@ -3185,8 +3208,13 @@ class MpvtkBrowser(DialogsMixin, LiveTvDialogsMixin, AuthMixin, SettingsMixin,
                     else self._tile_menu_node())
             if menu is not None:
                 children.append(menu)
-        if self._dialog is not None:
-            children.append(self._dialog())
+        if (self._home_waiting and self._dialog is None
+                and self._menu is None and not self._locked
+                and route["kind"] not in NO_QUESTIONS):
+            self._ask_home_address()
+        dialog = self._open_dialog
+        if dialog is not None:
+            children.append(dialog())
         toast = window_chrome.toast_node(self, w, h)
         if toast is not None:
             children.append(toast)
@@ -3502,10 +3530,17 @@ class MpvtkBrowser(DialogsMixin, LiveTvDialogsMixin, AuthMixin, SettingsMixin,
         does -- froze the library with no way back. And for a user on a lua
         OSC it switched the mpvtk summon layer on over their OSC.
         Un-engaged, the flag does not matter: none of the renderer's pause
-        paths are live, and the next engage() sends the current value."""
+        paths are live, and the next engage() sends the current value.
+
+        In the library the claim's section lands on top of the renderer's
+        and takes the arrows, so the renderer re-asserts instead (L21 of
+        plan 2026-11-21-mpv-ownership-refactor)."""
         try:
-            if (self.hud is not None and not self._browsing
-                    and self.hud.available() and self.hud.state is not None):
+            if self._browsing:
+                if self.app is not None:
+                    self.app.reassert_browse_input()
+            elif (self.hud is not None and self.hud.available()
+                    and self.hud.state is not None):
                 self.hud.engage()
         except Exception:
             log.debug("could not re-send the HUD config", exc_info=True)
@@ -3756,7 +3791,17 @@ class MpvtkBrowser(DialogsMixin, LiveTvDialogsMixin, AuthMixin, SettingsMixin,
             # pressed it. Say the reconnect failed.
             self.set_status(_("Still can't reach the server."))
             if self.route.get("kind") == "connecting":
-                self.route["_connect_error"] = _("Still can't reach the server.")
+                self.connect_failed(_("Still can't reach the server."))
+            else:
+                # One that did answer needs something from the user, and
+                # Retry will never give it.
+                row = next((s for s in self._servers_snapshot()
+                            if s.get("problem") in (CONNECT_WRONG_SERVER,
+                                                    CONNECT_SIGNED_OUT)),
+                           None)
+                if row is not None:
+                    self.set_status("")
+                    self._server_problem_dialog(row, row["problem"])
             self.invalidate()
 
         self.run_async(work, done, ep)

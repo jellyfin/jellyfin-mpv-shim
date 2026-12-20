@@ -7,7 +7,7 @@ msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-10-24 02:13-0400\n"
-"PO-Revision-Date: 2026-11-14 10:54+0000\n"
+"PO-Revision-Date: 2026-11-30 20:05+0000\n"
 "Last-Translator: Alen Bajo <abajo62@gmail.com>\n"
 "Language-Team: Croatian <https://translate.jellyfin.org/projects/jellyfin/"
 "jellyfin-mpv-shim/hr/>\n"
@@ -17,7 +17,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
 "n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2;\n"
-"X-Generator: Weblate 2026.11\n"
+"X-Generator: Weblate 2026.11.2\n"
 "Generated-By: pygettext.py 1.5\n"
 
 #. Stands in for a book's file format when the server did not say what it
@@ -458,7 +458,7 @@ msgstr "Video preferencije"
 #. holding playback behaviour options.
 #: jellyfin_mpv_shim/menu.py
 msgid "Player Preferences"
-msgstr "Preference izvođača"
+msgstr "Postavke reproduktora"
 
 #. Entry that dismisses the in-player menu. An imperative verb.
 #: jellyfin_mpv_shim/menu.py
@@ -1676,14 +1676,14 @@ msgstr "Format piksela"
 #. refer back to. Short for "reference frames".
 #: jellyfin_mpv_shim/mpvtk_browser/components/media_info.py
 msgid "Ref frames"
-msgstr "Ref okviri"
+msgstr "Referentne sličice"
 
 # seeded from jellyfin-web: MediaInfoRotation
 #. Row label in the Media Info panel: how far the picture must be turned to
 #. be upright, in degrees.
 #: jellyfin_mpv_shim/mpvtk_browser/components/media_info.py
 msgid "Rotation"
-msgstr "Okretanje"
+msgstr "Zakretanje"
 
 #. Flag row in the Media Info panel, marking the stream a player picks when
 #. the viewer has expressed no preference. Split from the settings dropdown
@@ -1727,14 +1727,14 @@ msgstr "Naslov DV"
 #. version number.
 #: jellyfin_mpv_shim/mpvtk_browser/components/media_info.py
 msgid "DV version major"
-msgstr "DV verzija glavna"
+msgstr "Glavna DV verzija"
 
 # seeded from jellyfin-web: LabelVersion
 #. Row label in the Media Info panel: the minor part of the Dolby Vision
 #. version number.
 #: jellyfin_mpv_shim/mpvtk_browser/components/media_info.py
 msgid "DV version minor"
-msgstr "DV verzija manja"
+msgstr "Sporedna DV verzija"
 
 # seeded from jellyfin-web: MediaInfoDvProfile
 #. Row label in the Media Info panel: which Dolby Vision profile the video
@@ -1795,7 +1795,7 @@ msgstr "%.1f Mbps"
 #. Jellyfin Web uses the same four words.
 #: jellyfin_mpv_shim/mpvtk_browser/components/media_info.py
 msgid "Direct playing"
-msgstr "Izravno sviranje"
+msgstr "Izravna reprodukcija"
 
 # seeded from jellyfin-web: DirectStreaming
 #. How the video is reaching this device: the server is repackaging the
@@ -1905,7 +1905,7 @@ msgstr "Broj sličica u sekundi ovog videozapisa nije podržan"
 #. frames the codec refers back to.
 #: jellyfin_mpv_shim/mpvtk_browser/components/media_info.py
 msgid "Reference frames are not supported"
-msgstr "Referentni okviri nisu podržani"
+msgstr "Referentne sličice nisu podržane"
 
 # seeded from jellyfin-web: AnamorphicVideoNotSupported
 #. One reason the server gives for having to re-encode: the picture is
@@ -2249,7 +2249,7 @@ msgstr "Prilagođeni OSC"
 #. Player Controls); stored as "none".
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "No player controls"
-msgstr "Nema kontrola igrača"
+msgstr "Nema kontrola reproduktora"
 
 #. Choice in the "Text size" dropdown (Settings > Browse > Theme); stored
 #. as "0.75".
@@ -2781,7 +2781,7 @@ msgstr "Sakrij naslovnu traku radne površine"
 #. Player Controls).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Player Controls Style"
-msgstr "Stil kontrole igrača"
+msgstr "Stil kontrola eproduktora"
 
 #. Label of the checkbox for the "thumbnail_enable" setting (Settings >
 #. Playback > Player Controls).
@@ -2916,19 +2916,19 @@ msgstr "Preglednik biblioteke u punom zaslonu"
 #. General > Input).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Block Player Keybinds While Browsing"
-msgstr "Blokira tipkovničke prečace tijekom pregledavanja"
+msgstr "Blokira tipkovničke prečace tijekom reprodukcije"
 
 #. Label of the checkbox for the "hud_grab_keys" setting (Settings >
 #. Playback > Player Controls).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Always Bind Arrow Keys to Player Controls"
-msgstr "Uvijek dodijelite tipke sa strelicama kontroli igrača"
+msgstr "Uvijek dodijelite tipke sa strelicama kontroli reproduktora"
 
 #. Label of the text field for the "hud_wake_key" setting (Settings >
 #. Playback > Player Controls).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Player Controls Activation Key"
-msgstr "Aktivacijski ključ za kontrole igrača"
+msgstr "Aktivacijski ključ za kontrole reproduktora"
 
 # seeded from jellyfin-web: SelectAll
 #. Label of the text field for the "ui_select_key" setting (under Advanced
@@ -2941,19 +2941,19 @@ msgstr "Odabir ključa"
 #. Player Controls).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Shading Behind the Player Controls"
-msgstr "Senčanje iza kontrole igrača"
+msgstr "Sjenčanje iza kontrole reproduktora"
 
 #. Label of the dropdown for the "hud_autohide" setting (Settings >
 #. Playback > Player Controls).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "When the Player Controls Hide"
-msgstr "Kada igrač kontrolira sakrivanje"
+msgstr "Kada reproduktor kontrolira sakrivanje"
 
 #. Label of the number field for the "hud_hide_secs" setting (Settings >
 #. Playback > Player Controls).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Hide the Player Controls After (seconds)"
-msgstr "Sakrij kontrole igrača nakon (sekundi)"
+msgstr "Sakrij kontrole reproduktora nakon (sekundi)"
 
 #. Label of the checkbox for the "hud_auto_scale" setting (Settings >
 #. Playback > Player Controls).
@@ -3171,8 +3171,8 @@ msgid ""
 "controller's Confirm button and a phone's Select follow it."
 msgstr ""
 "Aktivira sve što je označeno, u biblioteci i na upravljačkim tipkama "
-"playera. To je ime tipke mpv; promjenom imena vraća se u MPV. Potvrdna tipka "
-"igraćeg kontrolera i tipka Select na telefonu to prate."
+"reproduktora. To je ime tipke mpv; promjenom imena vraća se u MPV. Nakon "
+"njega slijede tipka Potvrdi na kontroleru igre i tipka Odaberi na telefonu."
 
 #. Help text under the setting above. "Grace period" and "rewatch" are
 #. also the words people search the settings box for, so keep whatever the
@@ -3236,7 +3236,7 @@ msgstr ""
 "isključeno, kao i u samom MPV-u: ta opcija nije pouzdana ni u jednom smjeru, "
 "a deinterlacing progresivnog videa omekšava sliku koja je bila u redu. Da "
 "biste ga prisilno uključili za nešto što je isprepleteno, a da to nije "
-"naznačeno, upotrijebite Deinterlace u izborniku postavki playera, što "
+"naznačeno, upotrijebite Deinterlace u izborniku postavki reproduktora, što "
 "vrijedi dok se ne vratite u biblioteku. Potrebna je verzija MPV-a 0.38 ili "
 "novija."
 
@@ -3365,10 +3365,10 @@ msgid ""
 "you get MPV's own on-screen controls; use Player Controls Style under "
 "Interface for that."
 msgstr ""
-"Off znači način rada iz naredbenog retka: nema prozora, nema sustavne trake "
-"ni zaslona postavki, pa je jedini način povratka ručno urediti datoteku "
-"conf.json. Ovo nije način da dobijete MPV-ove vlastite kontrole na zaslonu; "
-"za to upotrijebite Player Controls Style u odjeljku Interface."
+"Isklj. znači način rada iz naredbenog retka: nema prozora, nema sustavne "
+"trake ni zaslona postavki, pa je jedini način povratka ručno urediti "
+"datoteku conf.json. Ovo nije način da dobijete MPV-ove vlastite kontrole na "
+"zaslonu; za to upotrijebite SZtil kontrola reproduktora u odjeljku Sučelje."
 
 #. Explanation shown under the "Cast-target mode (no library browsing)"
 #. setting (under Advanced on the General tab of Settings).
@@ -4055,7 +4055,7 @@ msgstr "Privatno (samo ti to možeš vidjeti)"
 #. Collection modal. The ellipsis means it opens another view.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 msgid "Collections…"
-msgstr "Zbirke…"
+msgstr "Kolekcije…"
 
 #. Button that dismisses something without acting. Used on modals (Add to
 #. Playlist, Reading Progress, SyncPlay, the recording dialogs) and as the
@@ -4964,7 +4964,7 @@ msgstr "Razlozi"
 #. statistics. The player program, not a person.
 #: jellyfin_mpv_shim/mpvtk_browser/hud.py
 msgid "Player"
-msgstr "Igrač"
+msgstr "Reproduktor"
 
 # seeded from jellyfin-web: File
 #. Heading of a block in the Playback Info panel holding the media file's
@@ -5057,13 +5057,13 @@ msgstr "Puni zaslon"
 #. has already ended, so there is no queue left to jump within.
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
 msgid "Playback has stopped, so this queue is gone."
-msgstr "Izvođenje je stalo, pa je lista čekanja prazna."
+msgstr "Reprodukcija je stala, pa je lista čekanja prazna."
 
 #. Status message when adding items to the play queue failed.
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
 #: jellyfin_mpv_shim/mpvtk_browser/tiles.py
 msgid "Those items could not be added to the queue."
-msgstr "Te stavke nisu mogle biti dodane u red."
+msgstr "Te stavke nisu mogle biti dodane u red čekanja."
 
 # seeded from jellyfin-web: SeriesRecordingScheduled
 #. Status message confirming every episode of a show is now set to record.

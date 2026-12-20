@@ -108,7 +108,8 @@ class _Db:
     def __init__(self, rows):
         self.rows = rows
 
-    def list(self, status=None, series_id=None, *, server_id=ANY_SERVER):
+    def list(self, status=None, series_id=None, strict=False, *,
+             server_id=ANY_SERVER):
         # `server_id` mirrors `_content_clause`, and it has **three** branches
         # rather than two: `ANY_SERVER` asks unscoped, a falsy value means a
         # login that resolves to no server and matches nothing, and a real id

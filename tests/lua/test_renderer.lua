@@ -622,6 +622,25 @@ fake.reset_events()
 fake.key("wheel_down", { scale = 1 })
 eq(#key_events(), 0, "the wheel was still claimed after the claim was dropped")
 
+-- #871's wheel half (the press halves are with the other #871 cases): the
+-- wheel too reads the pointer from mpv, or it scrolls the container the
+-- pointer WAS over.
+do
+    scene({ vscroll("left", 100, 500, { w = 150 }),
+            vscroll("right", 100, 500, { x = 200, w = 150 }) })
+    fake.fire_timers()                              -- drawn: geometry
+    fake.mouse(50, 40)                              -- observed: the left
+    fake.log.props["mouse-pos"] = { x = 250, y = 40, hover = true }
+    fake.reset_events()
+    fake.key("wheel_down", { scale = 1 })
+    fake.log.props["mouse-pos"] = nil
+    for _ = 1, 10 do fake.advance(0.1); fake.fire_timers() end
+    ok(offset("right") > 0 and offset("left") == 0,
+       "#871: the wheel scrolled where the pointer was",
+       "left " .. tostring(offset("left")) .. ", right "
+       .. tostring(offset("right")))
+end
+
 -- --------------------------------------------- the comic page's wheel
 
 -- A picture takes the wheel next: it is not a container, so scroll_at finds
@@ -1971,6 +1990,29 @@ ok(fake.log.keybinds["mpvtk_nav_ENTER"] ~= nil,
    "browse came back from a summoned HUD with ENTER dead")
 fake.send("mpvtk-hud", "no")
 
+-- L21: SyncPlay's player section enabled in the library lands on top of
+-- ours. `mpvtk-reassert` raises the nav keys and the wheel back above it,
+-- in browse only.
+local function raised(name)
+    for _, r in ipairs(fake.log.raised) do
+        if r == name then return true end
+    end
+    return false
+end
+fake.send("mpvtk-active", "yes")
+fake.log.raised = {}
+fake.send("mpvtk-reassert")
+ok(raised("mpvtk_nav_RIGHT"), "L21: reassert left the arrows under the player's section")
+ok(raised("mpvtk_wheel"), "L21: reassert left the wheel under the player's section")
+fake.send("mpvtk-hud", "yes", fake.token({ hide = 4, mode = "hover" }))
+fake.observe("mouse-pos", { x = 600, y = 300, hover = true })
+fake.observe("mouse-pos", { x = 600, y = 310, hover = true })  -- summons
+fake.log.raised = {}
+fake.send("mpvtk-reassert")
+eq(#fake.log.raised, 0, "L21: reassert took keys back over playback")
+fake.send("mpvtk-active", "yes")
+fake.send("mpvtk-hud", "no")
+
 -- ================================================== the wheel over the HUD
 
 -- Same trade as the thumb buttons, one layer further in. Browse takes the
@@ -2282,6 +2324,25 @@ fake.reset_events()
 fake.send("mpvtk-debug", fake.token({ cmd = "state" }))
 ok((last_event("debug_state") or {}).phud_shown == true,
    "a single 100px move did not summon the playback HUD")
+
+-- #867: hud_wake_deadzone. Speaker vibration drifts the pointer a few
+-- pixels; a wider deadzone must swallow that, still measured as distance
+-- travelled (so #767's 1px crawl above keeps working at any width).
+fake.send("mpvtk-hud", "no")
+fake.send("mpvtk-hud", "yes", fake.token({ hide = 4, mode = "hover", deadzone = 20 }))
+fake.observe("mouse-pos", { x = 300, y = 300, hover = true })   -- anchors
+for step = 1, 15 do
+    fake.observe("mouse-pos", { x = 300 + step, y = 300, hover = true })
+end
+fake.reset_events()
+fake.send("mpvtk-debug", fake.token({ cmd = "state" }))
+ok((last_event("debug_state") or {}).phud_shown ~= true,
+   "15px of drift summoned the HUD through a 20px deadzone")
+fake.observe("mouse-pos", { x = 325, y = 300, hover = true })
+fake.reset_events()
+fake.send("mpvtk-debug", fake.token({ cmd = "state" }))
+ok((last_event("debug_state") or {}).phud_shown == true,
+   "25px of travel did not summon the HUD through a 20px deadzone")
 fake.send("mpvtk-hud", "no")
 fake.send("mpvtk-active", "yes")
 
@@ -3245,10 +3306,33 @@ local function did(cmd, arg)
     return false
 end
 
+-- #858: a click's pause waits out mpv's double-click window, so the two
+-- clicks of a double-click (mbtn_left, mbtn_left_dbl, mbtn_left) never
+-- pause playback between them. 300 ms is mpv's default doubleclick-time.
+local function past_dbl_window()
+    fake.advance(0.31)
+    fake.fire_timers()
+end
+
 hud_up({ hide = 4, mode = "hover", click = true })
 fake.key("mbtn_left")
+ok(not did("cycle", "pause"),
+   "click-to-pause on: a bare-video click must not pause inside the "
+   .. "double-click window (#858)")
+past_dbl_window()
 ok(did("cycle", "pause"),
    "click-to-pause on: a click on bare video still pauses with the HUD up")
+
+hud_up({ hide = 4, mode = "hover", click = true })
+fake.key("mbtn_left")
+fake.key("mbtn_left_dbl")
+fake.key("mbtn_left")
+past_dbl_window()
+ok(did("cycle", "fullscreen"),
+   "click-to-pause on: a double click full-screens with the HUD up")
+ok(not did("cycle", "pause"),
+   "click-to-pause on: a double click must not pause at all with the HUD "
+   .. "up (#858)")
 
 hud_up({ hide = 4, mode = "hover", click = false })
 fake.key("mbtn_left")
@@ -3321,6 +3405,82 @@ fake.log.commands = {}
 fake.key("mbtn_right")
 ok(not did("cycle", "pause"),
    "click-to-pause on: right click is not a second pause with the HUD hidden")
+
+-- #858 with the HUD hidden: mpvtk_phud_click takes the left button and
+-- mpv's own MBTN_LEFT_DBL does the full screen, so the binding only sees
+-- the two plain clicks -- the second one, inside the window, is the other
+-- half of a double click and must cancel the first one's pause.
+fake.log.commands = {}
+ok(fake.log.keybinds["mpvtk_phud_click"] ~= nil,
+   "premise: click-to-pause on binds the left button with the HUD hidden")
+fake.key("mpvtk_phud_click")
+ok(not did("cycle", "pause"),
+   "hidden HUD: a click must not pause inside the double-click window (#858)")
+past_dbl_window()
+ok(did("cycle", "pause"),
+   "hidden HUD: a single click still pauses once the window has passed")
+fake.log.commands = {}
+fake.key("mpvtk_phud_click")
+fake.advance(0.1)
+fake.key("mpvtk_phud_click")
+past_dbl_window()
+ok(not did("cycle", "pause"),
+   "hidden HUD: the two clicks of a double click must not pause (#858)")
+
+-- The deferred pause is a toggle, so it must not fire into a state other
+-- than the one it was clicked in (review round D, C2): the HUD gone, the
+-- next item, a SPACE that already paused, or a Skip click -- a second
+-- click the Skip branches routed around click_pause.
+local function armed_click()
+    fake.log.props["path"] = "a.mkv"
+    fake.log.props["pause"] = false
+    hud_up({ hide = 4, mode = "hover", click = true })
+    fake.key("mbtn_left")
+    ok(not did("cycle", "pause"), "premise: the click's pause is pending")
+end
+
+armed_click()
+fake.send("mpvtk-hud", "no")
+fake.log.commands = {}
+past_dbl_window()
+ok(not did("cycle", "pause"),
+   "a click's pause fired after the HUD disengaged (C2)")
+
+armed_click()
+fake.log.props["path"] = "b.mkv"
+past_dbl_window()
+ok(not did("cycle", "pause"),
+   "a click's pause fired into the next item (C2)")
+
+armed_click()
+fake.log.props["pause"] = true          -- SPACE paused inside the window
+past_dbl_window()
+ok(not did("cycle", "pause"),
+   "a click's pause un-paused what SPACE had just paused (C2)")
+
+fake.log.props["path"] = "a.mkv"
+fake.log.props["pause"] = false
+fake.send("mpvtk-hud", "no")
+fake.send("mpvtk-hud", "yes", fake.token({ hide = 4, mode = "hover",
+                                            click = true }))
+fake.send("mpvtk-hud-skip", "Skip Intro")
+fake.advance(1)
+ok(fake.log.keybinds["mpvtk_phud_click"] ~= nil
+   and fake.log.keybinds["mpvtk_skip_enter"] ~= nil,
+   "premise: the HUD is hidden and its Skip button is up")
+fake.log.commands = {}
+fake.key("mpvtk_phud_click")             -- off the button: a pause pends
+fake.key("mpvtk_skip_enter")             -- then Skip, inside the window
+past_dbl_window()
+ok(not did("cycle", "pause"),
+   "a click's pause fired after Skip took the second click (C2)")
+
+-- ...and the control: left alone, it still pauses.
+armed_click()
+past_dbl_window()
+ok(did("cycle", "pause"), "a single click on bare video no longer pauses")
+fake.log.props["path"] = nil
+fake.log.props["pause"] = nil
 
 -- And the release, which the pairing lint also insists on: leaving
 -- mpvtk_phud_rclick bound after the HUD disengages would be #737 again
@@ -3403,7 +3563,8 @@ ok(not did("cycle", "pause"),
 -- ------------------------ ...and in a SyncPlay group the pause is Python's
 --
 -- The renderer pauses locally by default, because `cycle pause` with no
--- round trip is what makes click-to-pause feel immediate. In a group that
+-- round trip keeps click-to-pause from lagging further than the
+-- double-click window it already waits out (#858). In a group that
 -- is not a pause at all: mpv stops, the group never hears, and the next
 -- tick drags this player back. [iw] found it by clicking the video in a
 -- group -- the keys had been fixed, the click had not.
@@ -3411,6 +3572,7 @@ ok(not did("cycle", "pause"),
 hud_up({ hide = 4, mode = "hover", click = true, syncplay = true })
 fake.reset_events()
 fake.key("mbtn_left")
+past_dbl_window()
 ok(not did("cycle", "pause"),
    "in a group, a click on bare video must not pause mpv locally")
 ok(last_event("pause") ~= nil,
@@ -3420,6 +3582,7 @@ ok(last_event("pause") ~= nil,
 hud_up({ hide = 4, mode = "hover", click = true })
 fake.reset_events()
 fake.key("mbtn_left")
+past_dbl_window()
 ok(did("cycle", "pause"),
    "outside a group the click still pauses locally")
 ok(last_event("pause") == nil,
@@ -4222,6 +4385,757 @@ fake.send("mpvtk-metrics", fake.token(
 scene({ { id = "t", t = "text", x = 10, y = 10, w = 200, h = 30,
           size = 20, c = "ffffff", text = "Hxg" } })
 eq(fs_in_ass(), 20, "a metrics message with no stretch changed the size")
+
+-- ================================================ #871 a stale pointer
+-- A touchscreen's first tap: mpv moves the pointer and presses in the same
+-- breath, so the press can be dispatched before the mouse-pos observer has
+-- run. Every press reads the pointer from mpv itself, or it hit-tests where
+-- the pointer WAS (the reporter's root cause). Each kind of press, with the
+-- observed position on one node and mpv's on another.
+local function moved_but_not_observed(nodes, press)
+    scene(nodes)
+    point(50, 40)                                   -- observed: the first
+    fake.log.props["mouse-pos"] = { x = 250, y = 40, hover = true }
+    fake.reset_events()
+    press()
+    fake.log.props["mouse-pos"] = nil
+end
+
+moved_but_not_observed({ tile("tile-a", 0, 0), tile("tile-b", 200, 0) },
+    function() fake.key("mbtn_left"); fake.key_up("mbtn_left") end)
+ok(last_event("click") ~= nil and last_event("click").id == "tile-b",
+   "#871: a press hit-tested where the pointer was")
+
+moved_but_not_observed({ tile("tile-a", 0, 0, { dbl = true }),
+                         tile("tile-b", 200, 0, { dbl = true }) },
+    function() fake.key("mbtn_left_dbl") end)
+ok(last_event("dbl") ~= nil and last_event("dbl").id == "tile-b",
+   "#871: a double click hit-tested where the pointer was")
+
+moved_but_not_observed({ tile("tile-a", 0, 0, { ctx = true }),
+                         tile("tile-b", 200, 0, { ctx = true }) },
+    function() fake.key("mbtn_right"); fake.key_up("mbtn_right") end)
+ok(last_event("context") ~= nil and last_event("context").id == "tile-b",
+   "#871: a right click hit-tested where the pointer was")
+
+-- ================================================ drag to scroll (#870)
+--
+-- touch_scroll: a press on something that does not drag, inside a
+-- scroller, becomes a scroll once it moves past the slop, and is then no
+-- click.
+-- Driven through the real mbtn_left down/up pair and the mouse-pos
+-- observer, which is what mpv's touch emulation feeds (input.c
+-- mp_input_add_touch_point / update_touch_point).
+do
+    fake.log.props["mouse-pos"] = nil
+    local function touch(mode)
+        fake.send("mpvtk-wheel", fake.token({ touch = mode }))
+    end
+    local function swipe(x1, y1, x2, y2)
+        fake.mouse(x1, y1)
+        fake.key("mbtn_left")
+        local steps = 5
+        for i = 1, steps do
+            fake.mouse(x1 + (x2 - x1) * i / steps, y1 + (y2 - y1) * i / steps)
+        end
+        fake.key_up("mbtn_left")
+        -- Painted, so the next hit test sees the scrolled geometry.
+        fake.advance(0.1); fake.fire_timers()
+    end
+    local function tap(x, y)
+        fake.mouse(x, y); fake.key("mbtn_left"); fake.key_up("mbtn_left")
+    end
+    local function dstate()
+        fake.send("mpvtk-debug", fake.token({ cmd = "state" }))
+        return last_event("debug_state") or {}
+    end
+    local function frame() fake.advance(0.1); fake.fire_timers() end
+    local function nothing_else(what)
+        ok(last_event("click") == nil, what .. ": no click fired")
+        ok(last_event("select") == nil, what .. ": no row was selected")
+        local dragged = false
+        for _, c in ipairs(fake.log.commands) do
+            if c[1] == "begin-vo-dragging" then dragged = true end
+        end
+        ok(not dragged, what .. ": no window drag was started")
+    end
+
+    -- the library: a page, a carousel row in it, tiles in both
+    local LIB = {
+        { id = "page", t = "scroll", axis = "y", x = 0, y = 0, w = 1280,
+          h = 720, cw = 1280, ch = 4000 },
+        { id = "row", t = "scroll", axis = "x", sc = "page", x = 0, y = 300,
+          w = 1280, h = 200, cw = 5000, ch = 200 },
+        { id = "pt", t = "rect", sc = "page", x = 40, y = 100, w = 300,
+          h = 120, click = true },
+        { id = "rt", t = "rect", sc = "row", x = 40, y = 320, w = 140,
+          h = 160, click = true },
+    }
+    touch("on")
+    scene(LIB); frame()
+    fake.reset_events(); fake.log.commands = {}
+    swipe(100, 200, 100, 80)
+    eq(offset("page"), 120, "touch on: a vertical swipe on a tile scrolls the page")
+    nothing_else("page swipe")
+
+    -- the page is 120 down, so the row is at y 180..380 on screen
+    fake.reset_events()
+    swipe(150, 280, 30, 280)
+    eq(offset("row"), 120, "touch on: a sideways swipe in a carousel scrolls the row")
+    eq(offset("page"), 120, "...and leaves the page where it was")
+    nothing_else("row swipe")
+
+    -- rt is now at x -80..60, y 200..360 on screen
+    fake.reset_events()
+    tap(30, 280)
+    ok(last_event("click") and last_event("click").id == "rt",
+       "touch on: a tap is still a click")
+
+    fake.reset_events()
+    swipe(30, 280, 34, 275)
+    ok(last_event("click") and last_event("click").id == "rt",
+       "touch on: a wobble inside the slop is still a click")
+
+    -- off: a press is only ever a click
+    touch("off")
+    scene(LIB); frame()
+    local before = offset("page")
+    fake.reset_events()
+    swipe(100, 200 - before, 100, 80 - before)
+    eq(offset("page"), before, "touch off: a swipe scrolls nothing")
+
+    -- a dropdown popup longer than its box
+    touch("on")
+    local items = {}
+    for i = 1, 40 do items[i] = "Item " .. i end
+    local DDL = { { id = "dd", t = "dropdown", x = 40, y = 40, w = 200,
+                    h = 30, size = 18, items = items, sel = 0 } }
+    scene(DDL); frame()
+    tap(100, 55); frame()
+    local g0 = dstate()
+    eq(g0.dd_open, "dd", "the popup is open")
+    fake.reset_events(); fake.log.commands = {}
+    local top = g0.dd_scroll or 0
+    swipe(100, 300, 100, 150)
+    frame()
+    local g1 = dstate()
+    ok((g1.dd_scroll or 0) > top, "touch on: a swipe in a long popup scrolls it",
+       string.format("dd_scroll %s -> %s", tostring(top), tostring(g1.dd_scroll)))
+    eq(g1.dd_open, "dd", "...and leaves it open")
+    nothing_else("popup swipe")
+    fake.reset_events()
+    tap(100, 200)
+    ok(last_event("select") ~= nil, "touch on: a tap in the popup still picks a row")
+
+    -- a modal with a scrolling body (Playback Info's shape)
+    scene({ { id = "dlg", t = "layer", kind = "modal", mod = true,
+              x = 340, y = 100, w = 600, h = 500 },
+            vscroll("dlg-body", 400, 2000, { mod = true, x = 340, y = 150,
+                                             w = 600 }) })
+    frame()
+    fake.reset_events(); fake.log.commands = {}
+    swipe(600, 500, 600, 300)
+    eq(offset("dlg-body"), 200, "touch on: a swipe scrolls a dialog's body")
+    ok(last_event("dismiss") == nil, "...and does not dismiss the dialog")
+    nothing_else("modal swipe")
+
+    -- the summoned playback HUD: its dropdown popup and its scroller
+    -- summoned as the HUD tests above do: engage, then two pointer events
+    -- (the first only records the position)
+    fake.send("mpvtk-hud", "no")
+    fake.send("mpvtk-hud", "yes", fake.token({ hide = 4, mode = "hover" }))
+    fake.observe("mouse-pos", { x = 640, y = 300, hover = true })
+    fake.observe("mouse-pos", { x = 640, y = 360, hover = true })
+    scene({ { id = "hud-bar", t = "rect", x = 0, y = 640, w = 1280, h = 80 },
+            { id = "hud-sub", t = "dropdown", x = 900, y = 600, w = 300,
+              h = 30, size = 18, items = items, sel = 0 } })
+    frame()
+    tap(1000, 615); frame()
+    local h0 = dstate()
+    eq(h0.dd_open, "hud-sub", "the HUD's popup is open")
+    fake.reset_events(); fake.log.commands = {}
+    local hg = h0.dd_scroll or 0
+    swipe(1000, 550, 1000, 350)   -- the popup opens upward, above the bar
+    frame()
+    local h1 = dstate()
+    ok((h1.dd_scroll or 0) ~= hg, "touch on: a swipe scrolls a HUD popup",
+       string.format("dd_scroll %s -> %s", tostring(hg), tostring(h1.dd_scroll)))
+    nothing_else("HUD popup swipe")
+    tap(1000, 450)          -- pick a row, closing it
+    scene({ { id = "hud-bar", t = "rect", x = 0, y = 640, w = 1280, h = 80 },
+            { id = "dlg", t = "layer", kind = "modal", mod = true,
+              x = 340, y = 100, w = 600, h = 500 },
+            vscroll("hud-info-scroll", 400, 2000, { mod = true, x = 340,
+                                                     y = 150, w = 600 }) })
+    frame()
+    fake.reset_events(); fake.log.commands = {}
+    swipe(600, 500, 600, 350)
+    eq(offset("hud-info-scroll"), 150,
+       "touch on: a swipe scrolls the HUD's info panel")
+    nothing_else("HUD panel swipe")
+
+    -- MPV's mouse modality (click = false): a press on bare video starts a
+    -- window drag. Bare space inside one of the HUD's own scrollers, with
+    -- no dialog round it, must scroll instead -- not do both.
+    fake.send("mpvtk-hud", "no")
+    fake.send("mpvtk-hud", "yes", fake.token({ hide = 4, mode = "hover",
+                                               click = false }))
+    fake.observe("mouse-pos", { x = 640, y = 300, hover = true })
+    fake.observe("mouse-pos", { x = 640, y = 360, hover = true })
+    scene({ { id = "hud-bar", t = "rect", x = 0, y = 640, w = 1280, h = 80 },
+            vscroll("hud-list", 400, 2000, { x = 340, y = 150, w = 600 }) })
+    frame()
+    fake.reset_events(); fake.log.commands = {}
+    swipe(600, 500, 600, 350)
+    eq(offset("hud-list"), 150, "touch on: bare space in a HUD scroller scrolls")
+    nothing_else("HUD bare-space swipe")
+    fake.send("mpvtk-hud", "no")
+    touch("off")
+    scene({}); frame()
+end
+
+-- ============================================ a menu longer than the window
+--
+-- Parity with the dropdown popup (Izzie, 2026-11-22): a gear submenu like
+-- Secondary Subtitle lists every track, and before this the rows past the
+-- window's edge were drawn off screen and unreachable by any input.
+do
+    fake.log.props["mouse-pos"] = nil
+    fake.send("mpvtk-active", "yes")   -- the HUD cases above left playback
+    local items = {}
+    for i = 1, 60 do items[i] = "Track " .. i end
+    local LONG = { id = "mnu", t = "menu", x = 900, y = 20, w = 300, rh = 30,
+                   size = 18, items = items }
+    local function frame() fake.advance(0.1); fake.fire_timers() end
+    local function dstate()
+        fake.send("mpvtk-debug", fake.token({ cmd = "state" }))
+        return last_event("debug_state") or {}
+    end
+    local function wheel(dir, steps)
+        fake.send("mpvtk-debug", fake.token({ cmd = "wheel", dir = dir,
+                                              axis = "y", steps = steps }))
+    end
+
+    scene({ LONG }); frame()
+    fake.mouse(1000, 100)
+    wheel(1, 2); frame()
+    eq(dstate().menu_scroll, 6, "the wheel scrolls a menu longer than the window")
+
+    -- the row under the pointer is the scrolled one, not the drawn index
+    fake.reset_events()
+    fake.mouse(1000, 20 + 15)       -- the first visible row
+    fake.key("mbtn_left"); fake.key_up("mbtn_left")
+    local sel = last_event("select")
+    eq(sel and sel.index, 6, "clicking the top visible row picks the scrolled item")
+
+    -- the last item can be reached at all
+    scene({ LONG }); frame()
+    fake.reset_events()
+    fake.send("mpvtk-debug", fake.token({ cmd = "menu", index = 59 }))
+    sel = last_event("select")
+    eq(sel and sel.index, 59, "the last of 60 rows can be picked")
+
+    -- keyboard: walking down keeps the cursor inside the drawn window
+    scene({}); frame()
+    scene({ LONG }); frame()
+    eq(dstate().menu_scroll, 0, "a menu opens at its top")
+    for _ = 1, 40 do fake.send("mpvtk-debug", fake.token({ cmd = "nav", dir = "down" })) end
+    frame()
+    local s = dstate()
+    ok((s.menu_scroll or 0) > 0 and s.nav_pidx and s.nav_pidx >= s.menu_scroll,
+       "DOWN past the window scrolls the menu with it",
+       string.format("pidx %s scroll %s", tostring(s.nav_pidx), tostring(s.menu_scroll)))
+
+    -- a menu that fits is untouched: no scroll, the wheel is not its
+    scene({ { id = "short", t = "menu", x = 40, y = 40, w = 200, rh = 30,
+              size = 18, items = { "Screenshot", "Playback Data" } } })
+    frame()
+    fake.mouse(100, 60)
+    wheel(1, 2); frame()
+    eq(dstate().menu_scroll or 0, 0, "a menu that fits does not scroll")
+
+    -- touch: a drag scrolls it and picks nothing
+    fake.send("mpvtk-wheel", fake.token({ touch = "on" }))
+    scene({ LONG }); frame()
+    fake.reset_events()
+    fake.mouse(1000, 500); fake.key("mbtn_left")
+    for i = 1, 5 do fake.mouse(1000, 500 - 40 * i) end
+    fake.key_up("mbtn_left"); frame()
+    ok((dstate().menu_scroll or 0) > 0, "touch on: a drag scrolls a long menu")
+    ok(last_event("select") == nil and last_event("dismiss") == nil,
+       "touch on: ...and neither picks nor closes it")
+    fake.send("mpvtk-wheel", fake.token({ touch = "off" }))
+    scene({}); frame()
+end
+
+
+-- ================================================ how a held gesture ends
+--
+-- `state.gestures` is the one list of them. Each row here presses, moves far
+-- enough to be that gesture, and reads what the next move would change, so a
+-- gesture missing from the list fails by name.
+do
+    fake.send("mpvtk-hud", "no"); fake.send("mpvtk-active", "yes")
+    fake.log.props["mouse-pos"] = nil
+    fake.log.props["osd-width"], fake.log.props["osd-height"] = 1280, 720
+    fake.send("mpvtk-wheel", fake.token({ touch = "on" }))
+    local function frame() fake.advance(0.1); fake.fire_timers() end
+    local function dstate()
+        fake.send("mpvtk-debug", fake.token({ cmd = "state" }))
+        return last_event("debug_state") or {}
+    end
+    -- The real pair: mpv sends the up of a bound button wherever it lands.
+    local function down(x, y) fake.mouse(x, y); fake.key("mbtn_left") end
+    local function up() fake.key_up("mbtn_left") end
+    local items = {}
+    for i = 1, 60 do items[i] = "Row " .. i end
+    local MENU = { id = "mnu", t = "menu", x = 900, y = 20, w = 300, rh = 30,
+                   size = 18, items = items }
+    local PAGE = { id = "gpage", t = "scroll", axis = "y", x = 0, y = 0,
+                   w = 1280, h = 720, cw = 1280, ch = 8000, bar = true }
+    local TILE = { id = "gtile", t = "rect", sc = "gpage", x = 40, y = 100,
+                   w = 300, h = 3000, click = true, dbl = true }
+    local function events(t)
+        local c = 0
+        for _, e in ipairs(fake.log.events) do
+            if type(e) == "table" and e.t == t then c = c + 1 end
+        end
+        return c
+    end
+
+    local GESTURES = {
+        { name = "a drag on a tile", scrolls = true, nodes = { PAGE, TILE },
+          from = { 100, 600 }, to = { 100, 500 }, off = { 100, -40 },
+          read = function() return offset("gpage") end },
+        { name = "the page's scrollbar", scrolls = true,
+          nodes = { PAGE, TILE },
+          bar = 35, from = { 1276, 10 }, to = { 1276, 100 }, off = { 1300, 200 },
+          read = function() return offset("gpage") end },
+        { name = "a menu's scrollbar", scrolls = true, menu = true,
+          nodes = { MENU },
+          bar = 35, from = { 1196, 40 }, to = { 1196, 150 }, off = { 1300, 300 },
+          read = function() return dstate().menu_scroll or 0 end },
+        { name = "a drag on a menu", scrolls = true, menu = true,
+          nodes = { MENU },
+          from = { 1000, 500 }, to = { 1000, 400 }, off = { 1000, -40 },
+          read = function() return dstate().menu_scroll or 0 end },
+        { name = "a slider",
+          nodes = { { id = "gsl", t = "slider", x = 100, y = 300, w = 1000,
+                      h = 30, min = 0, max = 1000, value = 0 } },
+          from = { 150, 315 }, to = { 400, 315 }, off = { 600, -40 },
+          read = function() return (last_event("change") or {}).value end },
+        { name = "a text selection",
+          nodes = { { id = "gtb", t = "textbox", x = 100, y = 300, w = 600,
+                      h = 30, size = 18, text = string.rep("word ", 12) } },
+          from = { 110, 315 }, to = { 200, 315 }, off = { 400, -40 },
+          read = function()
+              return ((dstate().tb or {}).gtb or {}).cursor end },
+        { name = "a window resize",
+          nodes = { { id = "ggrip", t = "rect", x = 1258, y = 698, w = 22,
+                      h = 22, wsize = "se" } },
+          from = { 1270, 710 }, to = { 1300, 730 }, off = { 1350, 780 },
+          read = function() return fake.log.props["geometry"] end },
+        { name = "a comic page",
+          nodes = {}, pan = true,
+          from = { 600, 400 }, to = { 600, 350 }, off = { 600, -40 },
+          read = function() return fake.log.props["video-pan-y"] end },
+    }
+    local function pan(on)
+        fake.send("mpvtk-vpan", fake.token(on and {
+            on = true, unitx = 1280, unity = 2000, step = 60,
+            minx = 0, maxx = 0, miny = -0.4, maxy = 0.4 } or { on = false }))
+    end
+    local round = 0
+    local function begin(g)
+        round = round + 1
+        fake.key_up("mbtn_left")
+        pan(false); scene({}); frame()
+        fake.mouse(2, 2)
+        fake.log.props["video-pan-y"] = 0
+        fake.log.props["geometry"] = nil
+        pan(g.pan)
+        -- A menu keeps its offset while its rows stay the same.
+        scene(g.nodes); frame(); fake.reset_events()
+        down(g.from[1], g.from[2])
+        fake.advance(1)
+        fake.mouse(g.to[1], g.to[2]); frame()
+    end
+    local function move(g, dx, dy)
+        fake.advance(1)
+        fake.mouse(g.to[1] + dx, g.to[2] + dy); frame()
+    end
+
+    for _, g in ipairs(GESTURES) do
+        -- the control for everything below: it moves what it says it moves
+        begin(g)
+        local a = g.read(); move(g, -30, -30)
+        ok(g.read() ~= a, g.name .. ": moving moves it", tostring(a))
+
+        begin(g)
+        a = g.read()
+        fake.advance(1)
+        fake.observe("mouse-pos", { x = g.off[1], y = g.off[2],
+                                    hover = false }); frame()
+        local b = g.read()
+        ok(b ~= a, g.name .. ": it goes on past the window's edge",
+           tostring(a))
+        move(g, 0, 0); move(g, 7, 33)
+        ok(g.read() ~= b, g.name .. ": ...and once the pointer is back")
+        up()
+
+        begin(g)
+        fake.send("mpvtk-active", "no"); frame()
+        fake.send("mpvtk-active", "yes")
+        pan(g.pan); scene(g.nodes); frame(); fake.reset_events()
+        a = g.read()
+        for i = 1, 3 do move(g, 11 * i, 23 * i) end
+        eq(g.read(), a, g.name .. ": playback taking the window ends it")
+        fake.reset_events(); up()
+        for _, e in ipairs({ "click", "select", "change", "commit" }) do
+            eq(events(e), 0, g.name .. ": ...and its release does no " .. e)
+        end
+
+        -- A dialog opening. What scrolls stops; a value, a selection or a
+        -- size being dragged is not thrown away.
+        begin(g)
+        local with = { unpack(g.nodes) }
+        with[#with + 1] = { id = "gdlg", t = "layer", kind = "modal",
+                            mod = true, x = 400, y = 200, w = 300, h = 200 }
+        scene(with); frame()
+        a = g.read()
+        for i = 1, 3 do move(g, 11 * i, 23 * i) end
+        if g.scrolls then
+            eq(g.read(), a, g.name .. ": a dialog opening stops it")
+            fake.reset_events(); up()
+            eq(events("click") + events("select"), 0,
+               g.name .. ": ...and the release picks nothing")
+        elseif not g.pan then
+            ok(g.read() ~= a, g.name .. ": a dialog opening leaves it alone",
+               tostring(a))
+            up()
+        end
+        scene({}); frame()
+
+        -- Its own scenes, which a drag makes many of, do not end it.
+        begin(g)
+        a = g.read()
+        for i = 1, 5 do
+            local s = (g.bar and 1 or -1) * i
+            scene(g.nodes); frame(); move(g, 20 * s, (g.bar or 35) * s)
+            local now = g.read()
+            ok(now ~= a, g.name .. ": scene " .. i .. " leaves it going")
+            a = now
+        end
+        up()
+    end
+
+    pan(false)
+
+    -- A menu's rows changing under a held press: the row it was pressed on
+    -- is not the row that is there now.
+    local other = {}
+    for i = 1, 60 do other[i] = "Other " .. i end
+    local function list_top(kind)
+        fake.send("mpvtk-debug", fake.token({ cmd = "state" }))
+        local s = last_event("debug_state") or {}
+        return ((kind == "menu" and s.menu_geo or s.dd_geo) or {}).off
+    end
+    for _, how in ipairs({ "still", "dragged" }) do
+        for _, kind in ipairs({ "menu", "dropdown" }) do
+            local function nodes(rows)
+                if kind == "menu" then
+                    return { { id = "mnu", t = "menu", x = 900, y = 20,
+                               w = 300, rh = 30, size = 18, items = rows } }
+                end
+                return { { id = "gdd", t = "dropdown", x = 900, y = 20,
+                           w = 300, h = 30, size = 18, items = rows,
+                           sel = 0 } }
+            end
+            scene({}); frame()
+            scene(nodes(items)); frame()
+            if kind == "dropdown" then
+                down(1000, 35); up(); frame()
+            end
+            fake.reset_events()
+            down(1000, 300)
+            if how == "dragged" then fake.mouse(1000, 250); frame() end
+            -- Released before the new rows are even painted.
+            scene(nodes(other))
+            local at = list_top(kind)
+            if how == "dragged" then
+                fake.mouse(1000, 130)
+                eq(list_top(kind), at, "a " .. kind
+                   .. "'s rows changed under a drag: it stops")
+            end
+            up()
+            eq(events("select"), 0, string.format(
+                "a %s's rows changed under a %s press: nothing is picked",
+                kind, how))
+            frame()
+            eq(list_top(kind), kind == "menu" and 0 or at,
+               "...and nothing moves after it (a new menu is at its top)")
+            down(1000, 300); up()
+            eq(events("select"), 1,
+               "..." .. kind .. ": and the next press picks as usual")
+        end
+    end
+
+    -- ...which is about the drags on that menu, not on the page.
+    scene({}); frame(); scene({ PAGE, TILE }); frame()
+    down(100, 600); fake.mouse(100, 560); frame()
+    scene({ PAGE, TILE, MENU }); frame()
+    fake.mouse(100, 500); frame()
+    eq(offset("gpage"), 100, "a menu opening leaves a drag on the page going")
+    up()
+
+    -- A drag that began IN a dialog is not ended by that dialog.
+    local DLG = { { id = "gdlg", t = "layer", kind = "modal", mod = true,
+                    x = 340, y = 100, w = 600, h = 500 },
+                  vscroll("gbody", 400, 4000, { mod = true, x = 340, y = 150,
+                                                w = 600 }) }
+    scene(DLG); frame()
+    down(600, 500)
+    for i = 1, 4 do
+        fake.mouse(600, 500 - 40 * i); scene(DLG); frame()
+        eq(offset("gbody"), 40 * i, "a drag in a dialog survives its scene " .. i)
+    end
+    up(); scene({}); frame()
+
+    -- The HUD's auto-hide, over every gesture it can hold: the release is
+    -- what lets it go.
+    for _, g in ipairs({
+        { name = "a drag on a HUD list", from = { 600, 500 },
+          to = { 600, 400 } },
+        { name = "a HUD list's scrollbar", from = { 936, 160 },
+          to = { 936, 200 } },
+    }) do
+        fake.send("mpvtk-hud", "no")
+        fake.send("mpvtk-hud", "yes", fake.token({ hide = 4,
+                                                   mode = "hover" }))
+        fake.observe("mouse-pos", { x = 640, y = 300, hover = true })
+        fake.observe("mouse-pos", { x = 640, y = 360, hover = true })
+        scene({ { id = "hud-bar", t = "rect", x = 0, y = 640, w = 1280,
+                  h = 80 },
+                vscroll("hud-list", 400, 4000, { x = 340, y = 150, w = 600,
+                                                 bar = true }) })
+        frame()
+        down(g.from[1], g.from[2]); fake.mouse(g.to[1], g.to[2]); frame()
+        ok(offset("hud-list") > 0, g.name .. " scrolls it")
+        fake.reset_events()
+        for _ = 1, 3 do fake.advance(4.1); fake.fire_timers() end
+        ok((last_event("hud") or {}).active ~= false,
+           g.name .. ": the controls stay up past three delays")
+        up()
+        fake.advance(4.1); fake.fire_timers()
+        ok((last_event("hud") or {}).active == false,
+           g.name .. ": ...and go one delay after the release")
+    end
+    fake.send("mpvtk-hud", "no"); fake.send("mpvtk-active", "yes")
+
+    -- I27. The second press of a double click has already run when mpv
+    -- sends mbtn_left_dbl (measured: down, up, down, dbl, up), so "that
+    -- press scrolled" is asked about the press before it.
+    local function swipe_then_press()
+        down(100, 600)
+        for i = 1, 4 do fake.mouse(100, 600 - 25 * i) end
+        up(); frame()
+        fake.reset_events()
+        fake.key("mbtn_left"); fake.key("mbtn_left_dbl"); up()
+    end
+    scene({ PAGE, TILE }); frame()
+    swipe_then_press()
+    eq(events("dbl"), 0, "a press right after a drag is not a double click")
+    eq(events("click"), 1, "...it is a click")
+    fake.reset_events()
+    down(100, 300); up()
+    fake.key("mbtn_left"); fake.key("mbtn_left_dbl"); up()
+    eq(events("dbl"), 1, "two plain clicks are still a double click")
+    swipe_then_press()
+    fake.reset_events()
+    fake.key("mbtn_left"); fake.key("mbtn_left_dbl"); up()
+    eq(events("dbl"), 1, "...also once the drag is two presses back")
+
+    -- I31. Nothing else moves the highlight after a drag: the pointer has
+    -- stopped.
+    local tiles = { PAGE }
+    for i = 0, 9 do
+        tiles[#tiles + 1] = { id = "ht" .. i, t = "rect", sc = "gpage",
+                              x = 40, y = 200 * i, w = 300, h = 200,
+                              click = true }
+    end
+    scene({}); frame(); scene(tiles); frame()
+    fake.mouse(100, 500); frame()
+    eq(dstate().hover, "ht2", "the tile under the pointer is lit")
+    fake.key("mbtn_left")
+    fake.mouse(100, 450); frame()
+    fake.mouse(500, 250); frame()
+    up()
+    eq(dstate().hover, nil, "released beside the tiles: none is lit")
+    scene({}); frame(); scene(tiles); frame()
+    fake.mouse(100, 500); frame()
+    fake.key("mbtn_left")
+    fake.mouse(100, 450); frame()
+    fake.mouse(500, 400); frame()
+    fake.mouse(100, 150)       -- 350 up, so 150 is 500 down the page...
+    up()                       -- ...which has not been painted yet
+    eq(dstate().hover, "ht2",
+       "released before the paint: the tile the paint will show there")
+    fake.send("mpvtk-wheel", fake.token({ touch = "off" }))
+    scene({}); frame()
+end
+
+
+-- ============================== a long list moves from where it is DRAWN
+--
+-- Opening a list on its last row stores that row as the offset and draws
+-- the last windowful. Everything that then moves it has to start from what
+-- is on screen.
+do
+    fake.send("mpvtk-hud", "no"); fake.send("mpvtk-active", "yes")
+    fake.log.props["mouse-pos"] = nil
+    fake.send("mpvtk-wheel", fake.token({ touch = "on" }))
+    local items = {}
+    for i = 1, 60 do items[i] = "Row " .. i end
+    local function frame() fake.advance(0.1); fake.fire_timers() end
+    local function dstate()
+        fake.send("mpvtk-debug", fake.token({ cmd = "state" }))
+        return last_event("debug_state") or {}
+    end
+    -- Open each kind of list; `sel` only means something to a dropdown.
+    local KINDS = {
+        dropdown = function(sel)
+            scene({}); frame()
+            scene({ { id = "ldd", t = "dropdown", x = 900, y = 20, w = 300,
+                      h = 30, size = 18, items = items, sel = sel or 0 } })
+            frame()
+            fake.mouse(1000, 35); fake.key("mbtn_left")
+            fake.key_up("mbtn_left"); frame()
+            return dstate().dd_geo
+        end,
+        menu = function()
+            scene({}); frame()
+            scene({ { id = "lmnu", t = "menu", x = 900, y = 20, w = 300,
+                      rh = 30, size = 18, items = items } })
+            frame()
+            return dstate().menu_geo
+        end,
+    }
+    local function top(kind)
+        local s = dstate()
+        return ((kind == "menu" and s.menu_geo or s.dd_geo) or {}).off
+    end
+
+    local g = KINDS.dropdown(59)
+    local last = 60 - g.n
+    eq(g.off, last, "opened on its last row, the last windowful is drawn")
+    fake.mouse(1000, g.y + g.ih * 5)
+    fake.key("wheel_up", { scale = 1 }); frame()
+    eq(top("dropdown"), last - 3, "one notch up moves it")
+    -- Notches arrive faster than paints.
+    for _ = 1, 3 do fake.key("wheel_up", { scale = 1 }) end
+    frame()
+    eq(top("dropdown"), last - 12, "three notches in one frame all count")
+
+    g = KINDS.dropdown(59)
+    local y = g.y + g.ih * 3.5
+    fake.mouse(1000, y); fake.key("mbtn_left")
+    for i = 1, 4 do
+        fake.mouse(1000, y + g.ih * i); frame()
+        eq(top("dropdown"), last - i, "a drag of " .. i .. " rows moves it " .. i)
+    end
+    fake.key_up("mbtn_left")
+
+    for _, kind in ipairs({ "dropdown", "menu" }) do
+        g = KINDS[kind](0)
+        -- the track, well below the thumb
+        local ty = g.y + g.n * g.ih * 0.7
+        fake.mouse(g.x + g.w - 5, ty); fake.key("mbtn_left"); frame()
+        local there = top(kind)
+        ok(there > 0, kind .. ": a click on the track jumps to it")
+        for i = 1, 4 do
+            fake.mouse(g.x + g.w - 5, ty + i * 0.5); frame()
+            ok(math.abs(top(kind) - there) <= 1,
+               kind .. ": ...and the thumb stays under the pointer",
+               there .. " -> " .. tostring(top(kind)))
+        end
+        fake.key_up("mbtn_left")
+
+        -- Page keys: ENTER acts on the cursor, so it has to be on screen.
+        g = KINDS[kind](0)
+        for i = 1, 8 do
+            navkey("PGDWN"); frame()
+            local at, off = dstate().nav_pidx, top(kind)
+            ok(at ~= nil and at >= off and at < off + g.n, string.format(
+                "%s: Page Down %d leaves the cursor on a drawn row", kind, i),
+               tostring(at) .. " with " .. off .. " on top")
+        end
+        ok(top(kind) > 0, kind .. ": ...and scrolls once it has to")
+        local at = dstate().nav_pidx or -1
+        navkey("PGUP"); frame()
+        ok((dstate().nav_pidx or -1) < at, kind .. ": Page Up goes back up")
+        at = dstate().nav_pidx
+        fake.reset_events(); navkey("ENTER")
+        eq((last_event("select") or {}).index, at,
+           kind .. ": and ENTER picks that row")
+
+        -- The wheel and then a key: from the rows that are on screen, not
+        -- from a cursor that was left behind.
+        for _, case in ipairs({
+            -- notches down from the top, key, the row it goes to, the top
+            { "DOWN", 0, 0 }, { "PGDWN", 3, 0 },
+            { "UP", g.n - 1, 0 }, { "PGUP", g.n - 4, 0 },
+        }) do
+            -- A press anywhere ends the last case's cursor.
+            scene({}); frame(); fake.mouse(10, 700)
+            fake.key("mbtn_left"); fake.key_up("mbtn_left")
+            g = KINDS[kind](0)
+            fake.mouse(1000, g.y + g.ih * 5.5)
+            for _ = 1, 10 do fake.key("wheel_down", { scale = 1 }) end
+            frame()
+            eq(top(kind), 30, kind .. ": the premise, wheeled away")
+            for step = 1, 3 do
+                navkey(case[1]); frame()
+                local s, off = dstate(), top(kind)
+                if step == 1 then
+                    eq(s.nav_pidx, 30 + case[2], kind .. ": then "
+                       .. case[1] .. " starts from a row that is there")
+                    eq(off, 30, kind .. ": ...and the list stays put")
+                end
+                ok(s.nav_pidx >= off and s.nav_pidx < off + g.n,
+                   kind .. ": " .. case[1] .. " " .. step .. " is drawn")
+            end
+        end
+    end
+    -- Input outruns the paint: a click is on the row on screen, however many
+    -- notches came before it, and those still count.
+    for _, touch in ipairs({ "off", "on" }) do
+        fake.send("mpvtk-wheel", fake.token({ touch = touch }))
+        for _, kind in ipairs({ "dropdown", "menu" }) do
+            for notches = 1, 3 do
+                g = KINDS[kind](0)
+                fake.mouse(1000, g.y + g.ih * 5.5)
+                fake.key("wheel_down", { scale = 1 }); frame()
+                for _ = 1, notches do
+                    fake.key("wheel_down", { scale = 1 })
+                end
+                fake.reset_events()
+                fake.key("mbtn_left"); fake.key_up("mbtn_left")
+                eq((last_event("select") or {}).index, 3 + 5, string.format(
+                    "%s, touch %s: a click after %d unpainted notches",
+                    kind, touch, notches))
+                g = KINDS[kind](0)
+                for _ = 1, notches do
+                    fake.key("wheel_down", { scale = 1 })
+                end
+                frame()
+                eq(top(kind), 3 * notches, "...and every notch counts")
+            end
+        end
+    end
+    fake.send("mpvtk-wheel", fake.token({ touch = "off" }))
+    scene({}); frame()
+end
+
 
 -- ========================================================== teardown
 

@@ -1201,9 +1201,14 @@ class TestFallbackAcrossSymbolSets(unittest.TestCase):
             return out
 
         sym = faces("symbol", [24]) + faces("latin", [24])
-        emo = faces("emoji", [24] + list(pilfont._STRIKES))
+        # At the asked size only: the symbol chain does not probe strikes, so
+        # a colour (CBDT) face is unreachable from it by design (pilfont's
+        # _FALLBACK_SCRIPTS). Kubuntu has NotoColorEmoji and no outline emoji
+        # face, and discovery that opened strikes "found" U+26E9 there.
+        emo = faces("emoji", [24])
         if not sym or not emo:
-            self.skipTest("no symbol or emoji face installed here")
+            self.skipTest("no symbol face, or no emoji face the symbol chain "
+                          "can open, installed here")
         for lo, hi in pilfont._SYMBOL_RANGES:
             for cp in range(lo, hi + 1):
                 ch = chr(cp)
@@ -1289,15 +1294,16 @@ class TestPerCharacterFallback(unittest.TestCase):
         pilfont.clear_cache()
 
     def _chain(self, script, size):
-        from PIL import ImageFont
-
-        out = []
-        for name in pilfont._CANDIDATES[script]:
-            try:
-                out.append(ImageFont.truetype(name, size))
-            except (OSError, IOError):
-                continue
-        return out
+        # The app's own chain, fontconfig's tail included: `_CANDIDATES`
+        # alone misses faces the peel can reach, so "nothing draws it" was
+        # wrong on any host where fontconfig finds one more.
+        out, index = [], 0
+        while True:
+            entry = pilfont._opened(script, size, False, index)
+            if entry is None:
+                return out
+            out.append(entry[1])
+            index += 1
 
     def _draws(self, face, ch):
         ref = face.getmask("\U000FFFFF", mode="L")

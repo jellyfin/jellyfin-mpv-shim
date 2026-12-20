@@ -69,7 +69,7 @@ class FakeController:
     def use_hud(self):
         return True
 
-    def on_browse_enter(self):
+    def on_browse_enter(self, page=True):
         self.calls.append("enter")
 
     def on_browse_leave(self):
@@ -723,12 +723,16 @@ class TestPlaybackHudLifecycle(h.TmpDirTest):
                        x=rect["x"] + rect["w"] / 2,
                        y=rect["y"] + rect["h"] / 2)
         off0 = (self.app.scroll_offsets() or {}).get("hud-info-scroll", 0)
-        before = self._volume()
         self._press_until(
             "WHEEL_DOWN",
             lambda: (self.app.scroll_offsets() or {}).get(
                 "hud-info-scroll", 0) > off0,
             msg="the open Playback Info panel would not scroll")
+        # Only now: mpv turns the section on a moment after it is asked, so
+        # the notches before the first scroll can still be the user's.
+        before = self._volume()
+        self._keypress("WHEEL_DOWN")
+        time.sleep(0.5)
         self.assertEqual(self._volume(), before,
                          "the panel scrolled AND the notch reached mpv: the "
                          "section is not taking the wheel back")

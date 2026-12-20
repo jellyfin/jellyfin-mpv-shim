@@ -18,6 +18,8 @@ if __name__ == "__main__":
         os.path.dirname(os.path.abspath(__file__))))
 
 import sys
+import threading
+import time
 import unittest
 from unittest import mock
 
@@ -84,6 +86,16 @@ class _Video:
         return 100.0
 
 
+def deliver(pm, stopped=False):
+    """push_playstate, and wait for the relay to hand the state over: it is
+    read and delivered on the relay's thread."""
+    PlayerManager.push_playstate(pm, stopped=stopped)
+    relay = pm._playstate_relay
+    if relay is not None:
+        assert relay.flush(5), "the playstate relay never delivered"
+        relay.stop()
+
+
 def snapshot(item):
     """Run the real push_playstate over a fake player and return the dict."""
     got = []
@@ -94,7 +106,7 @@ def snapshot(item):
     pm._hud_skip = None
     pm.repeat_mode = "none"
     pm._start_in_progress = False       # __init__ sets it; a start holds it
-    PlayerManager.push_playstate(pm)
+    deliver(pm)
     assert got, "push_playstate produced nothing"
     return got[0]
 
@@ -205,7 +217,7 @@ class TestAStartInFlightIsNotAStop(unittest.TestCase):
         pm._hud_skip = None
         pm.repeat_mode = "none"
         pm._start_in_progress = starting
-        PlayerManager.push_playstate(pm, stopped=stopped)
+        deliver(pm, stopped=stopped)
         return got
 
     def test_an_incidental_push_mid_start_reports_nothing(self):
@@ -351,7 +363,7 @@ class TestChaptersRideTheSnapshot(unittest.TestCase):
         pm._player = player
         pm._hud_skip = None
         pm.repeat_mode = "none"
-        PlayerManager.push_playstate(pm)
+        deliver(pm)
         return got[0]
 
     def test_chapters_are_carried(self):
@@ -421,7 +433,7 @@ class TestTheServerTheItemCameFrom(unittest.TestCase):
         pm._player = _Player()
         pm._hud_skip = None
         pm.repeat_mode = "none"
-        PlayerManager.push_playstate(pm)
+        deliver(pm)
         return got[0]
 
     def test_it_reports_the_uuid_of_the_playing_item_s_server(self):
@@ -480,7 +492,7 @@ class TestSkipButtonIsIndependentOfSeekToSkip(unittest.TestCase):
         pm._player = _Player()
         pm._hud_skip = type("Seg", (), {"type": seg_type})()
         pm.repeat_mode = "none"
-        PlayerManager.push_playstate(pm)
+        deliver(pm)
         return got[0]["skip_label"]
 
     def test_the_two_labels_are_distinct(self):
@@ -761,6 +773,10 @@ class TestVolumeAndMuteReachTheUI(unittest.TestCase):
         pm._hud_skip = None
         pm.repeat_mode = "none"
         PlayerManager._on_volume_change(pm, "mute", True)
+        relay = pm._playstate_relay
+        self.assertIsNotNone(relay, "the observer pushed no playstate")
+        self.addCleanup(relay.stop)
+        relay.flush(5)
         self.assertTrue(got, "the observer pushed no playstate")
         self.assertIn("muted", got[0])
 
@@ -1421,3 +1437,186 @@ class AScriptMessageNeverWaitsOnThePlayerLockTest(unittest.TestCase):
         finally:
             release.set()
             holder.join(10)
+
+
+class _Item(_Video):
+    def __init__(self, item_id, item):
+        super().__init__(item)
+        self.item_id = item_id
+
+
+class PlaystatesReachTheBrowserInOrderTest(unittest.TestCase):
+    """push_playstate -> the relay -> the browser, wired as ui.py wires it.
+
+    Each state is read when the relay delivers it, so nothing delivered can
+    be older than something delivered before it. Plan §2,
+    .git/triage/2026-11-08-open-items-review-d."""
+
+    def setUp(self):
+        from jellyfin_mpv_shim.mpvtk_browser.app import MpvtkBrowser
+        from tests._shell_harness import FakeController, FakeSource
+
+        pm = self.pm = PlayerManager.__new__(PlayerManager)
+        pm._start_in_progress = False
+        pm._video = None
+        pm._player = _Player()
+        pm._hud_skip = None
+        pm.repeat_mode = "none"
+        ctl = FakeController()
+        ctl.playing_item_id = lambda: getattr(pm._video, "item_id", None)
+        ctl.refresh_playstate = pm.push_playstate
+        self.b = MpvtkBrowser(app=None, source=FakeSource(), controller=ctl)
+        # Its daemons (the now-playing ticker) outlive the test otherwise.
+        self.addCleanup(self.b.shutdown)
+        self.b._browsing = True
+        pm.on_playstate = self.b.on_playstate          # ui.py's wiring
+        self.addCleanup(self.stop_relay)
+
+    def stop_relay(self):
+        relay = self.pm._playstate_relay
+        if relay is not None:
+            relay.stop()
+
+    def play(self, item_id, item=MOVIE):
+        self.pm._video = _Item(item_id, item)
+        self.pm.push_playstate()
+
+    def stop(self):
+        self.pm._video = None           # every explicit stop clears it first
+        self.pm.push_playstate(stopped=True)
+
+    def drain(self):
+        relay = self.pm._playstate_relay
+        if relay is not None:
+            self.assertTrue(relay.flush(5), "the relay never delivered")
+
+    def intercept(self, fn):
+        """Put ``fn(state)`` in front of the browser; it forwards."""
+        real = self.pm.on_playstate
+        self.pm.on_playstate = lambda state: (fn(state), real(state))
+
+    def test_a_stale_stopped_playstate_does_not_reopen_the_library(self):
+        """F1: a stop read before the next item, delivered after it, put the
+        library back over the item that was playing."""
+        self.play("v1")
+        self.drain()
+        self.assertFalse(self.b._browsing)
+        held, release = threading.Event(), threading.Event()
+
+        def hold_the_stop(state):
+            if state.get("stopped") and not held.is_set():
+                held.set()
+                release.wait(5)
+
+        self.intercept(hold_the_stop)
+        stopper = threading.Thread(target=self.stop)
+        stopper.start()
+        self.assertTrue(held.wait(5), "the stop was never delivered")
+        self.play("v2")
+        release.set()
+        stopper.join(5)
+        self.drain()
+        self.assertFalse(self.b._browsing,
+                         "a stop from before v2 put the library back over it")
+
+    def test_the_last_state_delivered_is_the_players_state(self):
+        """Pushes from three threads across a stop and a start, five rounds:
+        whatever arrives in between, the last word is what the player holds
+        after the last push. A stop slow to deliver is the forced delay."""
+        delivered = []
+
+        def slow_stops(state):
+            if state.get("stopped"):
+                time.sleep(0.03)
+            delivered.append(state)
+
+        self.intercept(slow_stops)
+        for n in range(5):
+            item_id = "v%d" % n
+            stopped = threading.Event()
+            threads = [
+                threading.Thread(target=lambda e=stopped: (self.stop(),
+                                                           e.set())),
+                threading.Thread(target=lambda i=item_id, e=stopped: (
+                    e.wait(5), self.play(i))),
+                # The 1 s ticker, faster: its pushes come after the stop
+                # was pushed and, at 30 ms a stop, before it is delivered.
+                threading.Thread(target=lambda e=stopped: [e.wait(5)] + [
+                    (self.pm.push_playstate(), time.sleep(0.002))
+                    for _ in range(5)]),
+            ]
+            for t in threads:
+                t.start()
+            for t in threads:
+                t.join(5)
+            self.drain()
+            last = delivered[-1]
+            held = self.pm._video
+            self.assertEqual(
+                (held is None, getattr(held, "item_id", None)),
+                (bool(last.get("stopped")), last.get("id")),
+                "round %d ended on a state older than the player's" % n)
+            self.assertEqual(item_id, getattr(held, "item_id", None))
+            self.assertFalse(self.b._browsing)
+
+    def test_a_queue_transition_delivers_no_stop_once_the_next_item_is_live(
+            self):
+        """mpv aborts the old file while the next loads, which reads as
+        stopped. A read that happens after the next item is live is not."""
+        self.play("v1")
+        self.drain()
+        delivered, held, release = [], threading.Event(), threading.Event()
+
+        def hold_the_first(state):
+            if not held.is_set():
+                held.set()
+                release.wait(5)
+            delivered.append(state)
+
+        self.intercept(hold_the_first)
+        self.pm.push_playstate()                     # a tick, held
+        self.assertTrue(held.wait(5))
+        self.pm._player.playback_abort = True        # the transition
+        self.pm.push_playstate()
+        self.pm._video = _Item("v2", MOVIE)
+        self.pm._player.playback_abort = False
+        self.pm.push_playstate()
+        release.set()
+        self.drain()
+        self.assertEqual([], [s for s in delivered[1:] if s.get("stopped")])
+        self.assertEqual("v2", delivered[-1].get("id"))
+
+    def test_a_song_arriving_mid_yield_waits_for_it(self):
+        """A film's yield and the next song's return to the library must
+        not run at the same time: their mpv writes interleave. Through
+        push_playstate they take turns, and the library comes back last."""
+        ctl = self.b.controller
+        calls, inside = [], []
+        song_sent = threading.Event()
+
+        def leave():                          # the film's yield, in progress
+            inside.append("leave")
+            calls.append(("leave", len(inside)))
+            self.play("a1", SONG)             # the player has moved on
+            song_sent.set()
+            time.sleep(0.2)                   # long enough to be overlapped
+            inside.remove("leave")
+
+        def enter(page=True):
+            calls.append(("enter", len(inside)))
+
+        ctl.on_browse_leave = leave
+        ctl.on_browse_enter = enter
+        self.play("v1")
+        self.assertTrue(song_sent.wait(2))
+        self.drain()
+        self.drain()            # the song's own delivery, queued mid-yield
+        self.assertTrue(self.b._browsing,
+                        "the library never came back for the song")
+        names = [c for c, _n in calls]
+        self.assertEqual((1, 1), (names.count("leave"), names.count("enter")),
+                         names)
+        self.assertLess(names.index("leave"), names.index("enter"), names)
+        self.assertEqual(0, dict(calls)["enter"],
+                         "the song's return to the library ran inside the "
+                         "film's yield")

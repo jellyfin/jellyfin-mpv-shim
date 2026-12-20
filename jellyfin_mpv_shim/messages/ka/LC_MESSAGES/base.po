@@ -7,8 +7,8 @@ msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-10-24 02:13-0400\n"
-"PO-Revision-Date: 2026-11-12 21:07+0000\n"
-"Last-Translator: g10rga321 <giorgimodebadze499@gmail.com>\n"
+"PO-Revision-Date: 2026-12-07 03:51+0000\n"
+"Last-Translator: tornike-27 <tatunashvili.tornike@gmail.com>\n"
 "Language-Team: Georgian <https://translate.jellyfin.org/projects/jellyfin/"
 "jellyfin-mpv-shim/ka/>\n"
 "Language: ka\n"
@@ -16,7 +16,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 2026.11\n"
+"X-Generator: Weblate 2026.11.2\n"
 "Generated-By: pygettext.py 1.5\n"
 
 #. Stands in for a book's file format when the server did not say what it
@@ -135,17 +135,13 @@ msgstr "ანგარიში უკვე არსებობს. მი�
 
 #. Printed in the terminal after a saved login was replaced.
 #: jellyfin_mpv_shim/clients.py
-#, fuzzy
-#| msgid "Successfully added server."
 msgid "Successfully updated server credentials."
-msgstr "სერვერი წარმატებით დაემატა."
+msgstr "სერვერის წვდომის მონაცემები წარმატებით შეიცვალა."
 
 #. Printed in the terminal when replacing a saved login failed.
 #: jellyfin_mpv_shim/clients.py
-#, fuzzy
-#| msgid "Adding server failed."
 msgid "Updating server credentials failed."
-msgstr "სერვერის დამატება ჩავარდა."
+msgstr "სერვერის წვდომის მონაცემების შეცვლა ვერ მოხერხდა."
 
 #. Terminal prompt asking for the Jellyfin server's web address. The
 #. trailing space separates it from what is typed; keep it.
@@ -189,10 +185,8 @@ msgstr "სწრაფი კავშირის გაშვება ვე
 #. Label of the dropdown for the "segment_outro" setting (Settings >
 #. Playback > Skip Intro / Credits).
 #: jellyfin_mpv_shim/media.py
-#, fuzzy
-#| msgid "Skipped Credits"
 msgid "Skip Credits"
-msgstr "გამოტოვებული კრედიტები"
+msgstr "კრედიტების გამოტოვება"
 
 #. Confirmation drawn over the video after the closing credits were jumped
 #. past. Past tense.
@@ -209,17 +203,14 @@ msgstr "ტიტრების გადახვევა"
 #. Button drawn over the video during an advertisement break. Pressing it
 #. jumps past it. An imperative verb phrase.
 #: jellyfin_mpv_shim/media.py
-#, fuzzy
 msgid "Skip Commercial"
-msgstr "სპეციალურები"
+msgstr "რეკლამის გამოტოვება"
 
 #. Confirmation drawn over the video after an advertisement break was
 #. jumped past. Past tense.
 #: jellyfin_mpv_shim/media.py
-#, fuzzy
-#| msgid "Skipped Credits"
 msgid "Skipped Commercial"
-msgstr "გამოტოვებული კრედიტები"
+msgstr "გამოტოვებული რეკლამა"
 
 #. Prompt drawn over the video offering to jump past an advertisement
 #. break, shown when the viewer seeks into it.

@@ -651,14 +651,16 @@ class TestPagination(unittest.TestCase):
         self.b.invalidate = lambda: None
         # Run async fetches inline so a page is populated by the time the
         # call returns (the real pool would need a join).
-        def sync(work, on_done, epoch, on_error=None, always=None):
+        def sync(work, on_done, epoch, on_error=None, always=None,
+                 premise=None):
             try:
                 res = work()
             except Exception as e:      # noqa: BLE001
-                if on_error:
+                if on_error and (premise is None or premise()):
                     on_error(e)
             else:
-                on_done(res)
+                if premise is None or premise():
+                    on_done(res)
             finally:
                 if always:
                     always()
@@ -707,7 +709,7 @@ class TestPagination(unittest.TestCase):
             return (list(range(start, start + limit)), 100)
         route = {"kind": "grid", "_total": 100, "_page": 0}
         seed = list(range(100))
-        items = self.b._ensure_page(route, 10, fetch, seed=seed)
+        items = self.b._ensure_page(route, 10, fetch, seed=lambda: seed)
         self.assertEqual(items, list(range(10)))
         self.assertNotIn(0, fetched, "page 0 came from the seed, not a fetch")
 
@@ -864,8 +866,10 @@ class TestEveryPagedGridHasABar(unittest.TestCase):
         inline = b._async.run
 
         # Capture a fetch instead of running it, so it can land late.
-        def deferred(work, on_done, epoch, on_error=None, always=None):
-            landed.append((work, on_done, always))
+        # The premise is AsyncRunner's arm, so the capture keeps it.
+        def deferred(work, on_done, epoch, on_error=None, always=None,
+                     premise=None):
+            landed.append((work, on_done, always, premise))
         b._async.run = deferred
         b._page_go(route, 2)
         build_scene(b, size=(1920, 1080))      # queues page 2 at `big`
@@ -876,8 +880,9 @@ class TestEveryPagedGridHasABar(unittest.TestCase):
         small = route["_page_size"]
         self.assertNotEqual(small, big, "the resize did not change the page")
 
-        for work, on_done, always in landed:   # ...now let the old job land
-            on_done(work())
+        for work, on_done, always, premise in landed:   # ...land it late
+            if premise is None or premise():
+                on_done(work())
             if always:
                 always()
         for page, items in route["_pages"].items():
@@ -893,14 +898,15 @@ class TestEveryPagedGridHasABar(unittest.TestCase):
         b = self._listing()
         route = b.route
         landed = []
-        b._async.run = lambda w, d, e, on_error=None, always=None: landed.append(
-            (w, d, always))
+        b._async.run = (lambda w, d, e, on_error=None, always=None,
+                        premise=None: landed.append((w, d, always, premise)))
         b._page_go(route, 1)
         build_scene(b, size=(1920, 1080))
         self.assertTrue(landed)
         b._pages.reset(route)
-        for work, on_done, always in landed:
-            on_done(work())
+        for work, on_done, always, premise in landed:
+            if premise is None or premise():
+                on_done(work())
             if always:
                 always()
 

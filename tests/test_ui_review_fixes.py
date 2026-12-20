@@ -37,6 +37,7 @@ from unittest import mock
 
 from jellyfin_mpv_shim.users import UserManager
 from jellyfin_mpv_shim.clients import ClientManager
+from jellyfin_mpv_shim.sign_in import Attempt, SignInSlot
 from jellyfin_mpv_shim.mpvtk_browser import gateway as browser_gw
 from jellyfin_mpv_shim.mpvtk_browser.repository import (
     LibrarySource, OfflineLibrarySource, _OfflineSnapshot,
@@ -148,6 +149,9 @@ def _bare_client_manager():
     cm._client_lock = threading.RLock()
     cm._switch_lock = threading.RLock()
     cm._removed_uuids = set()
+    cm.sign_ins = SignInSlot()
+    cm._connecting = set()
+    cm._connect_over = threading.Condition(cm._client_lock)
     cm.connect_client = mock.Mock(return_value=True)
     cm._disconnect_client = mock.Mock()
     cm.save_credentials = mock.Mock()
@@ -168,7 +172,7 @@ class FinalizeLoginOwnerTest(unittest.TestCase):
         with mock.patch("jellyfin_mpv_shim.clients.userManager") as um:
             um.active_id = "user-a"
             self.assertTrue(cm._finalize_login(_fake_authed_client(), "alice",
-                                               owner_id="user-a"))
+                                               Attempt("user-a")))
             um.append_credentials_for.assert_not_called()
         self.assertEqual(len(cm.credentials), 1)
         self.assertEqual(cm.credentials[0]["username"], "alice")
@@ -181,7 +185,7 @@ class FinalizeLoginOwnerTest(unittest.TestCase):
             um.active_id = "user-b"  # switched away mid-login
             um.append_credentials_for.return_value = True
             self.assertTrue(cm._finalize_login(_fake_authed_client(), "alice",
-                                               owner_id="user-a"))
+                                               Attempt("user-a")))
             um.append_credentials_for.assert_called_once()
             (owner, cred), _kw = um.append_credentials_for.call_args
             self.assertEqual(owner, "user-a")

@@ -82,6 +82,8 @@ for you when one changes.
     ```
 - `gamepad_swap_confirm` - Confirm on the **right** face button and back on the bottom one,
   as on Nintendo-style pads. Default: `false`
+- `touch_scroll` - Dragging a list, a dropdown or a dialog scrolls it instead of clicking. Made for
+  touch screens, but it works the same with a mouse. Default: `true`
 - `browse_block_keys` - Ignore mpv's own single-key shortcuts while the library is on screen.
   Default: `true`
   - Otherwise keys like `1`-`8` (picture adjustments), `d` (deinterlace) and `s` (screenshot)
@@ -262,6 +264,8 @@ Under **Show advanced settings**:
 - `hud_autohide` - When the controls hide: `hover` (unless the pointer is on them), `always`
   (even while paused) or `paused` (never while paused). Default: `hover`
 - `hud_hide_secs` - Seconds without input before the controls hide. Default: `4.0`
+- `hud_wake_deadzone` - How far the mouse has to move, in pixels, to bring the hidden controls
+  up. Raise it if a nudged or vibrating mouse keeps showing them. Default: `2`
 - `hud_auto_scale` - On a narrow window, shrink the controls (down to 24×24 px targets) before
   dropping any. Default: `true`
 - `mouse_chapter_nav` - The mouse's back/forward buttons skip chapters during playback.
@@ -276,8 +280,12 @@ Under **Show advanced settings**:
 ### Playback
 
 - `auto_play` - Play the next item in the queue automatically. Default: `true`
-- `hwdec` - Hardware video decoding: `no`, `over-1080p`, `auto` or `auto-copy`. Default: `no`
+- `hwdec` - Hardware video decoding: `no`, `over-1080p`, `sdr-only`, `auto` or `auto-copy`.
+  Default: `no`
   - `over-1080p` uses hardware only above 1080p — the cautious way to turn it on.
+  - `sdr-only` uses hardware except for HDR video, for GPUs whose HDR decoding is broken. The
+    server's description of the file decides, so a video it converts to SDR still decodes in
+    software.
   - `auto-copy` is slower than `auto` but avoids driver interop problems, and is the one that
     works with video filters such as SVP.
   - If turning it on breaks video, start once with `--disable-hwdec` and change it back.
@@ -321,6 +329,9 @@ sending audio to a receiver.
   accepts. All default to `true`; Settings shows only those the selected mode can carry.
 - `audio_optical_encode_ac3` - In `optical` mode, encode other formats to AC3. Default: `true`
   - Off, they are sent as stereo PCM. Some receivers add latency with the encoder.
+- `audio_downmix` - How Force Stereo mixes surround down: `mpv` (mpv's own), or one of the
+  Jellyfin server's algorithms — `dave750`, `nightmode_dialogue`, `rfc7845`, `ac4` — with the
+  server's exact coefficients. A layout the algorithm has no mix for gets mpv's. Default: `mpv`
 - `audio_night_mode` - Even out loud effects and quiet dialogue. Default: `false`
   - Also in the player's settings menu. Disables passthrough while on.
 
@@ -492,6 +503,10 @@ settings**.
   play or when the library is reopened. Never while the library is on screen, and never an mpv
   you started yourself (`mpv_ext` with `mpv_ext_start: false`). Default: `true`
 - `mpv_idle_quit_secs` - Idle seconds before that happens. Default: `300`
+- `mpv_quit_wait_secs` - Seconds mpv gets to quit when the app closes, your own mpv scripts'
+  shutdown work included. Default: `5`, and never less than 1.
+  - An external mpv that the app started (`mpv_ext`) is killed when the time is up. One you
+    started yourself is left running.
 
 ### Server connection
 

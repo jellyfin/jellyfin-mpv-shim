@@ -442,5 +442,60 @@ class PictureViewHandoffTest(unittest.TestCase):
         self.assertFalse(pm._player.keepaspect)
 
 
+class BackgroundHandoffTest(unittest.TestCase):
+    """``browse_yield`` gives video the background this mpv started with.
+
+    The browse window paints ``background``/``background-color`` with the
+    UI's colour, and both are global options that outlive the file change,
+    so the yield has to put something back. It used to be mpv's defaults,
+    which replaced the user's own ``mpv.conf`` values on every play -- with
+    ``mpv_ext_no_ovr`` on, where those values are deliberately theirs (#886).
+    """
+
+    def _pm(self, background="tiles", background_color="#000000"):
+        pm = PlayerManager.__new__(PlayerManager)
+        pm._player = _Player()
+        pm._player.background = background
+        pm._player.background_color = background_color
+        pm._mpv_alive = True
+        pm._video = object()
+        pm._loading = False
+        pm.mpvtk_active = True
+        pm._showing_browse_bg = False
+        pm.fullscreen_disable = True
+        pm._snapshot_background_pristine()     # what _init_mpv does
+        return pm
+
+    def _browse(self, pm):
+        # The two writes set_browse_window makes.
+        pm._player.background = "color"
+        pm._player.background_color = "#141414"
+
+    def test_the_users_own_background_survives_repeated_handoffs(self):
+        pm = self._pm(background="color", background_color="#FE000000")
+        seen = []
+        for _ in range(3):
+            self._browse(pm)
+            pm.browse_yield()
+            seen.append((pm._player.background,
+                         pm._player.background_color))
+        self.assertEqual(seen, [("color", "#FE000000")] * 3)
+
+    def test_mpvs_defaults_still_come_back_by_default(self):
+        pm = self._pm()
+        self._browse(pm)
+        pm.browse_yield()
+        self.assertEqual(pm._player.background, "tiles")
+        self.assertEqual(pm._player.background_color, "#000000")
+
+    def test_without_a_snapshot_the_yield_falls_back_to_mpvs_defaults(self):
+        pm = self._pm()
+        pm._background_pristine = {}           # this mpv could not report
+        self._browse(pm)
+        pm.browse_yield()
+        self.assertEqual(pm._player.background, "tiles")
+        self.assertEqual(pm._player.background_color, "#000000")
+
+
 if __name__ == "__main__":
     unittest.main()

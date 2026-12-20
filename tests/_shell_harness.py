@@ -795,6 +795,10 @@ class FakeController:
         #: other observable, because the picture is mpv's and not a node in
         #: any scene this suite can read.
         self.pictures = []
+        self.page_up = False
+        #: A start or playback has the window.
+        self.window_busy = False
+        self.wanted_a_page = []
         self.picture_views = []
         self.pictures_cleared = 0
         self.picture_views_reset = 0
@@ -836,9 +840,11 @@ class FakeController:
 
     def show_picture(self, path):
         self.pictures.append(path)
+        self.page_up = True
         return True
 
     def clear_picture(self):
+        self.page_up = False
         self.pictures_cleared += 1
 
     def reset_picture_view(self):
@@ -852,8 +858,15 @@ class FakeController:
         self.copied.append(text)
         return self.copy_result
 
-    def on_browse_enter(self):
+    def on_browse_enter(self, page=True):
+        """The answer is `set_browse_window`'s: True for an empty window."""
         self.entered += 1
+        self.wanted_a_page.append(page)
+        if self.window_busy:
+            return None
+        if not page:
+            self.page_up = False
+        return None if self.page_up else True
 
     def on_browse_leave(self):
         self.left += 1
@@ -924,11 +937,36 @@ class FakeController:
         return {"count": 3, "total_bytes": 5 * 1024 * 1024,
                 "audio_only": False}
 
-    def add_server(self, server, username, password, owner_id=None):
+    # The real slot, so a form is tested against the rule and not a copy.
+    @property
+    def sign_ins(self):
+        from jellyfin_mpv_shim.sign_in import SignInSlot
+        return self.__dict__.setdefault("_sign_ins", SignInSlot())
+
+    def begin_sign_in(self, server="", username="", owner_id=None,
+                      waiting=False):
+        from jellyfin_mpv_shim.sign_in import Attempt
+        return self.sign_ins.begin(
+            Attempt(owner_id, server=server, username=username), waiting)
+
+    def pending_sign_in(self):
+        return self.sign_ins.pending()
+
+    def sign_in_busy(self):
+        return self.sign_ins.busy()
+
+    def is_tailscale_address(self, typed):
+        return "//100." in typed
+
+    def cancel_sign_in(self, attempt):
+        self.sign_ins.cancel(attempt)
+
+    def add_server(self, server, username, password, attempt=None):
         self.__dict__.setdefault("transport", []).append(
             ("add_server", (server, username, password)))
-        self.__dict__.setdefault("add_owners", []).append(owner_id)
-        return server == "good"
+        self.__dict__.setdefault("add_owners", []).append(attempt.profile)
+        self.sign_ins.finish(attempt)
+        return server == "good" and "new-login"
 
     def rebuild_source(self):
         return FakeSource()
@@ -973,7 +1011,7 @@ class FakeController:
             # gets a PENDING row.
             self.book_downloads[item_id] = ("pending", None)
 
-    def downloaded_ids(self):
+    def downloaded_ids(self, server_uuid=None):
         """(items, series, seasons, playlists), as the real gateway answers.
 
         Real rather than left to __getattr__, which returns None: the
@@ -1436,17 +1474,17 @@ class LoginController(FakeController):
 
     approved = False
 
-    def quick_connect(self, server, code_callback, should_cancel,
-                      owner_id=None):
+    def quick_connect(self, server, code_callback, attempt=None):
         self.qc_calls.append(server)
-        self.__dict__.setdefault("qc_owners", []).append(owner_id)
+        self.__dict__.setdefault("qc_owners", []).append(attempt.profile)
         self.codes_shown = []
         code_callback("ABC123")
         # Capture what the screen looked like while the code was live — the
         # call is blocking, so by the time it returns the route has moved on.
         self.codes_shown.append(dict(self.route_ref.get("_qc") or {}))
-        self.cancelled_at = should_cancel()
-        return self.approved
+        self.cancelled_at = attempt.reason is not None
+        self.sign_ins.finish(attempt)
+        return self.approved and "new-login"
 
 class FakeThumbs:
     """Stands in for ThumbnailStore: records requests and lets the test

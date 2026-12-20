@@ -538,11 +538,21 @@ def _menu_rows(b, st, shed=None):
                              lambda c: c.set_speed(s)))))
     elif kind == "aspect":
         cur = float(_ctl_get(b, "get_aspect", -1.0))
+        fill = _ctl_get(b, "get_fill", None)
         for label, num, value in _ASPECTS:
+            # mpv has more than one negative value for "nothing forced".
+            same = abs(cur - num) < 0.01 or (cur < 0 and num < 0)
             rows.append((label or _("Auto"),
-                         "check" if abs(cur - num) < 0.01 else None,
+                         "check" if fill is None and same else None,
                          leaf(lambda v=value: b._ctl(
                              lambda c: c.set_aspect(v)))))
+        # #853. One choice with the ratios above: picking any row ends the
+        # others.
+        for label, value in ((_("Zoom to fill (crop)"), "zoom"),
+                             (_("Stretch to fill"), "stretch")):
+            rows.append((label, "check" if fill == value else None,
+                         leaf(lambda v=value: b._ctl(
+                             lambda c: c.set_fill(v)))))
     elif kind == "profiles":
         # The scope step, which is also the report: each row carries the
         # profile that scope holds and the winning one is marked, so a film

@@ -1040,8 +1040,7 @@ class TestAddServer(unittest.TestCase):
 
     def test_quick_connect_code_renders(self):
         self.b.show_login()
-        self.b.route["_qc"] = {"code": "ABC123", "status": "Waiting…",
-                               "cancelled": False}
+        self.b.route["_qc"] = {"code": "ABC123", "status": "Waiting…"}
         nodes, _h = build_scene(self.b)
         self.assertIn("ABC123", [n.get("text") for n in nodes])
         self.assertNotIn("login-connect", ids(nodes))
@@ -1050,7 +1049,8 @@ class TestAddServer(unittest.TestCase):
         self.b.show_login()
         self.b._login["server"] = "http://srv"
         route = self.b.route
-        route["_qc"] = {"code": "ZZZ", "status": "", "cancelled": False}
+        route["_qc"] = {"code": "ZZZ", "status": "",
+                        "attempt": self.ctl.begin_sign_in(waiting=True)}
         _n, h = build_scene(self.b)
         h["login-qc-cancel"]["click"]()
         self.assertNotIn("_qc", route)
@@ -1857,6 +1857,76 @@ class TestConnectingScreen(unittest.TestCase):
         h["conn-retry"]["click"]()
         self.assertEqual(len(self.retried), 1)
         self.assertTrue(b.status, "a failed retry was silent")
+
+    def test_another_server_at_the_address_offers_to_try_anyway(self):
+        from jellyfin_mpv_shim.constants import CONNECT_WRONG_SERVER
+        b = self._browser()
+        row = {"uuid": "srv1", "name": "Attic", "address": "https://a",
+               "connected": False, "problem": CONNECT_WRONG_SERVER,
+               "other_id": "NEW"}
+        b.controller.list_servers = lambda: [row]
+        tried = []
+        b.reconnect_server = lambda uuid, **kw: tried.append((uuid, kw))
+        b.connect_failed()
+        for n in range(3):
+            nodes, h = build_scene(b)
+            texts = " ".join(x.get("text") or "" for x in nodes)
+            self.assertIn("Attic", texts)
+            self.assertIn("different server", texts)
+            h["conn-anyway"]["click"]()
+            self.assertEqual(n + 1, len(tried))
+            uuid, kw = tried[-1]
+            self.assertEqual(("srv1", "NEW"), (uuid, kw["anyway"]))
+            # Under way: a second press is not offered...
+            self.assertNotIn("conn-anyway", ids(build_scene(b)[0]))
+            # ...until it has failed, and Retry says the same again
+            kw["on_refused"]()
+            b._retry_connect()
+
+    def _changed_card(self, other_id):
+        from jellyfin_mpv_shim.constants import CONNECT_WRONG_SERVER
+        b = self._browser()
+        b.controller.list_servers = lambda: [
+            {"uuid": "srv1", "name": "Attic", "address": "https://a",
+             "connected": False, "problem": CONNECT_WRONG_SERVER,
+             "other_id": other_id}]
+        b.connect_failed()
+        return b
+
+    def test_one_that_refused_the_login_is_not_offered_again(self):
+        b = self._changed_card("NEW")
+        nodes, h = build_scene(b)
+        texts = " ".join(x.get("text") or "" for x in nodes)
+        self.assertNotIn("was not sent", texts)
+        row = dict(b.controller.list_servers()[0], other_id=None)
+
+        def refused(uuid, anyway=None, on_refused=None):
+            b.controller.list_servers = lambda: [row]
+            on_refused()
+
+        b.reconnect_server = refused
+        h["conn-anyway"]["click"]()
+        nodes, h = build_scene(b)
+        self.assertIn("does not accept",
+                      " ".join(x.get("text") or "" for x in nodes))
+        self.assertIn("conn-retry", h)
+        self.assertNotIn("conn-anyway", h)
+
+    def test_the_buttons_stay_inside_the_card(self):
+        for other_id in ("NEW", None):
+            for width in (1280, 520, 480, 440):
+                b = self._changed_card(other_id)
+                nodes, _h = build_scene(b, size=(width, 720))
+                card = min(480, width)
+                left = (width - card) / 2
+                buttons = [n for n in nodes
+                           if str(n.get("id", "")).startswith("conn-")]
+                self.assertEqual(4 if other_id else 3,
+                                 len({n["id"] for n in buttons}))
+                for n in buttons:
+                    self.assertGreaterEqual(n["x"], left, (width, n["id"]))
+                    self.assertLessEqual(n["x"] + n["w"], left + card,
+                                         (width, n["id"]))
 
     def test_sign_in_is_reachable_from_a_failed_connect(self):
         """Otherwise a saved server that is gone for good is unrecoverable

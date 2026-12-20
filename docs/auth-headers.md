@@ -118,3 +118,84 @@ silently — the download completes and the artwork is simply absent.
 
 `tests/test_sync_auth_headers.py` enumerates the call sites so a new one
 cannot repeat it. Add a request to that module and add it to that test.
+
+## 5. Which address the token goes to (#873)
+
+A saved login is **one per account** — `(profile, ServerId, UserId)`. It holds one token, its `address`,
+and optionally a `local_address`. Two logins for one account used to mean two tokens on one device id,
+and the server revokes a device's previous token when it issues a new one. So one of the pair was
+always dead.
+
+`clients.routes_for` decides where a connect sends the token, and re-auth and `credential_client` ask
+it the same question. **If the saved address is itself on this network** (its name resolves to a
+private address, `utils.resolved_host_is_private`, the server icon's question) **and answers**, it is
+used and nothing else is tried. That holds for http and https alike, so a reverse proxy on the LAN is
+never routed around (owner, 2026-11-22). It has 2 seconds, name lookup included
+(`ADDRESS_HEAD_START_SECS`): with split-horizon DNS the public address can be dead at home (owner,
+2026-12-13). Otherwise it tries the local route first, then the address. The local
+route is tried only if:
+
+- **it answers `/System/Info/Public` with this server's `Id`**. This check is unauthenticated: the
+  probe client holds no token. It is what keeps the token away from some other device sitting at that
+  LAN IP on a network that reuses the range (owner ruling, 2026-11-22);
+- **if the address is https and the local route is http**, two more conditions hold:
+  - the user has consented (`allow_insecure_local`);
+  - the local host is a private or Tailscale address *literal*. Any such address, on whatever network
+    this machine is (owner, 2026-12-12): whether the server is there is the probe's question. A
+    hostname never qualifies, whatever it resolves to, so a public name that hairpins back through
+    the router is not "local".
+
+  So with consent, a device on another network that reuses the range and poses as this server gets the
+  token over http. That is what the consent is for, and what its text says.
+
+  **The consent is asked for once** (owner, 2026-12-12). `allow_insecure_local` is True, False, or
+  missing while nobody has answered; every way out of the question is an answer, and it belongs to the
+  login, whatever its home address becomes. After each connect, worked or not,
+  `_check_home_address` looks, off the connect path, whether the question is worth asking: not when
+  the https address is itself on this network and answers there, and only when the home address answers as this server.
+  **Signing in over the home address is a yes too**, also after an earlier no (owner, 2026-12-13): the
+  user signed in by that address (`_carry_routes`). Not when an https address was typed and the server
+  merely reports the home one.
+  The browser asks when it has room (`DialogsMixin._ask_home_address`). The box in the Local Address
+  dialog is the same answer, and only if it was changed. The command line has nobody to ask, so it
+  never probes and never uses such an address unless the GUI got a yes.
+
+**The saved address has to say who it is as well**, https included (owner, 2026-12-13).
+`_authenticate_routes` asks it for its `Id`, with no token, before every connect, and
+`credential_client` before it hands out a client. If another server answers, the token stays here, the
+connect fails as `CONNECT_WRONG_SERVER`, and the failure screens offer "Try Anyway".
+That names the server the question was about (`other_server`): `connect_client` first signs in as
+usual, and only if that one is still what answers does the login go to it. Nothing is saved until it
+has worked; then the login's `Id` becomes that server's. Its downloads are not carried over (owner,
+2026-12-13, "I don't want to turn this into a special case"): they stand as after removing the server
+and adding it again. The old copies stay on disk and play offline, they are not marked on the new
+server, and playback progress not yet sent stays under the old one. On the command line
+`--accept-server ID` is the same answer, for every connect of that run. The check is made at each
+connect, not at each request. A login saved without an `Id` is let through.
+
+`clients.address_rank` sorts addresses by how public the literal is: LAN, then Tailscale, then public
+(every hostname, `*.ts.net` included). Of a login's two addresses the more public is `address` and
+the other `local_address`, whichever was signed in to first. A new address of the same kind replaces
+the old one, so a third kind replaces one of the pair.
+
+Each attempt gets its own copy of the credential, because on a 401 the apiclient blanks the token on
+the dict it was handed.
+
+A redirect of an HTTP request cannot carry the token off a route: `requests` strips `Authorization`
+on a cross-host redirect, and the apiclient follows redirects itself only on the unauthenticated
+connect probe. **The WebSocket can**: its library follows a `ws://` or `wss://` `Location` and sends
+the header along. Blocking that is for the apiclient.
+
+Profiles saved with two logins for one account are merged on load (`users.merge_twin_credentials`).
+The first keeps its uuid; the addresses and the token come from the most recently used
+(`DateLastAccessed`; list order where one of them has none). **A login keeps one public address**: a
+second one replaces it, with no fallback between the two, and two profiles signed in as the same
+person keep both, since each profile has its own device id (owner, 2026-12-12). A login whose `UserId`
+was blanked with a refused token, which v3.3.0 could save, is merged by server and user name.
+The folded uuid → kept uuid map stays in `users.json`. The catalog applies it on every open, so one
+restored from its `.bak` is remapped too. `shader_profiles.json` needs none: its keys name the server.
+
+`credential_client`, which downloads for a profile that is not active, signs in over the same routes
+and spare tokens as a connect does, and saves a spare that works to the login's own profile.
+
+`tests/test_server_addresses.py` pins all of this.

@@ -426,6 +426,8 @@ class BrowseWindowMustNotAbortALoadTest(unittest.TestCase):
 
         pm._player = FakeMpv()
         pm._set_force_window = lambda _on: None
+        pm.told = []
+        pm.push_playstate = lambda stopped=False: pm.told.append(stopped)
         return pm, commands
 
     def test_entering_browse_during_a_load_does_not_stop_it(self):
@@ -479,6 +481,8 @@ class BrowseWindowMustNotAbortALoadTest(unittest.TestCase):
         self.assertTrue(pm._showing_browse_bg,
                         "the flag still disagrees with the window")
         self.assertFalse(pm._browse_bg_deferred)
+        self.assertEqual([True], pm.told, "the library was told it was busy "
+                                          "and never that it is over")
 
 
 class AbortedStartActuallyStopsMpvTest(unittest.TestCase):

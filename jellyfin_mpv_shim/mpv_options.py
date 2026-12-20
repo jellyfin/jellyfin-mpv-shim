@@ -46,7 +46,8 @@ REPLACES_OSC = ("mpv", "mpvtk", "none", "custom")
 
 
 #: Config value -> the mpv ``hwdec`` value, where it is a constant.
-#: "over-1080p" is absent because it is not one: see :func:`hwdec_for`.
+#: "over-1080p" and "sdr-only" are absent because they are not: see
+#: :func:`hwdec_for`.
 _HWDEC_STATIC = {"no": "no", "auto": "auto", "auto-copy": "auto-copy"}
 
 #: Above this source height, "over-1080p" turns hardware decoding on.
@@ -104,7 +105,7 @@ def hwdec_pinned_by_config():
 _COPY_OF = {"auto": "auto-copy"}
 
 
-def hwdec_for(height=None, needs_copy=False):
+def hwdec_for(height=None, needs_copy=False, hdr=None):
     """mpv's ``hwdec`` for the configured mode and this file's height.
 
     ``needs_copy`` says something downstream needs frames in system RAM, which
@@ -113,6 +114,9 @@ def hwdec_for(height=None, needs_copy=False):
     hardware decoding. That asymmetry is the whole design -- a pack knows what
     it will do with the frames, not what the machine can do
     (docs/mpv-backends.md section 11).
+
+    ``hdr`` is the source's range for "sdr-only" (#855): True, False, or None
+    when unknown, which is software for the same reason as below.
 
     ``height`` is None when nothing is loaded, which resolves the threshold
     mode to "no": the failure modes this setting is cautious about happen at
@@ -152,6 +156,8 @@ def hwdec_for(height=None, needs_copy=False):
         except (TypeError, ValueError):
             on = False
         return resolved("auto") if on else "no"
+    if mode == "sdr-only":
+        return resolved("auto") if hdr is False else "no"
     # A value hand-edited into the JSON. Software decoding is the answer
     # that cannot make things worse, and handing an unknown string to mpv
     # would fail the option at construction and take the player with it.

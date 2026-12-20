@@ -189,8 +189,13 @@ reads as mush.
   frame for the system metric. Pillow writes every standard size up to the source,
   so a 16px source offered exactly one frame and 128 offers 16/24/32/48/64/128
   (256 is ICO's ceiling; 128 stays clear of it).
-- **darwin** resizes to the status bar thickness with LANCZOS, **xorg** to the
-  size the tray asks for.
+- **darwin** resizes to the status bar thickness with LANCZOS -- in *pixels*,
+  then hands AppKit that bitmap as an image of the same number of *points*, so
+  a 2x screen upscales it and the icon is blurry at any source size
+  (pystray#163). `tray._sharp_darwin_icon` replaces that one method: a
+  thickness-points NSImage carrying 1x/2x/3x bitmaps
+  (`tray.darwin_icon_bitmaps`), as a template image so AppKit tints it for a
+  light or dark menu bar. **xorg** resizes to the size the tray asks for.
 - **gtk/appindicator** write the PIL image out as a PNG and hand the path over, so
   the panel scales it itself.
 
@@ -394,7 +399,9 @@ new copy that finds the lock held hands off to the dying process and exits.
 failure it guards against is a step that never returns, and anything placed after
 such a step is unreachable by definition. `SHUTDOWN_DEADLINE` is 20 s, generous
 because a step legitimately waiting out a socket timeout must not be cut off and
-blamed for it. `GRACE_SECONDS` is 3.0 and is a budget for **all** stragglers
+blamed for it. `main` adds to it whatever `mpv_quit_wait_secs` gives mpv beyond its
+default 5 s (`mpv_shim.shutdown_deadline`): that is the user's choice, not a wedged
+step, and `exit_watchdog` itself knows no settings. `GRACE_SECONDS` is 3.0 and is a budget for **all** stragglers
 together, not each: most are a socket read about to time out, and waiting lets them
 end normally and keeps the log quiet.
 
@@ -667,12 +674,51 @@ without credentials.
   the login screen.
 
 **A login can finish after the user who started it has been switched away.**
-`_finalize_login` therefore carries the initiating `owner_id`, and if the active user
-changed while the (slow) login ran it files the credential under that user via
+`_finalize_login` therefore takes the profile from the attempt (below), and if the active
+user changed while the (slow) login ran it files the credential under that user via
 `append_credentials_for` instead of leaking it into whoever is active now, and does not
-register a live client under the wrong user's session. A switch that slips in between
-the save and the connect is caught on the far side too: the credential is already
-safely filed, so the live client that was just registered is torn down.
+register a live client under the wrong user's session.
+
+**`connect_client` connects what is saved under the uuid now, not the dict it is handed**, and
+refuses a uuid the active profile does not have: when it reserves, and again when it registers. Its
+callers come from waits that outlive a switch, a removal or a new sign-in, and none of them has to
+check.
+
+**`_reconnect(uuid)` is how a change to a saved login takes effect.** `connect_client` alone answers
+for a client already registered, or turns away from a connect already running, and both use what was
+saved before. It is called after the sign-in slot is free, it does nothing in offline mode except for
+a sign-in, and its caller announces the result (`on_server_connected`), except a sign-in, whose form
+rebuilds the source itself.
+
+### 7.3 One sign-in at a time
+
+`sign_in.SignInSlot` on `clientManager` holds the one sign-in in progress, whoever started it: the
+form, the command line, or a Local Address save (owner, 2026-12-12). An `Attempt` is begun at the
+press and carried to the write. It records the profile.
+
+- `_finalize_login` asks `commit` **once, under `_switch_lock`, immediately before the first write**.
+  Nothing of an attempt that was cancelled, replaced, or past its 30 s is written; after the write
+  nothing undoes it. The connect comes after the slot is free.
+- A Quick Connect showing its code does not hold the slot. The next sign-in replaces it. Once
+  approved it takes the slot like any other, behind a Local Address save if one is running.
+- **The slot is held by the request, not by the user's patience.** A server cancels a device's
+  token when it issues the next one, so with two requests out there is no telling which token is
+  the good one. `sending` is asked immediately before the password, or the Quick Connect exchange,
+  goes out. Given up on before that, nothing is sent and the slot is free at once. After it, the form
+  is free at once, and the next sign-in is told that one is still in progress until the answer is in
+  (the apiclient gives up after 30 s).
+- If that answer is a yes and the account is saved, its token goes to the saved login, whose own the
+  server has just cancelled, if the two addresses are one live server (`docs/do-not-fix.md` F69).
+  Nothing else of the attempt is kept. If the app closes in that moment,
+  or the answer never arrives, the login stays signed out.
+- A sign-in presents the device of **its own** profile (`_client_for`), whoever is active by then: on
+  the active one's it signs that profile out.
+- Signing in as another person on the "Sign In Again" form makes a login of its own. The saved one
+  stays, with its downloads. A saved login whose `UserId` was blanked by a refused token is not
+  another person.
+- The address that counts is the one **dialled**: the apiclient reports where it ended up.
+
+`tests/test_sign_ins.py` and `tests/test_sign_in_form.py` pin this.
 
 ## 8. How the singletons find each other
 
@@ -734,9 +780,19 @@ miss a transition however the server came back. See `docs/offline-sync.md` §3.
 the log names the step that hung even when the dump is unavailable:
 
 ```
-exit_watchdog.arm()  →  bound_ipc_replies()  →  player, timeline, action thread,
-sync manager, clients, user interface, instance lock  →  exit_watchdog.finish()
+exit_watchdog.arm()  →  bound_ipc_replies()  →  player, mpris, timeline,
+action thread, sync manager, clients, user interface, instance lock
+→  exit_watchdog.finish()
 ```
+
+**`player` quits mpv (#866) and takes it** (`PlayerManager._take_mpv_for_exit`):
+from there mpv counts as dead and cannot be re-opened, and the exit quits it through
+the one close every path uses. The handle itself refuses every call once mpv has shut
+down and is freed only after the calls already inside have returned (`mpv_guard`), so
+every later step, any thread still running and the browser's render loop -- which holds
+the same object -- find mpv dead rather than commanding a terminated libmpv, which is a
+SIGSEGV. The take waits on `_lock` for a re-open still building, and quits the mpv it
+built (`docs/mpv-backends.md` §8).
 
 `bound_ipc_replies()` covers every quit path: mpv is about to go away either way and
 no reply is worth minutes now (`docs/mpv-backends.md` §1). Every step is wrapped individually — **one component failing

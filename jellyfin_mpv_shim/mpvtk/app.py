@@ -555,6 +555,11 @@ class MpvtkApp:
             "yes" if settings.browse_block_keys else "no"
         )
 
+    def reassert_browse_input(self):
+        """Put the renderer's browse keys and wheel back on top of a
+        section the player has just enabled. A no-op outside browse."""
+        self.backend.command("script-message", "mpvtk-reassert")
+
     def push_scroll_config(self):
         """Forward the wheel step (px per notch) and what ``scroll_mode``
         means to the renderer. All are safe to re-push live: the renderer
@@ -590,6 +595,7 @@ class MpvtkApp:
                 "px": int(getattr(settings, "scroll_wheel_pixels", 80) or 80),
                 "snapped": mode == "row",
                 "force_snap": mode != "continuous",
+                "touch": "on" if settings.touch_scroll else "off",
             })
         )
 

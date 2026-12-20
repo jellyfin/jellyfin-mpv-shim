@@ -179,8 +179,8 @@ class UserInterface:
         """Terminate the tray child. Idempotent, and safe to call twice.
 
         Public because the shutdown is not the only caller any more: the
-        tray lives in its own process and is stopped in the sixth of seven
-        shutdown steps, so a step that wedges before then leaves it running
+        tray lives in its own process and is stopped at the user-interface
+        shutdown step, so a step that wedges before then leaves it running
         -- and since a restart now spawns a replacement from the forced
         exit, the user would get a second tray icon beside a dead one whose
         menu goes to a queue nobody reads. `mpv_shim`'s final action calls
@@ -359,6 +359,8 @@ class UserInterface:
         # draws, so a redraw is all it takes. Unsubscribed, the entry kept
         # reading as connected until something else repainted.
         clientManager.on_servers_changed = browser.invalidate
+        clientManager.sign_ins.on_change = browser.invalidate
+        clientManager.on_home_address = browser.on_home_address
         # Refresh download badges the moment the catalog changes, rather
         # than only when Settings -> Downloads is opened. The push hook has
         # always existed; the browser just never subscribed.
@@ -442,7 +444,11 @@ class UserInterface:
         reads BY ADDRESS every frame it composites, and mpv is still being
         terminated on another thread at this point. Freeing here released
         memory out from under a live compositor — a segfault on quit. That
-        happens in on_mpv_terminated instead."""
+        happens in on_mpv_terminated instead.
+
+        A loop that outlives the join is not a crash: the handle refuses its
+        calls once mpv shuts down and is freed only after the ones inside
+        have returned (`mpv_guard`)."""
         self._detaching = True
         app, self._app = self._app, None
         if app is not None:
@@ -453,9 +459,10 @@ class UserInterface:
         # joins it again rather than starting a second loop alongside it.
         # build() is not reentrant (it writes _size, _live_offsets, the
         # poster caches, and starts pollers), so two of them is corruption.
-        self._join_render_loop()
+        gone = self._join_render_loop()
         if self._browser is not None:
             self._browser.app = None
+        return gone
 
     def on_mpv_terminated(self):
         """mpv is really dead — now every picture in RAM can go.

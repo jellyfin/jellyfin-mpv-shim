@@ -181,6 +181,8 @@ CONTRACT = [
     # that matters (does finishing something elsewhere announce itself?) is
     # the wrong one.
     "tests.e2e.test_offline_sync",
+    # #873: one account at two addresses is one working login. No mpv.
+    "tests.e2e.test_server_addresses_live",
 ]
 
 # Playback tier: a real mpv, so once per backend under xvfb.
@@ -277,6 +279,13 @@ PER_BACKEND = [
     "tests.e2e.test_window_live",
     "tests.e2e.test_profiles_live",
     "tests.e2e.test_browse_routes",
+    # Markdown overviews after an NFO, the server and its JSON (#863): the
+    # parser over them, Show more on the detail page, the cast screen's text.
+    "tests.e2e.test_overview_markdown_live",
+    # #870: a drag through mpv's real input layer, both backends.
+    "tests.e2e.test_touch_live",
+    # #873: the question about an unencrypted home address, in the app.
+    "tests.e2e.test_home_address_live",
 ]
 
 MODULES = CONTRACT + PER_BACKEND
@@ -301,6 +310,10 @@ ONE_BACKEND = [
     "tests.e2e.test_settings_live",
     # Sort persistence across a relaunch.
     "tests.e2e.test_browse_routes",
+    # A screen's text; no playback.
+    "tests.e2e.test_overview_markdown_live",
+    # A question and the saved answer; no playback.
+    "tests.e2e.test_home_address_live",
 ]
 LIGHT_BACKEND = "libmpv"
 

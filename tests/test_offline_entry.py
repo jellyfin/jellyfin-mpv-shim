@@ -61,7 +61,7 @@ class _Ctl(FakeController):
         self.offline_asked += 1
         return self.offline if self.downloads else None
 
-    def retry_server(self, uuid):
+    def retry_server(self, uuid, anyway=None):
         self.retried.append(uuid)
         return (True, None) if self.up else (False, None)
 
@@ -357,7 +357,7 @@ class _Manager:
             self.clients.pop("srv1", None)     # what the real one does
         return self.alive
 
-    def connect_client(self, server, do_retries=True):
+    def connect_client(self, server, do_retries=True, server_id=None):
         self.connects += 1
         return server["uuid"] in self.clients or self.alive
 

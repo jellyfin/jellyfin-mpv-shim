@@ -7,8 +7,8 @@ msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-10-24 02:13-0400\n"
-"PO-Revision-Date: 2026-10-26 09:21+0000\n"
-"Last-Translator: rimasx <riks_12@hot.ee>\n"
+"PO-Revision-Date: 2026-12-16 10:29+0000\n"
+"Last-Translator: JannoPP <janno.peet@gmail.com>\n"
 "Language-Team: Estonian <https://translate.jellyfin.org/projects/jellyfin/"
 "jellyfin-mpv-shim/et/>\n"
 "Language: et\n"
@@ -16,7 +16,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 5.15.1\n"
+"X-Generator: Weblate 2026.12.2\n"
 "Generated-By: pygettext.py 1.5\n"
 
 #. Stands in for a book's file format when the server did not say what it
@@ -605,7 +605,7 @@ msgstr "Keskel"
 #: jellyfin_mpv_shim/menu.py
 #, python-brace-format
 msgid "Remote Transcode Quality: {0:0.1f} Mbps"
-msgstr "Välise transkoodimise kvaliteet: {0: 0,1f} Mbps"
+msgstr "Välise transkoodimise kvaliteet: {0:0,1f} Mbps"
 
 #. Entry on the in-player Video Preferences menu, showing the current
 #. setting. {0} is one of Tiny, Small, Normal, Large, Huge.
@@ -3878,10 +3878,8 @@ msgstr "Esitamata"
 #. items the viewer has already watched. Must read differently from "Play":
 #. in one language these collapsed and the row read "Not played / Play".
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
-#, fuzzy
-#| msgid "SyncPlay"
 msgid "Played"
-msgstr "SyncPlay"
+msgstr "Vaadatud"
 
 #. Three uses, all about items the viewer has marked with the heart. A
 #. checkbox in the library filter panel; a button that filters the Live TV
@@ -3890,10 +3888,8 @@ msgstr "SyncPlay"
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
-#, fuzzy
-#| msgid "Remove Server"
 msgid "Favorites"
-msgstr "Eemalda server"
+msgstr "Lemmikud"
 
 # seeded from jellyfin-web: ButtonResume
 #. Checkbox in the filter panel's Status section. Restricts the library to
@@ -3918,9 +3914,8 @@ msgstr "Žanrid"
 #. Heading of a filter-panel section, above a dropdown listing the release
 #. years in this library.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
-#, fuzzy
 msgid "Years"
-msgstr "Aasta"
+msgstr "Aastad"
 
 # seeded from jellyfin-web: OptionParentalRating
 #. Heading of a filter-panel section, above a dropdown of age ratings (PG,
@@ -3941,15 +3936,13 @@ msgstr "Sildid"
 #. languages available in this library.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 msgid "Audio Language"
-msgstr ""
+msgstr "Helikeel"
 
 #. Heading of a filter-panel section, above a dropdown of the subtitle
 #. languages available in this library.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
-#, fuzzy
-#| msgid "Subtitle Size: {0}"
 msgid "Subtitle Language"
-msgstr "Subtiitrite suurus: {0}"
+msgstr "Subtiitrite keel"
 
 # seeded from jellyfin-web: Features
 #. Heading of a filter-panel section, above checkboxes for extras an item

@@ -77,7 +77,8 @@ the way up and some of it genuinely is a plain Python attribute (python-mpv's
 `osd`/`raw`/`lazy`/`overlays`, jsonipc's `observer_id`, which it keeps
 assigning once per observer for the life of the object).
 
-**It never raises**, and that was ruled the other way first. 14 of the 84
+**A refused write never raises** (a closed handle does, §8), and that was ruled
+the other way first. 14 of the 84
 writes have further statements after them inside the same `try` — six after
 `keepaspect` at `player_window.py:522`, the picture-view/playback handoff that
 made every film play stretched — so a raise makes a test run take a path
@@ -608,9 +609,10 @@ builds a second mpv that nobody owns (#828).
   the libmpv C API, and the shim registers no mpv hooks, the one way
   libmpv's core waits on Python -- and there is no line to put that warning
   on. A `wait_property` or a `command_async` future added to the build would
-  break it. Measured 2026-10-18 on a tray re-open: the event thread's
-  `push_playstate` reaches `set_browse_window` mid-build and waits on
-  `_lock` until the publish, then continues on the built mpv. jsonipc does
+  break it. Measured 2026-10-18 on a tray re-open: the browser's handling
+  of a playstate the event thread pushed reaches `set_browse_window`
+  mid-build and waits on `_lock` until the publish, then continues on the
+  built mpv. jsonipc does
   this unprompted; on libmpv the first callback lands after the publish,
   so it was forced with a 1 s sleep after `_bind_mpv_handlers`. **One exception, after it:** on the play path the caller already
   holds `_lock`, so `on_mpv_recreated` runs under it, and the browser's
@@ -651,8 +653,8 @@ builds a second mpv that nobody owns (#828).
   the handlers are bound it arrives as `CLOSE_WIN`, which is queued and runs
   after the build; mpv does not shut down.
 - **A handle that shuts down mid-build is a failed build**, and its
-  terminate is the builder's: the shutdown handler only marks it, the
-  publish (`_publish_mpv`) finds the mark and raises, and `_abandon_build`
+  terminate is the builder's: the shutdown handler only marks it and the
+  guard's only closes it, the publish (`_publish_mpv`) finds either and raises, and `_abandon_build`
   terminates it once nothing is writing to it any more. The handler is bound
   to its own handle, so a replaced mpv's late shutdown cannot mark its
   successor. The mark, the "still being built" handle and `_mpv_alive` sit
@@ -663,13 +665,115 @@ builds a second mpv that nobody owns (#828).
   (`tests/test_source_invariants.py:TestMpvAliveHasOneWriter`). This holds
   for every re-open, the tray's and the menu's as well as a play's. One gap:
   the instant before the handler is bound (do-not-fix F54).
-- **The previous mpv's terminate is joined before `_lock` is taken** on the
-  tray and menu paths. A play reaches `_reopen_mpv` already holding `_lock`
-  (`_play_media` is `@synchronous`), so its join happens under it, as it
-  always has.
+- **A re-open waits for the previous mpv's end** (`_await_outgoing`). mpv
+  counts as dead the instant it says so, which is before its teardown exists,
+  so a re-open first waits until that teardown is *arranged* and then joins
+  it. `_begin_terminate` is the one place a terminate starts: it starts the
+  thread, publishes it, and says "arranged", on the handle rather than the
+  player, since on jsonipc the player's handler can run before the guard has
+  marked mpv dead.
+  - **Begin the terminate last.** From "arranged" on a re-open may go ahead,
+    so whatever else the old mpv's end does to shared state (dropping the
+    video, queueing `_handle_mpv_shutdown`) comes before it, or it lands on
+    the new one's.
+  - One budget, `OUTGOING_WAIT`, covers both waits and both of a re-open's
+    calls. What a play can feel is the join: normally short, about 3 s when a
+    call is stuck inside the old mpv (its terminate gives up unfreed, and the
+    new one is built beside it), and never more than the budget, after which
+    it builds anyway (do-not-fix F53).
+  - On the tray and menu paths it waits before `_lock` is taken. A play
+    reaches `_reopen_mpv` already holding it (`_play_media` is
+    `@synchronous`), so its wait happens under it, as it always has.
+- **The app's exit waits for a build in flight**, on `_lock`, then takes
+  and quits the mpv it built (`_take_mpv_for_exit`). A re-open after the
+  take finds `_mpv_exiting` and builds nothing. The browser's
+  `on_mpv_recreated` runs after the build releases `_lock`, so an attach
+  can still start a render loop as the exit quits mpv; its first call
+  after the shutdown is refused by the handle (below) and the loop ends.
+
+- **The exit gives mpv `mpv_quit_wait_secs` to quit** (5 by default), and
+  `exit_watchdog`'s deadline grows by whatever is added to that. It is what
+  mpv's scripts have for their own "shutdown" work (#866), on either backend.
+  When it runs out the app ends anyway, and **an external mpv the app started
+  is killed first**: the library's own terminate-then-kill is still seconds
+  away, and that process would outlive the app. The library has to be kept
+  from ending it too early as well: mpv drops its IPC socket as it *begins* to
+  quit, and jsonipc's reader answers with a SIGTERM at once, so the exit
+  claims the free first (`mpv_guard.only_close_frees`). "Started by us" is the
+  handle's answer (`_started_by_us`, its `mpv_process`), never
+  `settings.mpv_ext_start`, which is about the next launch; an mpv the user
+  started is never quit and never killed. `idle_quit` is not an exit: there
+  the library's own bounds apply.
 
 `_lock` is an RLock, so the builder's own thread is the one caller that would
 get past it; `_reopen_mpv` refuses that call rather than build recursively.
+
+### The handle refuses calls once it is closed
+
+On libmpv a call to a freed handle is a SIGSEGV and python-mpv does not
+check, so the handle checks itself (`mpv_guard`). Every holder -- the
+player, the gateway's raw reads, the OSD menu, the browser's render loop --
+holds the same guarded object, so none needs a check of its own; an
+`if not self._mpv_alive` written to keep a call off a dead handle is
+redundant with this.
+
+- **Closed** means every call that reaches mpv -- the backend's few
+  `FUNNELS` and every property write -- raises the backend's dead-mpv error
+  (`ShutdownError` / `BrokenPipeError`, so the `_mpv_errors` catches already
+  handle it) and sends nothing.
+- **It closes on mpv's "shutdown" event**, in a handler of the guard's. On
+  libmpv that one runs ahead of the shim's (python-mpv keeps a list, and the
+  guard registers first). **jsonipc keeps a set, so there is no order there**:
+  a "shutdown" handler must send mpv nothing, and the integration fake
+  delivers the last registered first to catch one that does. Once published, that handler closes the handle and
+  marks mpv dead in one step under `_LIFECYCLE_LOCK` (`_mark_mpv_dead(...,
+  close=True)`): closed first and dead later would let a refused call win the
+  flip in `_handle_mpv_disconnect` and run the lost-connection path for a
+  window the user closed. Mid-build it only closes, and the publish fails
+  the build as before. On jsonipc the event can be missing; `_on_ipc_closed`
+  runs the same handlers.
+- **Two frees on libmpv, two drains, one rule: never free under a call.**
+  python-mpv frees its *event client* on its own thread as soon as the
+  "shutdown" callbacks return (the calls that use it: `observe_property`,
+  `unobserve_property`, `command_async`, `set_loglevel`; measured: an
+  observe after shutdown aborts inside the call). The *core* is freed in
+  `terminate()`, which waits for every call. A count covers only the time
+  inside the backend, never a Python callback, so the event thread cannot
+  wait on itself.
+  - **The event client's wait has no limit, and runs last.** The guard's
+    handler registers it while "shutdown" is being delivered, and python-mpv
+    walks its live callback list, so it runs after the player's and the
+    browser's handlers: a stuck call cannot keep the app from noticing that
+    its window closed. What a call stuck for good costs is that mpv's memory
+    until the app exits. jsonipc frees nothing there and waits for nothing.
+  - **Never unregister a "shutdown" handler**, and never wait for "shutdown"
+    through python-mpv's `prepare_and_wait_for_event` or `wait_for_event`,
+    which do: the removal, from another thread, can make that walk step over
+    the handler behind it -- this wait. `_quiesce_libmpv` registers a handler
+    of its own and leaves it.
+  - Both rest on how the library walks that list.
+    `test_mpv_guard.test_a_callback_registered_during_shutdown_runs_last`
+    pins it, and says what to do when it breaks.
+- **One close.** Every end -- idle-quit, a failed build, the user closing
+  the window, a lost connection, the exit -- goes through `_terminate_mpv`:
+  quit, wait for "shutdown", then `mpv_guard.close`: refuse, drain (bounded
+  by `MPV_QUIT_WAIT`), free. `terminate()` on the handle *is* that close, so
+  the libraries' own calls to it (python-mpv's `__del__`, jsonipc's socket
+  closing) drain too. **Two closers:** one free runs; a library's call that
+  finds it under way returns at once, and only `close` waits for it to
+  finish (`FREE_WAIT`), since `on_mpv_terminated` follows it. Both waiting
+  would stall every outside close of an external mpv: our terminate joins
+  jsonipc's reader thread, and the reader is the second closer. **A drain that times out
+  on libmpv skips the free** and leaves it to the process exit, and
+  `on_mpv_terminated` is not fired, since mpv may still read what it was
+  given; jsonipc frees anyway, since its terminate is what stops mpv and
+  answers the waiting calls.
+- **Property reads on the integration fakes are invisible to this**: the
+  fakes store properties as plain attributes. A read reaches mpv through
+  `_get_property` on python-mpv and `command("get_property")` on jsonipc,
+  both funnels (the coverage test in `tests/test_mpv_guard.py`), and a read
+  after shutdown is checked against a real libmpv there. No test reads a
+  closed real jsonipc handle.
 
 ### Discovered capabilities must outlive the mpv they were discovered on
 
@@ -766,7 +870,9 @@ hardware that needed it.
 `over-1080p` is the option that exists because **we can do what mpv cannot**: the
 source resolution is in the DTO before playback starts, so decoding can be software
 where software is fine and hardware only where it is not. Most hardware of the last
-decade decodes 1080p without help, and often looks better doing it.
+decade decodes 1080p without help, and often looks better doing it. `sdr-only` (#855)
+is the same idea on the other axis: the source's `VideoRange` is in the DTO too, and
+HDR decode is where the broken GPU/driver paths cluster.
 
 ### `deinterlace_auto` — off, which is also mpv's default
 
@@ -989,7 +1095,7 @@ gpu-next, or too old) — reading it is how we find that out.
 is the whole of #739 — paste inserted nothing, for a reason that had nothing to
 do with which backends were enabled.
 
-Three facts from mpv's own source at our pin (`182fa6ca49`):
+Three facts from mpv's own source at the 2026-09 pin (`182fa6ca49`):
 
 - **Only `x11` and `wayland` implement `update_data`** — the two Linux backends.
   `win32` and `mac` do not need it.

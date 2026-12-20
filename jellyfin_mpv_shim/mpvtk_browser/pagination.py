@@ -14,6 +14,7 @@ shaped that way: see docs/browser-shell.md section 13.
 import logging
 
 from ..i18n import _
+from .async_runner import claim
 
 log = logging.getLogger("mpvtk_browser.pagination")
 
@@ -206,7 +207,7 @@ class Paginator:
         first = max(0, min(int(first), total - 1))
         last = max(first + 1, min(int(last), total))
         tried = route.setdefault("_win_tried", set())
-        load = route.setdefault("_win_load", set())
+        load = route.setdefault("_win_load", {})
         for page in range(first // WINDOW_PAGE,
                           (last - 1) // WINDOW_PAGE + 1):
             if page in tried or page in load:
@@ -217,7 +218,6 @@ class Paginator:
                    for i in range(start, stop)):
                 continue
             tried.add(page)
-            load.add(page)
             self._window_fetch(route, page, get, put, fetch, error)
 
     def _window_fetch(self, route, page, get, put, fetch, error):
@@ -234,15 +234,14 @@ class Paginator:
             if self._is_current(route):
                 self._status(error or _("Could not load more items."))
 
-        def clear():
-            route.setdefault("_win_load", set()).discard(page)
-
         # `always`, like more()'s guard and for the same reason: a window
         # dropped for being stale runs neither done nor failed, and a page
         # left in the in-flight set is one this route can never ask for
-        # again.
+        # again. Released by token, and only while the result set is the
+        # one asked about (`claim`).
+        holds, release = claim(route, "_win_load", page)
         self.run.run(lambda: fetch(start, WINDOW_PAGE), done, ep,
-                     on_error=failed, always=clear)
+                     on_error=failed, always=release, premise=holds)
 
     @staticmethod
     def rewindow(route):
@@ -282,34 +281,45 @@ class Paginator:
         return them (or None while a fetch is in flight).
 
         ``fetch(start, limit) -> (items, total)`` gets a page from the source;
-        ``seed`` is an already-loaded head of the list (the initial-load chunk)
-        used to fill page 0 without a second request."""
-        if route.get("_page_size") != ps:
-            route["_page_size"] = ps
-            route["_pages"] = {}
-            route["_page_loading"] = set()
+        ``seed()`` is an already-loaded head of the list (the initial-load
+        chunk) used to fill page 0 without a second request.
+
+        Runs in build(), unlocked, so `replace` can land anywhere in it. Then
+        this may write to containers the route no longer has, which is
+        harmless, or leave a page size behind without its pages, which the
+        next call takes for "no state" and starts over."""
+        pages = route.get("_pages")
+        if route.get("_page_size") != ps or pages is None:
+            # `_page_loading` first, as in `replace`: an old-size page may
+            # land at any point in this too.
+            route["_page_loading"] = {}
+            route["_pages"] = pages = {}
             route["_page_tried"] = set()
-        pages = route["_pages"]
+            route["_page_size"] = ps
         npages = self.page_count(route, ps)
-        cur = route.get("_page") or 0
+        page = route.get("_page")
+        cur = page or 0
         if npages is not None:
             cur = max(0, min(cur, npages - 1))
-        route["_page"] = cur
+        if cur != page:
+            route["_page"] = cur        # only then: `replace` writes it too
         route["_npages"] = npages
-        if seed and cur == 0 and 0 not in pages and len(seed) >= ps:
-            pages[0] = list(seed[:ps])
-        self._fetch(route, cur, ps, fetch)
+        # Asked after `pages` is settled: items read before it could be the
+        # old list's, in a container registered after `replace` was through.
+        head = seed() if seed and cur == 0 and 0 not in pages else None
+        if head and len(head) >= ps:
+            pages[0] = list(head[:ps])
+        self._fetch(route, pages, cur, ps, fetch)
         for nb in (cur + 1, cur - 1):
             if nb >= 0 and (npages is None or nb < npages):
-                self._fetch(route, nb, ps, fetch, prefetch=True)
+                self._fetch(route, pages, nb, ps, fetch, prefetch=True)
         keep = {cur - 1, cur, cur + 1}
         for p in [p for p in pages if p not in keep]:
             pages.pop(p, None)
         return pages.get(cur)
 
-    def _fetch(self, route, page, ps, fetch, prefetch=False):
-        pages = route["_pages"]
-        loading = route["_page_loading"]
+    def _fetch(self, route, pages, page, ps, fetch, prefetch=False):
+        loading = route.get("_page_loading") or ()
         # `_page_tried` is the fixed-page twin of `_win_tried`, and it is
         # what stops a failure retrying itself forever. On a failed fetch
         # neither guard below is set -- `done` never ran, and `always=clear`
@@ -325,25 +335,20 @@ class Paginator:
         if page in pages or page in loading or page in route.get(
                 "_page_tried", ()):
             return
-        loading.add(page)
         ep = self.run.epoch
         start = page * ps
+        # The premise: this page size and this result set. A page number
+        # means nothing on its own -- "page 2" is items 24..35 at ps=12 and
+        # 60..89 at ps=30 -- and the epoch cannot see a resize (or the
+        # now-playing bar appearing, the same thing to page_size): nothing
+        # navigated. Both replace or drop `_page_loading`, so the container
+        # this request registered in is the premise (`claim`).
+        holds, release = claim(route, "_page_loading", page)
 
         def done(res):
-            # Only if the page is still that size. A page number means
-            # nothing on its own -- "page 2" is items 24..35 at ps=12 and
-            # 60..89 at ps=30 -- so a job submitted before a resize (or
-            # before the now-playing bar appeared, which is the same thing
-            # to page_size) answers the question that WAS asked and lands on
-            # the cache the answer no longer fits. The stale page then draws
-            # 30 tiles into a 12-slot page and hides the ones that belong
-            # there. The epoch cannot cover this: nothing navigated.
-            if route.get("_page_size") != ps:
-                return
             items, total = res
-            # setdefault-shaped for the same reason `clear` is: `reset` may
-            # have replaced these between submit and land.
-            route.setdefault("_pages", {})[page] = list(items)
+            # Into the cache it was asked for, whatever the route holds now.
+            pages[page] = list(items)
             if total:
                 route["_total"] = total
 
@@ -357,22 +362,32 @@ class Paginator:
             if not prefetch and self._is_current(route):
                 self._status(_("Could not load this page."))
 
-        def clear():
-            # setdefault, like _window_fetch's: `reset` pops the key
-            # outright, so a job outstanding across a toggle would otherwise
-            # raise KeyError in a callback nobody can see.
-            route.setdefault("_page_loading", set()).discard(page)
-
         self.run.run(lambda: fetch(start, ps), done, ep,
-                     on_error=failed, always=clear)
+                     on_error=failed, always=release, premise=holds)
+
+    def replace(self, route, *keys):
+        """Drop a route's result set: ``keys``, where that route keeps its
+        items, and the paging state with them. The one way to do it
+        (docs/browser-shell.md section 13).
+
+        The marks of what is in flight go first, because they are what a
+        request's answer checks (`claim`): popped after the items, they let
+        the old answer write into the new list, where a filled slot is never
+        asked for again. Under the runner's lock for the same reason, so an
+        answer already being applied finishes before any of this."""
+        with self.run.writing():
+            for k in ("_page_loading", "_win_load"):
+                route.pop(k, None)
+            for k in keys:
+                route.pop(k, None)
+            self.reset(route)
 
     @staticmethod
     def reset(route):
-        """Drop the page cache and return to page 1. Called whenever the
-        underlying result set changes (sort, filter, collections toggle, music
-        tab) — page 3 of one ordering is nothing like page 3 of another."""
-        for k in ("_pages", "_page_size", "_page_loading", "_page_tried",
-                  "_npages", "_win_tried", "_win_load"):
+        """Drop the page cache and return to page 1, for a change in how the
+        same items are paged. A new result set is `replace`."""
+        for k in ("_page_loading", "_win_load", "_pages", "_page_size",
+                  "_page_tried", "_npages", "_win_tried"):
             route.pop(k, None)
         route["_page"] = 0
 

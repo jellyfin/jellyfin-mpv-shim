@@ -1862,6 +1862,32 @@ class AnAbsentPersonsQueueUsesTheirOwnCredentialTest(
         self._row(m, item_id="good", login=self.ELSE)
         return calls
 
+    def test_a_login_that_cannot_be_used_now_is_asked_about_once(self):
+        """Another server at its address, or nobody. Every waiting row asked
+        the network again: 60 downloads, 60 requests per pass."""
+        from jellyfin_mpv_shim.users import userManager
+        with mock.patch.object(userManager, "active_id", None):
+            m = self._mgr(self.ELSE)
+            self._absent_queue(m, *[self.IZZIE] * 60)
+            calls = []
+
+            def not_now(server_id, user_id):
+                calls.append((server_id, user_id))
+                return "saved", None
+
+            m.credential_client = not_now
+            for n in range(3):
+                self.assertEqual("good", m._next_runnable()["item_id"])
+                self.assertEqual(1, len(calls), "pass %d" % n)
+                self.assertIsNone(
+                    m.waiting_for(m.db.get("film0")),
+                    "listed as waiting for a sign-in, which cannot help")
+            later = time.monotonic() + manager_module.UNREACHABLE_SECS + 1
+            with mock.patch.object(manager_module.time, "monotonic",
+                                   return_value=later):
+                m._next_runnable()
+            self.assertEqual(2, len(calls), "never asked again")
+
     ELSE = "login-else"
 
     def _unreachable(self, m):

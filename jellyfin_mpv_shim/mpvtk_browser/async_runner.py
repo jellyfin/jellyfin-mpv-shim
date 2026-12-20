@@ -32,6 +32,33 @@ log = logging.getLogger("mpvtk_browser.async_runner")
 WORKERS = 4
 
 
+def claim(holder, key, name):
+    """Mark ``name`` in flight in ``holder[key]``, for one request.
+
+    Returns ``(holds, release)``. ``release`` removes this request's own mark
+    and nothing else, so it is safe as ``always`` even after a newer request
+    for the same ``name`` has replaced it -- a set of names could only
+    discard the newer one's mark, and the next repaint then asked again.
+    ``holds()`` is whether ``holder[key]`` is still the container this
+    request registered in: whoever replaces the result set or the page size
+    replaces or drops that container, so it is the request's premise.
+    """
+    marks = holder.get(key)
+    if marks is None:
+        marks = holder[key] = {}
+    token = object()
+    marks[name] = token
+
+    def holds():
+        return holder.get(key) is marks
+
+    def release():
+        if marks.get(name) is token:
+            del marks[name]
+
+    return holds, release
+
+
 class AsyncRunner:
     """Owns the epoch, its lock, and the worker pool."""
 
@@ -45,6 +72,12 @@ class AsyncRunner:
         self._lock = threading.RLock()
         self._pool = ThreadPoolExecutor(
             max_workers=workers, thread_name_prefix=thread_name_prefix)
+
+    def writing(self):
+        """The lock every completion is applied under, for a writer on
+        another thread: a ``with`` around several writes to a route keeps a
+        completion from landing between them. Never around `build()`."""
+        return self._lock
 
     # -- epoch -------------------------------------------------------------
 
@@ -84,10 +117,22 @@ class AsyncRunner:
 
     # -- the main entry point ----------------------------------------------
 
-    def run(self, work, on_done, epoch, on_error=None, always=None):
+    def run(self, work, on_done, epoch, on_error=None, always=None,
+            premise=None):
         """Run ``work()`` off the loop thread; apply ``on_done(result)`` only
         if ``epoch`` still matches. See the module docstring for the full
-        contract — every clause of it is load-bearing."""
+        contract — every clause of it is load-bearing. An ``epoch`` of None
+        is a completion that outlives navigation and checks for itself what
+        is on screen (the sign-in form's).
+
+        ``premise()``, when given, is what the request assumed about the
+        screen besides the navigation -- the page size, the filter -- and
+        a completion whose premise no longer holds does nothing: neither
+        ``on_done`` nor ``on_error``. ``on_error`` is otherwise ungated on
+        purpose (a route load's failure must survive navigation), so only
+        a caller that states a premise opts in. ``always`` runs regardless,
+        which is why it may only release what this request itself claimed
+        (`claim`)."""
         def task():
             try:
                 try:
@@ -96,6 +141,8 @@ class AsyncRunner:
                     log.warning("async work failed", exc_info=True)
                     if on_error is None:
                         return
+                    if premise is not None and not premise():
+                        return
                     with self._lock:
                         try:
                             on_error(exc)
@@ -103,8 +150,10 @@ class AsyncRunner:
                             log.warning("async on_error failed", exc_info=True)
                     return
                 with self._lock:
-                    if epoch != self._epoch:
+                    if epoch is not None and epoch != self._epoch:
                         return  # superseded by a newer navigation
+                    if premise is not None and not premise():
+                        return
                     try:
                         on_done(result)
                     except Exception:

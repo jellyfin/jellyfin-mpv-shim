@@ -1,5 +1,5 @@
 from __future__ import annotations
-from typing import Optional
+from typing import Optional, get_args
 import logging
 
 log = logging.getLogger("settings_base")
@@ -51,6 +51,14 @@ object_types = {
     Optional[str]: allow_none(str),
     Optional[bool]: allow_none(adv_bool),
 }
+
+
+def holds_null(annotation):
+    """Whether a field may be None. Annotations are strings under PEP 563
+    and types without it; `object_types` takes both."""
+    if isinstance(annotation, str):
+        return annotation.startswith("Optional[")
+    return type(None) in get_args(annotation)
 
 
 class SettingsBase:
@@ -133,6 +141,11 @@ class SettingsBase:
 
         for attr in self.__fields__:
             if attr in object:
+                # Left over from when the field was Optional. Parsing it
+                # would invent a value: `adv_bool(None)` is False, whatever
+                # the default is, and `str(None)` is a word.
+                if object[attr] is None and not holds_null(annotations[attr]):
+                    continue
                 parse = object_types[annotations[attr]]
                 try:
                     setattr(new_obj, attr, parse(object[attr]))

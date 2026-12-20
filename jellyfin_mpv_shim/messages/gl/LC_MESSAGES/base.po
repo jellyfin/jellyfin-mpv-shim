@@ -7,7 +7,7 @@ msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-10-24 02:13-0400\n"
-"PO-Revision-Date: 2026-11-07 18:51+0000\n"
+"PO-Revision-Date: 2026-12-16 10:29+0000\n"
 "Last-Translator: miluchin <milumiluchin@gmail.com>\n"
 "Language-Team: Galician <https://translate.jellyfin.org/projects/jellyfin/"
 "jellyfin-mpv-shim/gl/>\n"
@@ -16,7 +16,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 2026.11\n"
+"X-Generator: Weblate 2026.12.2\n"
 "Generated-By: pygettext.py 1.5\n"
 
 #. Stands in for a book's file format when the server did not say what it
@@ -102,6 +102,8 @@ msgstr "Configuración actual..."
 msgid ""
 "Open Jellyfin, go to your user menu -> Quick Connect, and enter this code:"
 msgstr ""
+"Abre Jellyfin, vai ao menú de usuario -> Conexión rápida, e introduza o "
+"seguinte codigo:"
 
 #. Printed in the terminal while Quick Connect waits for someone to accept
 #. the code in another Jellyfin app.
@@ -113,7 +115,7 @@ msgstr "Agardando autorización..."
 #. signing in again.
 #: jellyfin_mpv_shim/clients.py
 msgid "Clearing all existing accounts."
-msgstr ""
+msgstr "Eliminando todas as contas existentes."
 
 #. Printed in the terminal after a server was signed in to.
 #: jellyfin_mpv_shim/clients.py
@@ -166,33 +168,25 @@ msgstr "Engadir outro servidor?"
 
 #. Printed in the terminal when the Jellyfin server could not be reached.
 #: jellyfin_mpv_shim/clients.py
-#, fuzzy
-#| msgid ""
-#| "Could not add server.\n"
-#| "Please check your connection information."
 msgid "Could not connect to the server."
-msgstr ""
-"Non foi posíbel engadir o servidor.\n"
-"Por favor, revise os parámetros de conexión."
+msgstr "Non foi posible conectarse ao servidor."
 
 #. Printed in the terminal when the server administrator has turned the
 #. Quick Connect feature off.
 #: jellyfin_mpv_shim/clients.py
 msgid "Quick Connect is not enabled on this server."
-msgstr ""
+msgstr "A Conexión Rápida non está habilitada neste servidor."
 
 #. Printed in the terminal when requesting a Quick Connect code failed.
 #: jellyfin_mpv_shim/clients.py
 msgid "Could not start Quick Connect."
-msgstr ""
+msgstr "Non se puido iniciar a Conexión Rápida."
 
 #. Label of the dropdown for the "segment_outro" setting (Settings >
 #. Playback > Skip Intro / Credits).
 #: jellyfin_mpv_shim/media.py
-#, fuzzy
-#| msgid "Skipped Credits"
 msgid "Skip Credits"
-msgstr "Créditos saltados"
+msgstr "Saltar créditos"
 
 #. Confirmation drawn over the video after the closing credits were jumped
 #. past. Past tense.
@@ -203,57 +197,44 @@ msgstr "Créditos saltados"
 #. Prompt drawn over the video offering to jump past the closing credits,
 #. shown when the viewer seeks into them.
 #: jellyfin_mpv_shim/media.py
-#, fuzzy
-#| msgid "Seek to Skip Intro"
 msgid "Seek to Skip Credits"
-msgstr "Intentar saltar a introdución"
+msgstr "Intentar saltar os créditos"
 
 #. Button drawn over the video during an advertisement break. Pressing it
 #. jumps past it. An imperative verb phrase.
 #: jellyfin_mpv_shim/media.py
-#, fuzzy
 msgid "Skip Commercial"
-msgstr "Especiais"
+msgstr "Saltar anuncio"
 
 #. Confirmation drawn over the video after an advertisement break was
 #. jumped past. Past tense.
 #: jellyfin_mpv_shim/media.py
-#, fuzzy
-#| msgid "Skipped Credits"
 msgid "Skipped Commercial"
-msgstr "Créditos saltados"
+msgstr "Anuncio saltado"
 
 #. Prompt drawn over the video offering to jump past an advertisement
 #. break, shown when the viewer seeks into it.
 #: jellyfin_mpv_shim/media.py
-#, fuzzy
-#| msgid "Seek to Skip Intro"
 msgid "Seek to Skip Commercial"
-msgstr "Intentar saltar a introdución"
+msgstr "Intentar saltar os anuncios"
 
 #. Button drawn over the video during a preview of a coming episode.
 #. Pressing it jumps past it. An imperative verb phrase.
 #: jellyfin_mpv_shim/media.py
-#, fuzzy
-#| msgid "Skipped Credits"
 msgid "Skip Preview"
-msgstr "Créditos saltados"
+msgstr "Saltar previsualización"
 
 #. Confirmation drawn over the video after a preview was jumped past. Past
 #. tense.
 #: jellyfin_mpv_shim/media.py
-#, fuzzy
-#| msgid "Skipped Credits"
 msgid "Skipped Preview"
-msgstr "Créditos saltados"
+msgstr "Previsualización saltada"
 
 #. Prompt drawn over the video offering to jump past a preview, shown when
 #. the viewer seeks into it.
 #: jellyfin_mpv_shim/media.py
-#, fuzzy
-#| msgid "Seek to Skip Intro"
 msgid "Seek to Skip Preview"
-msgstr "Intentar saltar a introdución"
+msgstr "Intentar saltar a previsualización"
 
 #. Button drawn over the video during a "previously on" recap. Pressing it
 #. jumps past it. An imperative verb phrase.
@@ -276,10 +257,8 @@ msgstr "Intentar saltar o resumo"
 #. Button drawn over the video while an episode's opening titles play.
 #. Pressing it jumps past them. An imperative verb phrase.
 #: jellyfin_mpv_shim/media.py
-#, fuzzy
-#| msgid "Skipped Intro"
 msgid "Skip Intro"
-msgstr "Introdución Saltada"
+msgstr "Saltar introdución"
 
 #. Confirmation drawn over the video after the opening titles were jumped
 #. past. Past tense.
@@ -445,10 +424,8 @@ msgstr "Cambiar Perfil de Reprodución de Vídeo"
 #. settings menu of the playback controls.
 #: jellyfin_mpv_shim/menu.py jellyfin_mpv_shim/mpvtk_browser/hud.py
 #: jellyfin_mpv_shim/osc_bridge.py
-#, fuzzy
-#| msgid "Quit and Mark Unwatched"
 msgid "Quit and Mark Unplayed"
-msgstr "Saír e Marcar como Non visto"
+msgstr "Saír e Marcar como Non emitido"
 
 #. Saves a still of the current frame. On the in-player menu and on the
 #. settings menu of the playback controls. An imperative verb here.
@@ -521,7 +498,6 @@ msgstr "Sen Transcodificación"
 #. Entry in the transcode quality menu, meaning the highest quality on
 #. offer.
 #: jellyfin_mpv_shim/menu.py jellyfin_mpv_shim/osc_bridge.py
-#, fuzzy
 msgid "Maximum"
 msgstr "Máxima"
 
@@ -1116,7 +1092,7 @@ msgstr "Usar"
 #. feature's name; follow whatever they use in this language.
 #: jellyfin_mpv_shim/mpvtk_browser/auth.py
 msgid "Quick Connect"
-msgstr "Ligazón Rápida"
+msgstr "Conexión Rápida"
 
 #. Instruction above the Quick Connect code on the sign-in page.
 #: jellyfin_mpv_shim/mpvtk_browser/auth.py
@@ -5874,7 +5850,7 @@ msgstr ""
 #: jellyfin_mpv_shim/mpvtk_browser/pages/detail.py
 #: jellyfin_mpv_shim/mpvtk_browser/pages/series.py
 msgid "More Like This"
-msgstr "Máis Así"
+msgstr "Máis Coma Esto"
 
 #. Action on an episode's menu that opens the page of the series it belongs
 #. to. An imperative verb phrase.
@@ -7680,10 +7656,8 @@ msgstr "Servidor:"
 #. Tooltip of the navigation bar's dropdown that switches between accounts
 #. on this server.
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
-#, fuzzy
-#| msgid "Username:"
 msgid "User"
-msgstr "Usuario:"
+msgstr "Usuario"
 
 #. Placeholder in the empty search field on the navigation bar.
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py

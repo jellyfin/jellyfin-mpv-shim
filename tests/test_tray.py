@@ -25,8 +25,10 @@ from unittest import mock
 
 from jellyfin_mpv_shim import tray
 from jellyfin_mpv_shim.tray import (
+    DARWIN_ICON_SCALES,
     TrayManager,
     backend_name,
+    darwin_icon_bitmaps,
     tray_unavailable_advice,
     tray_will_render,
     wants_x11_backend,
@@ -211,6 +213,85 @@ class TestBackendName(unittest.TestCase):
                     tray.tray_will_render(backend, sni=lambda: True,
                                           xembed=lambda: True),
                     "pystray backend %r is not classified" % backend)
+
+
+class TestDarwinIconBitmaps(unittest.TestCase):
+    """pystray's darwin backend shrinks the icon to the status bar thickness
+    in pixels and calls it that many points, so a 2x screen upscales it.
+    The replacement carries one bitmap per scale factor instead."""
+
+    def _source(self, side=128):
+        from PIL import Image
+
+        return Image.new("LA", (side, side), (255, 128))
+
+    def test_one_bitmap_per_scale_at_that_many_pixels(self):
+        bitmaps = darwin_icon_bitmaps(self._source(), 22.0)
+
+        self.assertEqual([(22 * s, 22 * s) for s in DARWIN_ICON_SCALES],
+                         [b.size for b in bitmaps])
+        self.assertEqual({"RGBA"}, {b.mode for b in bitmaps})
+
+    def test_a_fractional_thickness_is_whole_points(self):
+        """AppKit reports `thickness()` as a float; the image is sized in
+        whole points, as pystray's own did."""
+        self.assertEqual((24, 24), darwin_icon_bitmaps(self._source(), 24.0,
+                                                       scales=(1,))[0].size)
+
+    def test_a_source_already_that_size_is_used_as_is(self):
+        source = self._source(44).convert("RGBA")
+        (bitmap,) = darwin_icon_bitmaps(source, 22, scales=(2,))
+
+        self.assertEqual(source.tobytes(), bitmap.tobytes())
+
+    def test_the_shipped_artwork_survives(self):
+        """Whatever the scale, the mark is still there to draw: a template
+        image is only its alpha."""
+        from PIL import Image
+
+        from jellyfin_mpv_shim.utils import get_resource
+
+        for bitmap in darwin_icon_bitmaps(
+                Image.open(get_resource("systray.png")), 22):
+            self.assertIsNotNone(bitmap.getchannel("A").getbbox())
+
+
+@unittest.skipUnless(sys.platform == "darwin", "AppKit is macOS only")
+class TestSharpDarwinIcon(unittest.TestCase):
+    """The replaced `_assert_image`, against AppKit but no status bar."""
+
+    def test_a_template_image_of_thickness_points_with_a_bitmap_per_scale(self):
+        import types
+
+        from PIL import Image
+
+        try:
+            from pystray import _darwin
+        except Exception as e:  # no pyobjc, or no window server
+            self.skipTest("pystray darwin backend unavailable: %s" % e)
+        icon_cls = tray._sharp_darwin_icon(_darwin.Icon)
+        shown = []
+        stub = types.SimpleNamespace(
+            _status_bar=types.SimpleNamespace(thickness=lambda: 22.0),
+            _icon_image=None,
+            _icon=Image.new("LA", (128, 128), (255, 255)),
+            _status_item=types.SimpleNamespace(button=lambda: types.SimpleNamespace(
+                setImage_=shown.append)))
+
+        icon_cls._assert_image(stub)
+
+        image = stub._icon_image
+        self.assertEqual([image], shown)
+        self.assertTrue(image.isTemplate())
+        self.assertEqual((22.0, 22.0), tuple(image.size()))
+        reps = sorted((r.pixelsWide(), r.pixelsHigh(), tuple(r.size()))
+                      for r in image.representations())
+        self.assertEqual([(22 * s, 22 * s, (22.0, 22.0))
+                          for s in DARWIN_ICON_SCALES], reps)
+
+        # Same thickness again: nothing to redo, and nothing re-set.
+        icon_cls._assert_image(stub)
+        self.assertEqual([image], shown)
 
 
 class TestTrayAdvice(unittest.TestCase):

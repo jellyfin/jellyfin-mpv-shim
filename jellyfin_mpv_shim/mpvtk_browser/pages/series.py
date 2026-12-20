@@ -72,7 +72,8 @@ class SeriesPage(Page):
                                            more=more, avail=tiles.body_w(w)))
         text = chrome.overview(item)
         if text:
-            blocks.append(chrome.paragraph(text, 18, tiles.body_w(w)))
+            blocks.append(chrome.overview_paragraph(text, 18,
+                                                    tiles.body_w(w)))
         # Same place as the detail screen: the tail of the metadata, above
         # the rows. Free here -- this page loads through `get_item`, and the
         # single-item routes fill ExternalUrls in without being asked.

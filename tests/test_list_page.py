@@ -1551,8 +1551,9 @@ class TypeIndicatorIconsTest(unittest.TestCase):
         real = b.tiles._tile
 
         def spy(item, geom, image_type="Primary", parent_item=False,
-                inherit=True, labels=None):
-            tile = real(item, geom, image_type, parent_item, inherit, labels)
+                inherit=True, labels=None, **kw):
+            tile = real(item, geom, image_type, parent_item, inherit, labels,
+                        **kw)
             captured.append(tile)
             return tile
 

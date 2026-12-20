@@ -45,6 +45,97 @@ DEFAULT_USER_NAME = _("(default)")
 BACKUP_SUFFIX = ".bak"   # users.json's own rolling spare, not durable's
 
 
+def _twins(credentials):
+    """``credentials`` grouped into one list per account, in list order.
+
+    Logins for one ``(Id, UserId)`` are one account. So is one with no
+    `UserId`: the apiclient blanks that together with a token the server
+    refused, and v3.3.0 could save it. Its account is the one other account
+    on that server signed in under the same name, compared as the server
+    does at sign-in, without case. More than one, or no name: left alone.
+    """
+    def name(cred):
+        return (cred.get("username") or "").casefold()
+
+    accounts, unnamed = {}, []
+    for index, cred in enumerate(credentials):
+        if not (cred.get("Id") and cred.get("uuid")):
+            continue
+        if cred.get("UserId"):
+            accounts.setdefault((cred["Id"], cred["UserId"]),
+                                []).append((index, cred))
+        elif name(cred):
+            unnamed.append((index, cred))
+    found = [(entry, [key for key, twins in accounts.items()
+                      if key[0] == entry[1]["Id"]
+                      and any(name(c) == name(entry[1]) for _i, c in twins)])
+             for entry in unnamed]
+    for entry, keys in found:
+        if len(keys) == 1:
+            accounts[keys[0]].append(entry)
+    return [[cred for _index, cred in sorted(twins, key=lambda e: e[0])]
+            for twins in accounts.values()]
+
+
+def _fold(twins):
+    """One login out of several for one account. The first keeps its uuid;
+    whatever can only be had once comes from the most recently used."""
+    from .clients import merge_addresses
+
+    newest_last = list(twins)
+    if all(c.get("DateLastAccessed") for c in twins):
+        newest_last.sort(key=lambda c: c["DateLastAccessed"])
+    address = local = None
+    signed_in_at = {c.get("address") for c in twins}
+    out = dict(twins[0])
+    for cred in newest_last:
+        theirs = cred.get("address")
+        address, local = (merge_addresses(address, local, theirs)
+                          if address and theirs else
+                          (theirs or address, local))
+        # Its own home address, while it is still the pair it was saved as.
+        # None is "never set". "" is the user's: it clears an older home
+        # address, but not an address one of these logins was signed in at.
+        own = cred.get("local_address")
+        if address == theirs and own is not None \
+                and (own or local not in signed_in_at):
+            local = own
+        for key in ("UserId", "DateLastAccessed", "allow_insecure_local"):
+            if cred.get(key) is not None:
+                out[key] = cred[key]
+    out["address"], out["local_address"] = address, local
+    tokens = []
+    for cred in reversed(newest_last):
+        for token in (cred.get("AccessToken"),
+                      *(cred.get("_alt_tokens") or ())):
+            if token and token not in tokens:
+                tokens.append(token)
+    out["AccessToken"] = tokens[0] if tokens else None
+    out.pop("_alt_tokens", None)
+    if tokens[1:]:
+        out["_alt_tokens"] = tokens[1:]
+    return out
+
+
+def merge_twin_credentials(credentials):
+    """``(credentials, {dropped_uuid: kept_uuid})`` with every set of logins
+    for one account (`_twins`) folded into the first of them.
+
+    Which token is live is unknown here (no network at load), so the most
+    recently used login's becomes the token and the others ride along as
+    ``_alt_tokens``; the first connect keeps whichever works
+    (`ClientManager._authenticate_routes`)."""
+    first, dropped, mapping = {}, set(), {}
+    for twins in _twins(credentials):
+        if len(twins) > 1:
+            first[id(twins[0])] = _fold(twins)
+            for cred in twins[1:]:
+                dropped.add(id(cred))
+                mapping[cred["uuid"]] = twins[0]["uuid"]
+    return ([first.get(id(c), c) for c in credentials
+             if id(c) not in dropped], mapping)
+
+
 def _has_users(data):
     """Is this a registry payload with somebody in it?
 
@@ -296,6 +387,7 @@ class UserManager:
                 # path, not a fresh install: cred.json was just folded in,
                 # and the allow-list in conf.json is about those logins.
                 self._adopt_legacy_auto_download()
+                self._merge_twins()
                 self.save()
                 return
             # Repair a dangling active pointer.
@@ -303,10 +395,46 @@ class UserManager:
                 self.active_id = self.users[0]["id"] if self.users else None
             self._loaded = True
             adopted = self._adopt_legacy_auto_download()
-            if recovered or adopted:
+            merged = self._merge_twins()
+            if recovered or adopted or merged:
                 # Put the recovered registry back where it belongs, so the
                 # next launch is an ordinary one rather than another restore.
                 self.save()
+
+    def _merge_twins(self):
+        """Fold each profile's logins for one account into one (#873).
+
+        One server reached at two addresses used to be two saved logins with
+        two tokens on one device id, and the server revokes a device's token
+        when it issues the next -- so one of the pair was always dead. Owner
+        ruling 2026-11-22: merge, keep the first uuid, and remap everything
+        written under the others (`merged_logins`). Returns whether anything
+        changed."""
+        changed = False
+        for u in self.users:
+            creds, mapping = merge_twin_credentials(u["credentials"])
+            if not mapping:
+                continue
+            u["credentials"] = creds
+            # A login kept by an earlier merge can be folded by this one.
+            merged = u.setdefault("merged_logins", {})
+            merged.update({old: mapping.get(kept, kept)
+                           for old, kept in merged.items()})
+            merged.update(mapping)
+            if u.get("last_server") in mapping:
+                u["last_server"] = mapping[u["last_server"]]
+            log.info("Merged %d saved login(s) that were the same account "
+                     "at another address.", len(mapping))
+            changed = True
+        return changed
+
+    def merged_logins(self):
+        """Every folded uuid -> the uuid it was folded into, all profiles."""
+        with self._lock:
+            out = {}
+            for u in self.users:
+                out.update(u.get("merged_logins") or {})
+            return out
 
     @staticmethod
     def _normalize(u):
@@ -325,6 +453,10 @@ class UserManager:
             # load, so defaulting would mark every old file as migrated.
             "auto_download": u.get("auto_download"),
             "credentials": list(u.get("credentials") or []),
+            # uuid -> uuid, for logins folded into another (#873). Kept for
+            # good: the catalog applies it on every open, so one restored
+            # from its .bak is remapped too.
+            "merged_logins": dict(u.get("merged_logins") or {}),
         }
 
     @staticmethod
@@ -355,11 +487,12 @@ class UserManager:
             return False
 
     def save(self):
+        """Returns whether users.json itself was written."""
         with self._lock:
             payload = {"active": self.active_id, "users": self.users}
             path = self._path()
             if not self._write_durably(path, payload):
-                return
+                return False
             # Only once the real file has landed, and never before: the
             # invariant is that the two are never both bad. Interrupted
             # here, the backup keeps the *previous* payload and the primary
@@ -367,6 +500,7 @@ class UserManager:
             # Interrupted during the backup write, the primary is good and
             # the next save rewrites the copy.
             self._write_durably(path + BACKUP_SUFFIX, payload)
+            return True
 
     # -- lookups -----------------------------------------------------------
 
@@ -595,13 +729,14 @@ class UserManager:
 
     def set_active_credentials(self, credentials):
         """Replace the active user's stored credentials (already cleaned of
-        volatile runtime keys by the caller) and persist."""
+        volatile runtime keys by the caller) and persist. Returns whether
+        that reached the disk."""
         with self._lock:
             u = self.active_user
             if u is None:
-                return
+                return False
             u["credentials"] = [dict(c) for c in credentials]
-        self.save()
+        return self.save()
 
     # -- last browsed server ----------------------------------------------
 

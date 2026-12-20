@@ -100,6 +100,10 @@ def _import_real_player():
         # process it does have a reader -- us -- and it says "alive" about a
         # process that is gone, which is why only the jsonipc leg broke.
         manager._mpv_alive = False
+        # ...and terminate() latches "the app is exiting", which refuses
+        # every re-open after it. The app never outlives that; a test
+        # process does.
+        manager._mpv_exiting = False
         manager._reopen_mpv()
     return player_module
 
@@ -398,11 +402,20 @@ class RealMpvSmokeTest(unittest.TestCase):
         fifo = os.path.join(tmp, "live.h264")
         writer = h.start_live_stream(fifo)
         self.addCleanup(writer.kill)
+        self._assert_a_live_stream_plays(fifo)
 
+    def test_durationless_http_live_stream_starts_and_keeps_playing(self):
+        """The same, over HTTP: the shape a live channel really has, and the
+        one that runs on Windows, which has no FIFO."""
+        url, stop = h.start_live_http_stream()
+        self.addCleanup(stop)
+        self._assert_a_live_stream_plays(url)
+
+    def _assert_a_live_stream_plays(self, path):
         client = FakeClient()
         # No next item: a live channel is not a queue, and part of the point
         # is that nothing advances past it.
-        video = RealVideo(fifo, client, item_id="live", duration=None)
+        video = RealVideo(path, client, item_id="live", duration=None)
 
         self.pm.play(video, is_initial_play=True)
 

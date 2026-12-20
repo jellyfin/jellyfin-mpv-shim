@@ -50,6 +50,7 @@ AUDIO_PASSTHROUGH_KEYS = [
 # elsewhere rather than shown as a control that quietly does nothing.
 AUDIO_MODE_ONLY = {
     "audio_optical_encode_ac3": {"optical"},
+    "audio_downmix": {"stereo"},
 }
 
 # Exactly one of these is shown, because they are the same question asked of
@@ -102,7 +103,8 @@ BACKGROUND_DEPENDENT = ("start_minimized",)
 #: chosen and go when it is left -- which is right: the form describes the
 #: configuration, and the restart banner covers the gap.
 HUD_ONLY = ("hud_grab_keys", "hud_wake_key", "hud_scrim", "hud_autohide",
-            "hud_hide_secs", "hud_auto_scale", "mouse_click_pauses")
+            "hud_hide_secs", "hud_wake_deadzone", "hud_auto_scale",
+            "mouse_click_pauses")
 
 #: Settings that tune trickplay and so do nothing with `thumbnail_enable`
 #: off. Hidden rather than disabled, per docs/settings-curation.md §2.
@@ -176,7 +178,10 @@ TAB_SECTIONS = {
         # `lang` first, and first on the whole landing page: somebody who
         # needs it cannot read anything else on this screen to find it, and
         # may well be reading it through a phone camera.
-        (_("This Device"), ["lang", "player_name", "raise_mpv",
+        # `touch_scroll` second, above the fold: it is on for mouse users
+        # too, so whoever is surprised by it has to find it here (#870).
+        (_("This Device"), ["lang", "touch_scroll", "player_name",
+                            "raise_mpv",
                             "discord_presence", "mpris",
                             "check_updates", "notify_updates"]),
         # A controller drives the *library* as much as playback -- it is the
@@ -267,7 +272,7 @@ TAB_SECTIONS = {
         (_("Player Controls"), ["osc_style", "thumbnail_enable",
                                 "hud_grab_keys", "hud_wake_key",
                                 "hud_scrim", "hud_autohide", "hud_hide_secs",
-                                "hud_auto_scale",
+                                "hud_wake_deadzone", "hud_auto_scale",
                                 "mouse_chapter_nav", "mouse_click_pauses",
                                 "trickplay_fast_mode"]),
         (_("Playback"), ["auto_play", "hwdec", "network_buffer",
@@ -277,7 +282,7 @@ TAB_SECTIONS = {
         # Passthrough keys are listed in full here; sections() drops the
         # ones the selected mode cannot carry.
         (_("Audio"), ["audio_device", "audio_exclusive",
-                      "audio_mode", "audio_night_mode"]
+                      "audio_mode", "audio_downmix", "audio_night_mode"]
                      + [k for _c, k in AUDIO_PASSTHROUGH_KEYS]
                      + ["audio_optical_encode_ac3"]),
         (_("Subtitles & Languages"), ["subtitle_size", "subtitle_color",
@@ -447,6 +452,7 @@ LABELED_ENUMS = {
     "hwdec": [
         (_("Off (software decoding)"), "no"),
         (_("Only above 1080p"), "over-1080p"),
+        (_("Only for SDR video"), "sdr-only"),
         (_("On"), "auto"),
         (_("Copy (advanced)"), "auto-copy"),
     ],
@@ -634,6 +640,15 @@ LABELED_ENUMS = {
         (_("Direct3D 11 (Windows only)"), "d3d11"),
         (_("OpenGL (compatibility)"), "opengl"),
     ],
+    # The Jellyfin server's own algorithms, named as its dashboard names
+    # them, so a user can match what their server does (#865).
+    "audio_downmix": [
+        (_("MPV (default)"), "mpv"),
+        (_("Dave750"), "dave750"),
+        (_("Nightmode Dialogue"), "nightmode_dialogue"),
+        (_("RFC 7845"), "rfc7845"),
+        (_("AC-4"), "ac4"),
+    ],
     "audio_mode": [
         (_("Default (auto)"), "auto"),
         (_("Force Stereo"), "stereo"),
@@ -713,6 +728,7 @@ LABEL_OVERRIDES = {
     "display_mirror_summon": _("Casting Opens the Library Browser"),
     "browser_fullscreen": _("Fullscreen Library Browser"),
     "browse_block_keys": _("Block Player Keybinds While Browsing"),
+    "touch_scroll": _("Drag to Scroll"),
     "hud_grab_keys": _("Always Bind Arrow Keys to Player Controls"),
     "hud_wake_key": _("Player Controls Activation Key"),
     "ui_select_key": _("Select Key"),
@@ -730,12 +746,15 @@ LABEL_OVERRIDES = {
     "hud_scrim": _("Shading Behind the Player Controls"),
     "hud_autohide": _("When the Player Controls Hide"),
     "hud_hide_secs": _("Hide the Player Controls After (seconds)"),
+    "mpv_quit_wait_secs": _("Time for MPV to Quit (seconds)"),
+    "hud_wake_deadzone": _("Mouse Movement to Show the Player Controls (pixels)"),
     "hud_auto_scale": _("Shrink the Player Controls on a Narrow Window"),
     "mouse_chapter_nav": _("Mouse Back/Forward Buttons Skip Chapters"),
     "audio_mode": _("Audio Output Mode"),
     "audio_device": _("Audio Output Device"),
     "audio_exclusive": _("Take the Device Exclusively"),
     "audio_night_mode": _("Night Mode (Auto Volume Adj)"),
+    "audio_downmix": _("Stereo Downmix"),
     "shader_pack_enable": _("Enable Video Playback Profiles"),
     "shader_pack_subtype": _("Profile Group"),
     "shader_pack_remember": _("Remember Last Used Profile"),
@@ -825,6 +844,8 @@ NOTES = {
     # what somebody arrives here having seen. `SEARCH_ALIASES` below
     # carries the key words for the search box, where being literal costs
     # nothing.
+    "touch_scroll": _("For touch screens: dragging a list, a popup or a "
+                      "dialog scrolls it instead of clicking."),
     "browse_block_keys": _("Stops MPV's own shortcuts -- picture "
                            "adjustment, screenshots, subtitle and audio "
                            "switching -- from acting while you are in the "
@@ -1099,10 +1120,16 @@ NOTES = {
                       "the pointer is on them, paused or not."),
     "hud_hide_secs": _("0 hides them as soon as the pointer is not on "
                        "them, and forces \"Hide unless hovered\"."),
+    "hud_wake_deadzone": _("Raise it if a nudged or vibrating mouse keeps "
+                           "bringing the controls up."),
     "hud_auto_scale": _("Narrowing the window shrinks the controls until "
                         "the smallest button reaches the accessibility "
                         "minimum, instead of dropping buttons sooner. "
                         "Off keeps the older, larger floor."),
+    "mpv_quit_wait_secs": _(
+        "How long MPV may take to quit when the app closes. Your own MPV "
+        "scripts can finish their work in that time. An external MPV that "
+        "the app started is ended by force after it."),
     "mouse_chapter_nav": _(
         "During playback only; in the library those buttons stay Back and "
         "Forward. Off by default because they are easy to hit by accident on "
@@ -1142,6 +1169,9 @@ NOTES = {
                           "A+ buttons in the reader change this too."),
     "comic_fit": _("How a comic page is fitted to the window when you open "
                    "it. The reader's own buttons change this too."),
+    "audio_downmix": _("How surround is mixed to two channels. The others "
+                       "are the ones a Jellyfin server offers, so you can "
+                       "match yours. Nightmode Dialogue favours speech."),
     "audio_night_mode": _("Evens out loud effects and quiet dialogue. This "
                           "turns passthrough off while it is enabled, because "
                           "the volume has to be adjusted before your receiver "

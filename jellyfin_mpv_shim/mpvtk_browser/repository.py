@@ -2577,6 +2577,22 @@ class LibrarySource:
         result = api.get_season(series_id, season_id) or {}
         return result.get("Items", [])
 
+    def get_upcoming(self, server_uuid, parent_id, limit=48):
+        """Unaired episodes in a TV library, soonest first (#789). The
+        parameters are jellyfin-web's tvupcoming, plus our list fields; the
+        whole thumb chain is named because EnableImageTypes is a whitelist
+        (docs/jellyfin-api-notes.md section 5)."""
+        api = self._conn(server_uuid).api
+        params = {"UserId": "{UserId}", "Limit": limit,
+                  "Fields": LIST_FIELDS + ",AirTime",
+                  "ImageTypeLimit": 1,
+                  "EnableImageTypes": "Primary,Backdrop,Banner,Thumb",
+                  "EnableTotalRecordCount": False}
+        if parent_id:
+            params["ParentId"] = parent_id
+        result = api.shows("/Upcoming", params) or {}
+        return result.get("Items", [])
+
     def get_item(self, server_uuid, item_id):
         api = self._conn(server_uuid).api
         return api.get_item(item_id, fields=DETAIL_FIELDS)

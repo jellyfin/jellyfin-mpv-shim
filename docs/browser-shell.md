@@ -265,11 +265,23 @@ anywhere is fine and expected — *advancing* it is that module's job alone, whi
 `tests/test_source_invariants.py` enforces, because this was asserted in prose
 for a long time with nothing checking.
 
-`run(work, on_done, epoch, on_error=None, always=None)` has three arms. All
-three have bitten, and `tests/test_async_runner.py` pins each.
+`run(work, on_done, epoch, on_error=None, always=None, premise=None)` has three
+arms. All three have bitten, and `tests/test_async_runner.py` pins each.
+
+**`premise()`**, when given, is what the request assumed besides the navigation
+-- a page size, a result set -- and a completion whose premise no longer holds
+runs neither `on_done` nor `on_error`. Only a caller that states one opts in, so
+`on_error`'s rule below stands for everyone else. `claim(holder, key, name)`
+gives a paging request both halves: a token in the route's in-flight dict, whose
+`release` removes only this request's mark, and `holds()`, which is whether that
+dict is still the route's -- a resize, `reset` and `Paginator.replace`
+all replace or drop it, so none of them needs to tell the request.
 
 **`on_done(result)`** — applied only if the epoch still matches. Runs under the
-lock.
+lock. The epoch also moves when a page is refreshed in place: `set_source` bumps it
+with `keep_place`, for any server that reconnects. That is right for a page, whose
+load is asked again, and wrong for an answer nobody asks twice. The sign-in form
+passes `None` as the epoch and checks in `on_done` whether its form is still there.
 
 **`on_error(exc)`** — runs when `work()` raises, and is **deliberately not
 epoch-gated**. A rollback undoes an optimistic edit in the route dict it
@@ -289,8 +301,11 @@ would otherwise be left set on a route dict that outlives the pool.
 `on_error`.** Past the epoch **both** of the other two are dropped, so a flag
 cleared only in `on_done` stays set forever, and one cleared in both still leaks
 on the stale-success path. This is the rule behind `_loading`, `_win_load` and
-`_page_loading` (§13), and it is re-derived at every site that holds a guard, so
-take it from here: a `_loading` left set means that route never pages again —
+`_page_loading` (§13). The last two hold `claim` tokens, so the `always` of a
+request asked under an old page size or filter cannot release the newer request
+for the same page -- a set of page numbers could only discard the newer mark,
+and the next repaint asked again (`tests/test_pagination_overlap.py`). Take the
+rule from here: a `_loading` left set means that route never pages again —
 scroll to the bottom, click a tile, come back, and the list is silently capped
 for the rest of the session.
 
@@ -906,18 +921,35 @@ in `always`, so a page dropped for being stale releases it too.
 a resize — or before the now-playing bar appeared, which is the same thing to
 `page_size` — answers the question that *was* asked and lands on a cache the
 answer no longer fits: the stale page draws 30 tiles into a 12-slot page and
-hides the ones that belong there. So the fetch's `on_done` re-checks
-`route["_page_size"]` and drops the result if it has moved.
+hides the ones that belong there. So the fetch states a premise (`claim`, §2):
+a size change replaces `_page_loading`, and the answer is dropped -- and so is
+a failure, which would otherwise mark the new size's page as tried.
 
 **The epoch cannot cover this, because nothing navigated.** Epoch discipline
 (§2) answers "has the user gone somewhere else"; this is the same route, the
 same query, and a different window.
 
-For a related reason the page cache is written `setdefault`-shaped: `reset` may
-have replaced `_pages` and `_page_loading` outright between submit and land, and
-a `KeyError` raised in a pool callback is one nobody can see. `reset` runs
-wherever the underlying result set changes — sort, filter, collections toggle,
-music tab — because page 3 of one ordering is nothing like page 3 of another.
+### One way to replace a result set
+
+`Paginator.replace(route, *keys)` drops a route's items and its paging state
+together, wherever the underlying result set changes: sort, filter, collections
+toggle, a retry, a deleted playlist. Page 3 of one ordering is nothing like page 3
+of another. Do not pop the items by hand and `reset` after them, which is how every
+site used to do it.
+
+**The order is the point.** A request's answer checks that the in-flight dict it
+registered in is still the route's (`claim`, §2), so dropping `_page_loading` and
+`_win_load` is what voids the old requests, and it comes **first**. Dropped after
+the items, it left a moment in which an old answer passed the check and wrote into
+the new list, where the slot then counts as filled and is never asked for again.
+It also runs under the lock completions are applied under, so it cannot split one:
+this is a writer on the loop thread, and §2's "do not lock `build()`" is about the
+reader. `ensure` does its own swap, for a new page size, in the same order and
+without the lock, because it runs in `build()`; a page answer therefore writes into
+the `_pages` dict it was asked for, never into whichever the route holds now. And
+because a `replace` can land inside an `ensure`, the size alone does not say that the
+state is there: a size without its `_pages` is no state, and the next `ensure` starts over. Its `seed` is a callable, read after the containers are in place,
+so the old list cannot fill page 1 of the new one.
 
 ## 14. The playback HUD
 

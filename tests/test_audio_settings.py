@@ -26,15 +26,18 @@ if __name__ == "__main__":
 
 import sys
 import unittest
+from unittest import mock
 
 sys.argv = [sys.argv[0]]      # importing the shim reaches args.get_args()
 
 from jellyfin_mpv_shim.player_audio import (  # noqa: E402
+    AF_DOWNMIX,
     AUDIO_MODE_CHANNELS,
     AUDIO_PASSTHROUGH_CODECS,
     AudioMixin,
     audio_spdif_codecs,
     audio_wants_ac3_encode,
+    downmix_filter,
 )
 
 ALL_ON = lambda _codec: True        # noqa: E731
@@ -245,14 +248,22 @@ class FakePlayer:
         self.initial = dict(self.DEFAULTS)
         self.initial.update(initial or {})
 
+    #: The playing audio track's channel layout as mpv reports it
+    #: (``current-tracks/audio/demux-channels``); None = no audio track.
+    track_layout = None
+
     def __setattr__(self, name, value):
-        if name in ("props", "commands", "initial"):
+        if name in ("props", "commands", "initial", "track_layout"):
             return object.__setattr__(self, name, value)
         if name not in self.DEFAULTS:
             raise AttributeError("mpv has no property %r" % name)
         self.props[name] = value
 
     def _get_property(self, name):
+        if name == "current-tracks/audio":
+            return {"id": 1} if self.track_layout else None
+        if name == "current-tracks/audio/demux-channels":
+            return self.track_layout
         if name == "af":
             # Shaped like mpv's: a list of filter entries carrying labels.
             return [{"name": "x", "label": label} for label in self.filters]
@@ -710,6 +721,114 @@ class PlayerManagerUsesTheMixinTest(unittest.TestCase):
         for attr in ("_audio_configured", "_audio_snapshot", "_audio_lock"):
             self.assertIn("self.%s" % attr, src)
 
+
+
+
+class DownmixFilterTest(unittest.TestCase):
+    """#865: the Jellyfin server's own downmix algorithms, client-side."""
+
+    def test_the_servers_filter_for_the_layout(self):
+        self.assertEqual(
+            downmix_filter("dave750", "5.1"),
+            "lavfi=[pan=stereo|c0=0.5*c2+0.707*c0+0.707*c4+0.5*c3"
+            "|c1=0.5*c2+0.707*c1+0.707*c5+0.5*c3]")
+
+    def test_a_side_variant_with_the_same_positions_takes_the_pan(self):
+        # The pan indexes channels; mpv's bare 5.1/5.0/quad put the
+        # surround pair at the back, at the same indices.
+        for algorithm, layout, bare in (("dave750", "5.1(side)", "5.1"),
+                                        ("ac4", "5.0(side)", "5.0"),
+                                        ("rfc7845", "quad(side)", "quad")):
+            self.assertEqual(downmix_filter(algorithm, layout),
+                             downmix_filter(algorithm, bare), layout)
+            self.assertIsNotNone(downmix_filter(algorithm, layout))
+
+    def test_a_layout_with_channels_elsewhere_gets_mpvs_mix(self):
+        # The server's suffix-stripping would mis-mix these; deliberately
+        # not matched (docs/do-not-fix.md).
+        for layout in ("6.1(back)", "3.0(back)", "7.1(wide)",
+                       "7.1(wide-side)", "5.1(alsa)"):
+            self.assertIsNone(downmix_filter("rfc7845", layout), layout)
+
+    def test_mpvs_own_and_unmapped_layouts_get_no_filter(self):
+        self.assertIsNone(downmix_filter("mpv", "5.1"))
+        self.assertIsNone(downmix_filter("dave750", "stereo"))
+        self.assertIsNone(downmix_filter("dave750", "3.0"))   # not in its table
+        self.assertIsNone(downmix_filter("nonsense", "5.1"))
+        self.assertIsNone(downmix_filter("rfc7845", None))
+
+
+class ApplyDownmixTest(unittest.TestCase):
+    """The decision is per track, and re-made on every file load and track
+    change, because an af outlives the queue item it was attached for."""
+
+    def setUp(self):
+        import threading
+
+        from jellyfin_mpv_shim.conf import settings
+
+        self.settings = settings
+        for key in ("audio_mode", "audio_night_mode", "audio_downmix"):
+            self.addCleanup(setattr, settings, key, getattr(settings, key))
+        self.pm = AudioMixin()
+        self.pm._audio_configured = False
+        self.pm._audio_snapshot = None
+        self.pm._device_snapshot = None
+        self.pm._audio_lock = threading.RLock()
+        self.pm._player = FakePlayer()
+
+    def apply(self, mode):
+        self.settings.audio_mode = mode
+        self.settings.audio_night_mode = False
+        self.pm.apply_audio_settings()
+        return self.pm._player
+
+    def test_only_in_stereo_mode_and_only_for_a_mapped_layout(self):
+        self.settings.audio_downmix = "rfc7845"
+        p = self.pm._player
+        p.track_layout = "5.1(side)"
+        self.apply("stereo")
+        self.assertIn(AF_DOWNMIX, p.filters)
+        added = [c for c in p.commands if c[:2] == ("af", "add")
+                 and c[2].startswith("@" + AF_DOWNMIX)]
+        self.assertEqual(added[-1][2], "@%s:%s" % (
+            AF_DOWNMIX, downmix_filter("rfc7845", "5.1")))
+        for _ in range(3):              # next item is stereo: it comes off
+            p.track_layout = "stereo"
+            self.pm.apply_audio_filters()
+            self.assertNotIn(AF_DOWNMIX, p.filters)
+            p.track_layout = "7.1"      # and back on for the one after
+            self.pm.apply_audio_filters()
+            self.assertIn(AF_DOWNMIX, p.filters)
+
+    def test_leaving_stereo_mode_takes_it_off(self):
+        self.settings.audio_downmix = "ac4"
+        self.pm._player.track_layout = "5.1"
+        self.apply("stereo")
+        self.assertIn(AF_DOWNMIX, self.pm._player.filters)
+        self.apply("hdmi")
+        self.assertNotIn(AF_DOWNMIX, self.pm._player.filters)
+
+    def test_nothing_wanted_and_an_unreadable_chain_sends_nothing(self):
+        """Runs on every filter decision, idle and shutdown included. An af
+        chain that cannot be read (a dead handle) must not become an
+        unconditional `af remove`: on libmpv a command after terminate is a
+        SIGSEGV, which killed the app before its restart could run."""
+        p = self.pm._player
+        p.track_layout = None
+        with mock.patch.object(AudioMixin, "_attached_af_labels",
+                               return_value=None):
+            for mode in ("stereo", "auto", "hdmi"):
+                p.commands.clear()
+                self.settings.audio_mode = mode
+                self.pm.apply_audio_filters()
+                self.assertEqual(
+                    [c for c in p.commands if AF_DOWNMIX in str(c)], [], mode)
+
+    def test_the_default_adds_nothing(self):
+        self.pm._player.track_layout = "5.1"
+        self.apply("stereo")
+        self.assertNotIn(AF_DOWNMIX, self.pm._player.filters)
 
 if __name__ == "__main__":
     unittest.main()

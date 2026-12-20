@@ -613,6 +613,18 @@ idles), and leaving the reader must clear the picture or the comic stays behind
 the library grid. A real playback start replaces the picture and needs no
 coordination: `loadfile` replaces whatever is loaded.
 
+**The library claims its window again whenever anything stops**, and the timeline thread says "stopped"
+a second time up to 5 s later. `set_browse_window(True)` stops whatever file is loaded, so
+`PlayerManager._page_up` is what keeps it off a page. The browser says with each claim whether it wants
+a page there (`page`, from the route), and one it does not want is stopped with the claim: `clear_picture`
+goes through `run_action`, which can defer it behind the page or drop it.
+
+The claim's answer runs the other way. **True means the window is empty**, and a reader that believes its
+page is up shows it again. A song replaces the page while the library stays up, so the reader never
+yields and would not know. During a start the answer is "busy". If that start then does not end up
+playing, `_abort_load` says "stopped", and the reader asks again. Only if it was asked: a cast that fails
+to open over a page with no claim in between leaves the reader blank (`docs/do-not-fix.md` F70).
+
 ### 5.3 `keepaspect` is the trap, twice
 
 `set_browse_window` turns `keepaspect` **off** so the library window resizes

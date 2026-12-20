@@ -373,18 +373,12 @@ def ensure_real_player():
 def _terminate_player():
     """Shut the player down while the interpreter is still healthy.
 
-    `PlayerManager.terminate` tears the handle down only for **external** mpv
-    (`if is_using_ext_mpv: self._player.terminate()`); in-process libmpv is
-    left for CPython's finalization. That is fine for the app — a desktop
-    process exiting lets the OS reap it — and racy under a test runner, where
-    finalization runs with atexit handlers and daemon threads still in play.
-    It showed up as a rare SIGSEGV *after* "OK" was printed, which the runner
-    then reported as a failed leg on a run whose assertions all passed:
-    roughly one in five to eight, libmpv only.
-
-    So terminate the handle here too, explicitly, before the interpreter
-    starts pulling itself apart. Harness-only — nothing about the app's own
-    exit path changes.
+    Left to CPython's finalization, libmpv is torn down with atexit
+    handlers and daemon threads still in play: a rare SIGSEGV *after* "OK"
+    was printed, which the runner reported as a failed leg on a run whose
+    assertions all passed (one in five to eight, libmpv only). So the app's
+    own exit step runs here, and the handle is terminated again in case that
+    one did not finish -- a second terminate is harmless.
     """
     if _PLAYER is None:
         return

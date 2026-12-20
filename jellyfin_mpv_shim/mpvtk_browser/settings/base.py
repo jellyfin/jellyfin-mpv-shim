@@ -120,7 +120,8 @@ class SettingsBase:
             self._seed_auto_download_server()
         if ok and key.startswith("audio_"):
             self._apply_audio_settings()
-        if ok and key in ("scroll_wheel_pixels", "scroll_mode"):
+        if ok and key in ("scroll_wheel_pixels", "scroll_mode",
+                          "touch_scroll"):
             # Wheel step and scroll mode apply live -- the renderer just
             # re-derives, no reload needed. force_scroll_snapping, one of the
             # two settings scroll_mode replaced, was never listed here: it
