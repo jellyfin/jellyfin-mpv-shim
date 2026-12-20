@@ -270,7 +270,34 @@ derivable from `sys.prefix` either, which is `/usr` inside the sandbox.
 This is an **X11** fix in practice: `stop-screensaver` is true under libmpv and
 mutter honours the Wayland idle-inhibit protocol, so the GNOME plugin only matters
 where that protocol is not in play. KDE and XFCE want `org.freedesktop.ScreenSaver`,
-which *is* a manifest change and is not done here.
+which *is* a manifest change; the portal request below is expected to reach KDE
+without one (read from source, not yet verified on a KDE session).
+
+### Screen inhibit
+
+`screen_inhibit.py` asks the desktop portal to keep the screen awake while a video
+plays: `org.freedesktop.portal.Inhibit.Inhibit("", 8, {reason, handle_token})`,
+released with `Request.Close`. The portal names are always reachable through the bus
+proxy, so **no finish-arg**. Driven by the delivered playstate (a third consumer in
+`player_reporting._deliver_playstate`, before the bar), on its own thread and its
+own private connection. `inhibit_screensaver` turns it off.
+
+- **Flags are exactly 8 (idle).** The gtk and xapp backends reject anything else, so
+  the cplugin's 12 would fail on exactly the desktops this is for.
+- **Flatpak only.** Measured on the host: unsandboxed, the portal passes an empty app
+  id and the screensaver refuses it, so a native request does nothing at all.
+- **A handle is not an inhibit.** The portal returns before the screensaver answers;
+  a refusal is invisible. The log says "requested", never "inhibited".
+- **Coexistence is a union.** On GNOME the session manager holds the cplugin's and the
+  portal's inhibitors at once, each released on its own; mpv's own
+  `stop-screensaver` is unchanged. One difference: mpv's Wayland inhibitor belongs to
+  its surface, and a portal inhibit is global, so on KDE/Wayland a film playing on
+  another workspace now keeps the screen awake (accepted; GNOME already did).
+- **A crash:** the portal closes every request of a sender that leaves the bus. Read
+  from xdg-desktop-portal's source; the release gate checks it with `flatpak kill`.
+- Coverage: KDE (PowerDevil, through xdg-desktop-portal-kde) and X11 sessions running
+  xscreensaver. KDE is expected from source and not yet verified on a VM. **Not stock
+  XFCE**, which owns only `org.xfce.ScreenSaver` (a permission).
 
 ## 4. Version spelling
 

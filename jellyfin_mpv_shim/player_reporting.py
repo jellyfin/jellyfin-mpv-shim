@@ -72,6 +72,16 @@ def _mpris_on():
         return False
 
 
+def _inhibit_on():
+    """Whether the Flatpak's screen inhibit is running."""
+    try:
+        from . import screen_inhibit
+
+        return screen_inhibit.running()
+    except Exception:
+        return False
+
+
 def _discord_on():
     """Whether Discord Rich Presence came up.
 
@@ -126,7 +136,8 @@ class ReportingMixin:
         def _handle_mpv_disconnect(self) -> None: ...
 
     def push_playstate(self, stopped=False):
-        """Tell the now-playing bar and MPRIS that playback state changed.
+        """Tell the now-playing bar, MPRIS and the screen inhibit that
+        playback state changed.
         Never raises, never blocks and never takes MPV's lock.
 
         Only a signal: the snapshot is read on the relay's thread when it is
@@ -136,7 +147,8 @@ class ReportingMixin:
         own state and put the library back over it (F1). Signals waiting for
         a read coalesce into one; a stop among them still counts
         (`_read_playstate`)."""
-        if self.on_playstate is None and not _mpris_on():
+        if (self.on_playstate is None and not _mpris_on()
+                and not _inhibit_on()):
             return
         with _PLAYSTATE_LOCK:
             queued = self._playstate_owed is not None
@@ -164,9 +176,22 @@ class ReportingMixin:
             payload, video = self._read_playstate(stopped)
         except Exception:
             log.debug("could not read the playstate", exc_info=True)
+            if _inhibit_on():
+                # Toward released: on the stop edge the timeline pushes
+                # "stopped" once, so a dropped read would strand it. A wrong
+                # release lasts until the next 5 s tick.
+                from . import screen_inhibit
+
+                screen_inhibit.publish(None)
             return
         if payload is None:
             return
+        if _inhibit_on():
+            # Before the bar, which can wait on the player lock for a whole
+            # start; publish() never blocks.
+            from . import screen_inhibit
+
+            screen_inhibit.publish(payload)
         bar = self.on_playstate
         if bar is not None:
             try:
