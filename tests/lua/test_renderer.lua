@@ -4118,6 +4118,55 @@ eq(verb, nil, "pad Back over a shown bar also went to the player")
 fake.send("mpvtk-hud", "no")
 end
 
+-- #881: a slider with a step schedule steps in its own units, growing the
+-- longer one direction is held; one without keeps the 5% step.
+do
+local SCHED = { steps = { { 0, 5 }, { 1.2, 10 }, { 2.5, 30 }, { 4, 60 },
+                          { 6, 300 } }, gap = 0.6, every = 0.12 }
+local function bar(id, sched)
+    fake.send("mpvtk-active", "yes")
+    scene({ { id = id, t = "slider", x = 100, y = 600, w = 1080, h = 26,
+              min = 0, max = 7200, value = 1000, aadj = true, ctx = true,
+              sched = sched } })
+    fake.send("mpvtk-focus", fake.token({ id = id }))
+end
+local last = 1000
+--- The step one RIGHT made, after `dt` seconds; nil if it made none.
+local function step(dt)
+    fake.advance(dt)
+    fake.reset_events()
+    navkey("RIGHT")
+    fake.advance(0.2)
+    fake.fire_timers()
+    local e = last_event("change")
+    if not e then return nil end
+    local moved = e.value - last
+    last = e.value
+    return moved
+end
+bar("sk", SCHED)
+eq(step(1), 5, "one tap on the seek bar did not step 5 s")
+local held = {}
+for _ = 1, 30 do held[#held + 1] = step(0) end   -- 0.2 s apart: held
+-- held[n] is pressed 0.2 * n s into the streak
+eq(held[7], 10, "held past 1.2 s, the step did not grow to 10 s")
+eq(held[30], 300, "held past 6 s, the step did not grow to 300 s")
+eq(step(0.7), 5, "a 0.6 s pause did not start the schedule over")
+fake.advance(0.7)
+fake.reset_events()
+navkey("RIGHT")
+fake.advance(0.05)
+navkey("RIGHT")                       -- inside 0.12 s of the one before
+fake.advance(0.2)
+fake.fire_timers()
+local e = last_event("change")
+eq(e and e.value - last, 5, "a step inside 0.12 s was not dropped")
+last = 1000
+bar("plain", nil)
+eq(step(1), 360, "a slider without a schedule lost its 5% step")
+fake.send("mpvtk-active", "no")
+end
+
 -- Leave the renderer browsing for the teardown block below.
 fake.send("mpvtk-gamepad", fake.token({}))
 fake.send("mpvtk-hud", "no")

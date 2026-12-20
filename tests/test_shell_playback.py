@@ -48,6 +48,24 @@ class TestPlaybackHudLayout(unittest.TestCase):
                         "duration": 100.0, "paused": False}
         return b, ctl
 
+    def test_the_seek_bar_steps_in_seconds_and_live_tv_does_not(self):
+        """#881: the seek bar carries a step schedule in seconds; a bar
+        whose duration is unknown (live TV, max floored at 1.0) keeps the
+        toolkit's 5% step, as does every other slider."""
+        from jellyfin_mpv_shim.mpvtk_browser import hud
+
+        b, _ctl = self._browser()
+        nodes, _h = build_scene(b, (1280, 720))
+        bars = {n.get("id"): n for n in nodes if n.get("t") == "slider"}
+        self.assertEqual(hud.SEEK_STEPS, bars["hud-seek"].get("sched"))
+        self.assertEqual([5, 300], [hud.SEEK_STEPS["steps"][0][1],
+                                    hud.SEEK_STEPS["steps"][-1][1]])
+        self.assertNotIn("sched", bars["hud-vol"])
+        b.hud.state["duration"] = 0
+        nodes, _h = build_scene(b, (1280, 720))
+        seek = next(n for n in nodes if n.get("id") == "hud-seek")
+        self.assertNotIn("sched", seek)
+
     def test_wide_viewport_has_all_controls_and_marks(self):
         b, _ctl = self._browser()
         nodes, handlers = build_scene(b, (1280, 720))

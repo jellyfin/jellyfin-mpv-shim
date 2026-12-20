@@ -448,6 +448,11 @@ class Slider(Element):
         marks=None,  # tick fractions in (0,1): chapter slits on a seek bar
         ranges=None,  # (start, end) fraction pairs: buffered shading
         always_adjust=False,  # live whenever focused/hovered (seek bar)
+        # Arrow steps that grow while one direction is held, in the value's
+        # own units: {"steps": [[held_secs, step], ...], "gap": a pause that
+        # starts over, "every": the shortest time between two steps}.
+        # Without one a step is 5% of the range.
+        step_schedule=None,
         **kw,
     ):
         kw.setdefault("w", 180)
@@ -465,6 +470,7 @@ class Slider(Element):
         self.marks = marks
         self.ranges = ranges
         self.always_adjust = always_adjust
+        self.step_schedule = step_schedule
 
 
 class Busy(Element):

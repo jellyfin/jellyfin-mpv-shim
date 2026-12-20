@@ -4830,13 +4830,33 @@ local function nav_move(dx, dy)
         return
     end
     local cur = state.nav and state.byid[state.nav]
-    -- slider adjust mode: LEFT/RIGHT change the value in 5% steps
+    -- slider adjust mode: LEFT/RIGHT change the value in 5% steps, or by
+    -- the slider's own schedule (`sched`: the seek bar, #881) -- a step
+    -- that grows the longer one direction is held, in the value's units.
     if cur and cur.t == 'slider' and state.nav_adjust and dx ~= 0 then
+        local rng = (cur.max or 100) - (cur.min or 0)
+        local delta = dx * rng * 0.05
+        local sc = cur.sched
+        if sc then
+            local now = mp.get_time()
+            local h = state.step_streak
+            if not h or h.id ~= cur.id or h.dir ~= dx
+                    or now - h.last > (sc.gap or 0.6) then
+                h = { id = cur.id, dir = dx, start = now, moved = nil }
+                state.step_streak = h
+            end
+            h.last = now
+            if h.moved and now - h.moved < (sc.every or 0) then return end
+            h.moved = now
+            local step = 0
+            for _, row in ipairs(sc.steps or {}) do
+                if now - h.start >= row[1] then step = row[2] end
+            end
+            delta = (dx > 0 and 1 or -1) * step
+        end
         local s = sl_state(cur)
         state.nav_scrubbed = true  -- gesture begins: value is pinned
-        local rng = (cur.max or 100) - (cur.min or 0)
-        s.value = clamp(s.value + dx * rng * 0.05,
-                        cur.min or 0, cur.max or 100)
+        s.value = clamp(s.value + delta, cur.min or 0, cur.max or 100)
         notify_slider(cur.id)
         request_render()
         return

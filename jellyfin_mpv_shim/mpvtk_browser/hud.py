@@ -52,6 +52,14 @@ SCRIM_MAX = 200
 # Top scrim, same relation to the header's height.
 TOP_SCRIM_FRAC = 0.20
 TOP_SCRIM_MAX = 130
+#: The seek bar's arrow step, in seconds, by how long one direction has
+#: been held: 5 s a tap, growing to 5 min (#881; the reporter's schedule,
+#: constants by the owner's choice). A 0.6 s pause starts over, and a step
+#: comes at most every 0.12 s so a held key does not race the bar.
+SEEK_STEPS = {"steps": [[0.0, 5], [1.2, 10], [2.5, 30], [4.0, 60],
+                        [6.0, 300]],
+              "gap": 0.6, "every": 0.12}
+
 # "panel": a flat band exactly the height of the bar rather than a ramp --
 # a hard edge, and no wash over the picture above it. Opacity, 255 opaque.
 # Black rather than theme.SCRIM: the HUD is drawn over VIDEO and stays dark
@@ -934,6 +942,9 @@ def build_hud(b, size):
         "hud-seek", value=pos, min=0, max=max(1.0, dur),
         on_video=True,   # drawn over the picture; see widgets.Slider
         force=True, flex=1, h=26, autofocus=True, always_adjust=True,
+        # Seconds, growing while held (#881). Not for a duration we cannot
+        # name: live TV's bar is a placeholder of 1.0.
+        step_schedule=SEEK_STEPS if dur > 0 else None,
         marks=([ch["time"] / dur for ch in chapters if 0 < ch["time"] < dur]
                if dur > 0 else None),
         ranges=([(max(0.0, a / dur), min(1.0, e / dur))
