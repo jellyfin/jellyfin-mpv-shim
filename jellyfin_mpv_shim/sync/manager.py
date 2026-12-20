@@ -294,6 +294,16 @@ def resolve_root(path):
 SANDBOX_EPHEMERAL = ("/tmp", "/run/user")
 
 
+def _matched_nothing(**scope):
+    """A Remove Download that found nothing to remove: a stale id from the
+    UI or a mis-scoped call, which is otherwise invisible. Plain removes
+    only -- for the reaper and the watched sweeps, nothing is normal. The
+    prefix is fixed: tests and the log census read it."""
+    log.warning("Remove Download matched nothing: %s",
+                ", ".join("%s=%s" % kv for kv in scope.items()
+                          if kv[1] is not None))
+
+
 def _device_of(path):
     return os.stat(path).st_dev
 
@@ -2074,6 +2084,9 @@ class SyncManager:
         if watched_all:
             watched_only = True
         if item_id:
+            if not only_if_auto and not (item_id in self._active_ids()
+                                         or self.db.get(item_id)):
+                _matched_nothing(item_id=item_id)
             # The only branch with a meaningful return -- the reaper reads it
             # to know whether its count and its tombstone are earned.
             return self.delete_item(item_id, only_if_auto=only_if_auto)
@@ -2082,14 +2095,20 @@ class SyncManager:
                       "the whole catalog")
             return
         if playlist_id:
-            self._delete_playlist(playlist_id, watched_only=watched_only,
-                                  server_id=playlist_server_id)
+            if (not self._delete_playlist(playlist_id,
+                                          watched_only=watched_only,
+                                          server_id=playlist_server_id)
+                    and not watched_only):
+                _matched_nothing(playlist_id=playlist_id,
+                                 server_id=playlist_server_id)
             return
         rows = self.db.list(series_id=series_id) if series_id else self.db.list()
         removed = 0
+        in_scope = 0
         for row in rows:
             if season_id and row.get("season_id") != season_id:
                 continue
+            in_scope += 1
             if watched_only:
                 # ANY actor, not the asking one. One file on disk, so one
                 # decision -- requiring every account to have watched it
@@ -2105,6 +2124,8 @@ class SyncManager:
                                 # resurrects it on the next launch
             self.db.delete(row["item_id"])
             removed += 1
+        if not in_scope and not watched_only:
+            _matched_nothing(series_id=series_id, season_id=season_id)
         if removed:
             self._notify_change()
 
@@ -2129,9 +2150,11 @@ class SyncManager:
             if watched_only and not self.db.played_by_anyone(item_id):
                 continue
             self.delete_item(item_id)  # removes files + row, cleans membership
+        dropped = 0
         if not watched_only:
-            self.db.delete_playlist(playlist_id, server_id=server_id)
+            dropped = self.db.delete_playlist(playlist_id, server_id=server_id)
         self._notify_change()
+        return bool(owned or dropped)
 
     # -- expansion / helpers ----------------------------------------------
 

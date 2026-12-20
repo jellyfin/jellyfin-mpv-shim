@@ -19,6 +19,7 @@ if __name__ == "__main__":
 import errno
 import glob
 import json
+import logging
 import os
 import shutil
 import tempfile
@@ -5677,3 +5678,63 @@ class ASavedFolderTheSandboxDiscardsTest(_FlatpakSandbox):
 
         with mock.patch.object(manager_module, "syncManager", SyncManager()):
             self.assertIsNone(config.download_folder_note())
+
+
+class ARemoveThatMatchedNothingSaysSoTest(TmpTest):
+    """A Remove Download whose scope names nothing -- a stale id from the
+    screen, or a playlist asked for under the wrong server -- did nothing
+    and said nothing. The log line is the only trace; the prefix is fixed."""
+
+    PREFIX = "Remove Download matched nothing:"
+
+    def setUp(self):
+        super().setUp()
+        self.m = make_manager(self.tmp, self.addCleanup)
+        self.m.db.upsert_playlist("PL", CONTENT_SERVER, "srv-uuid", "Mine")
+
+    def warnings(self, call):
+        with self.assertLogs("sync.manager", "DEBUG") as logs:
+            logging.getLogger("sync.manager").debug("marker")
+            call()
+        return [line for line in logs.output if self.PREFIX in line]
+
+    def test_a_playlist_under_no_server_is_said(self):
+        found = self.warnings(lambda: self.m.delete(playlist_id="PL"))
+        self.assertEqual(1, len(found), found)
+        self.assertIn("playlist_id=PL", found[0])
+        self.assertTrue(found[0].startswith("WARNING:"))
+
+    def test_the_settings_path_says_it_too(self):
+        """Settings > Downloads calls the gateway directly, bypassing
+        ItemActions.remove_download."""
+        from jellyfin_mpv_shim.mpvtk_browser.gateway import PlayerGateway
+
+        with mock.patch.object(manager_module, "syncManager", self.m):
+            found = self.warnings(
+                lambda: PlayerGateway().delete_download(playlist_id="PL"))
+        self.assertEqual(1, len(found), found)
+
+    def test_a_stale_item_id_is_said(self):
+        found = self.warnings(lambda: self.m.delete(item_id="gone"))
+        self.assertEqual(1, len(found), found)
+
+    def test_a_season_with_nothing_downloaded_is_said(self):
+        found = self.warnings(lambda: self.m.delete(series_id="S",
+                                                    season_id="X"))
+        self.assertEqual(1, len(found), found)
+
+    def test_what_did_match_is_quiet(self):
+        add_row(self.m, "a")
+        self.assertEqual([], self.warnings(lambda: self.m.delete(
+            playlist_id="PL", playlist_server_id=CONTENT_SERVER)))
+        self.assertEqual([], self.warnings(lambda: self.m.delete(
+            item_id="a")))
+
+    def test_the_reaper_and_the_watched_sweeps_are_quiet(self):
+        """Matching nothing is their normal answer."""
+        for call in (lambda: self.m.delete(item_id="gone", only_if_auto=True),
+                     lambda: self.m.delete(series_id="S", watched_only=True),
+                     lambda: self.m.delete(watched_all=True),
+                     lambda: self.m.delete(playlist_id="PL",
+                                           watched_only=True)):
+            self.assertEqual([], self.warnings(call))
