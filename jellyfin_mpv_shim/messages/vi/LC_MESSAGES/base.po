@@ -7,7 +7,7 @@ msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-10-24 02:13-0400\n"
-"PO-Revision-Date: 2026-12-19 13:29+0000\n"
+"PO-Revision-Date: 2026-12-21 04:16+0000\n"
 "Last-Translator: hoanghuy309 <hoanghuy309@gmail.com>\n"
 "Language-Team: Vietnamese <https://translate.jellyfin.org/projects/jellyfin/"
 "jellyfin-mpv-shim/vi/>\n"
@@ -4391,10 +4391,9 @@ msgstr ""
 #. One row of the SyncPlay group list. %s is a group's name, and the suffix
 #. marks the group this device is currently in.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
-#, fuzzy, python-format
-#| msgid "{0} has joined."
+#, python-format
 msgid "%s (joined)"
-msgstr "{0} đã tham gia."
+msgstr "%s (đã tham gia)"
 
 #. Stands in for the name of a SyncPlay group the server did not name. A
 #. set of people watching in sync.
@@ -4570,10 +4569,9 @@ msgstr "Xóa máy chủ"
 #. "Queued": it was queued by another profile whose saved login no longer
 #. works, so it waits for that person to sign in. %s is the profile's name.
 #: jellyfin_mpv_shim/mpvtk_browser/downloads.py
-#, fuzzy, python-format
-#| msgid "Waiting for authorization..."
+#, python-format
 msgid "Waiting for %s to sign in…"
-msgstr "Đang chờ ủy quyền..."
+msgstr "Đang chờ %s đăng nhập…"
 
 #. Same status as "Waiting for %s to sign in…", when no profile on this
 #. computer holds the login that queued the download any more.
@@ -5109,14 +5107,9 @@ msgstr ""
 #. A one-line status message: the server refused the refresh request. %s is
 #. the name of the film, show or album.
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
-#, fuzzy, python-format
-#| msgid ""
-#| "Could not add server.\n"
-#| "Please check your connection information."
+#, python-format
 msgid "%s could not be refreshed."
-msgstr ""
-"Không thể thêm máy chủ.\n"
-"Vui lòng kiểm tra thông tin kết nối của bạn."
+msgstr "%s không thể được làm mới."
 
 # seeded from jellyfin-web: ConfirmDeleteItem
 #. Warning in the dialog that deletes media from the server. This removes
@@ -5147,10 +5140,9 @@ msgstr ""
 #. item stays on the server. %s is its name.
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
 #: jellyfin_mpv_shim/mpvtk_browser/settings/downloads.py
-#, fuzzy, python-format
-#| msgid "Remove Server"
+#, python-format
 msgid "Delete the downloaded copy of %s?"
-msgstr "Xóa máy chủ"
+msgstr "Xóa bản sao đã tải xuống của %s?"
 
 #. Title of the dialog that removes a downloaded copy from this device.
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
@@ -5215,22 +5207,16 @@ msgstr ""
 #. Status message when fetching an item to this device failed. %s is its
 #. name.
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
-#, fuzzy, python-format
-#| msgid ""
-#| "Could not add server.\n"
-#| "Please check your connection information."
+#, python-format
 msgid "%s could not be downloaded."
-msgstr ""
-"Không thể thêm máy chủ.\n"
-"Vui lòng kiểm tra thông tin kết nối của bạn."
+msgstr "Không thể tải xuống %s."
 
 #. Status message while an item is being fetched to this device. %s is its
 #. name.
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
-#, fuzzy, python-format
-#| msgid "Remove Server"
+#, python-format
 msgid "Downloading %s…"
-msgstr "Xóa máy chủ"
+msgstr "Đang tải xuống %s…"
 
 #. Error in the recording options dialog when the server would not return
 #. the recording rule.
@@ -6534,10 +6520,9 @@ msgstr "Xóa máy chủ"
 #. Question in the dialog that removes a playlist from the server. %s is
 #. the playlist's name.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/queue_edit.py
-#, fuzzy, python-format
-#| msgid "Remove Server"
+#, python-format
 msgid "Delete the playlist %s?"
-msgstr "Xóa máy chủ"
+msgstr "Xóa danh sách phát %s?"
 
 # seeded from jellyfin-web: LabelType
 #. Column heading on the queue and playlist editors: what kind of item the
@@ -6679,10 +6664,9 @@ msgstr ""
 
 #. Heading of the search page. %s is what was typed.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/search.py
-#, fuzzy, python-format
-#| msgid "Server:"
+#, python-format
 msgid "Results for \"%s\""
-msgstr "Máy chủ:"
+msgstr "Kết quả cho \"%s\""
 
 # seeded from jellyfin-web: Shows
 #. Name of a search-results and library group holding television series.
@@ -6771,9 +6755,9 @@ msgstr "Ngay Bây Giờ"
 #. Heading of a home-screen row of newly added items. {0} is a library's
 #. name, such as "Movies" or "Anime".
 #: jellyfin_mpv_shim/mpvtk_browser/repository.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "Recently Added in {0}"
-msgstr "Thêm Gần Đây"
+msgstr "Mới Thêm trong {0}"
 
 #. Heading of a Live TV row listing episodes airing soon.
 #: jellyfin_mpv_shim/mpvtk_browser/repository.py
@@ -6924,10 +6908,9 @@ msgstr "Thoát và đánh dấu là chưa xem"
 #. Question in the dialog that removes watched downloads. %s is the group
 #. they are in, such as a series name.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/downloads.py
-#, fuzzy, python-format
-#| msgid "Remove Server"
+#, python-format
 msgid "Delete the watched downloads in %s?"
-msgstr "Xóa máy chủ"
+msgstr "Xóa các tệp đã theo dõi trong %s?"
 
 #. First entry of the interface language dropdown: follow whatever language
 #. the desktop is set to. Every other entry is a language's own name in
@@ -7334,10 +7317,9 @@ msgstr ""
 #. Heading of the Servers section of Settings. %s is the name of the local
 #. profile whose servers are listed.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
-#, fuzzy, python-format
-#| msgid "Server:"
+#, python-format
 msgid "Servers for %s"
-msgstr "Máy chủ:"
+msgstr "Máy chủ cho %s"
 
 #. Heading of the Servers section of Settings, used when no profile is
 #. named.
@@ -7384,10 +7366,9 @@ msgstr ""
 
 #. Question in the dialog that forgets a server. %s is the server's name.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
-#, fuzzy, python-format
-#| msgid "Remove Server"
+#, python-format
 msgid "Remove %s and its saved login?"
-msgstr "Xóa máy chủ"
+msgstr "Xóa %s và thông tin đăng nhập đã lưu của nó?"
 
 #. Title of the dialog that forgets a server.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
@@ -7410,21 +7391,15 @@ msgstr ""
 # seeded from jellyfin-web: Connect
 #. Status message after a manual retry succeeded. %s is the server's name.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
-#, fuzzy, python-format
-#| msgid "Connect"
+#, python-format
 msgid "Connected to %s."
-msgstr "Kết nối"
+msgstr "Đã kết nối với %s."
 
 #. Status message while a manual retry is running. %s is the server's name.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
-#, fuzzy, python-format
-#| msgid ""
-#| "Could not add server.\n"
-#| "Please check your connection information."
+#, python-format
 msgid "Connecting to %s…"
-msgstr ""
-"Không thể thêm máy chủ.\n"
-"Vui lòng kiểm tra thông tin kết nối của bạn."
+msgstr "Đang kết nối với %s…"
 
 #. Body of the dialog shown when a server could not be reached. %s is the
 #. server's name. This is the version for a server that IS reachable and
@@ -7447,14 +7422,9 @@ msgstr ""
 
 #. Title of that dialog. %s is the server's name.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
-#, fuzzy, python-format
-#| msgid ""
-#| "Could not add server.\n"
-#| "Please check your connection information."
+#, python-format
 msgid "Couldn't connect to %s"
-msgstr ""
-"Không thể thêm máy chủ.\n"
-"Vui lòng kiểm tra thông tin kết nối của bạn."
+msgstr "Không thể kết nối với %s"
 
 #. Status message when forgetting a server failed.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
@@ -7555,17 +7525,15 @@ msgstr "Xóa máy chủ"
 
 #. Question in the confirmation dialog. %s is the item's name.
 #: jellyfin_mpv_shim/mpvtk_browser/tiles.py
-#, fuzzy, python-format
-#| msgid "Remove Server"
+#, python-format
 msgid "Remove %s from this playlist?"
-msgstr "Xóa máy chủ"
+msgstr "Xóa %s khỏi danh sách phát này?"
 
 #. Question in the confirmation dialog. %s is the item's name.
 #: jellyfin_mpv_shim/mpvtk_browser/tiles.py
-#, fuzzy, python-format
-#| msgid "Remove Server"
+#, python-format
 msgid "Remove %s from this collection?"
-msgstr "Xóa máy chủ"
+msgstr "Xóa %s khỏi bộ sưu tập này?"
 
 #. Status message when Add to play queue was chosen on something the app
 #. found no playable item inside.
