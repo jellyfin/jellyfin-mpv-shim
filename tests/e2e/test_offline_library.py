@@ -13,7 +13,6 @@ hand-written catalog rows and write the position themselves.
 """
 
 import os
-import re
 import sys
 import time
 import unittest
@@ -62,11 +61,7 @@ def _log(app):
 
 
 def _app_errors(app):
-    """ERROR lines from the app's own loggers. The apiclient logs a full
-    traceback for every connect it cannot make, which offline is all of
-    them and is not a fault."""
-    return [line for line in _log(app).splitlines()
-            if re.search(r"\[\s*ERROR\] (?!JELLYFIN\.|Jellyfin\.)", line)]
+    return _app.app_errors(_log(app), app.allowed_errors)
 
 
 @_e2e.require_server

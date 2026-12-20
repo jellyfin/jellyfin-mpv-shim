@@ -82,6 +82,12 @@ JMS_E2E_SERVER=... python3 tests/e2e/run_e2e.py --watch 1.5 --backend libmpv \
     --module tests.e2e.test_type_seams_live.OneSessionAcrossEveryTypeTest
 ```
 
+**App-log faults are reported, not failed (yet).** When a launched app
+exits, `_app.py` reads its `log.txt` for ERROR lines from the app's own
+loggers and the warnings a swallowed failure leaves (`_app.FAULT`), and the
+runner's summary lists them by test and keeps the file. A test that provokes
+an error on purpose adds a regex to its App's `allowed_errors`.
+
 `tests/e2e/` has **no `__init__.py`**, so `python3 -m unittest discover tests`
 never recurses into it and the fast suite still needs no server and no mpv.
 

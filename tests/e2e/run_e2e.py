@@ -406,6 +406,32 @@ def run_leg(module, backend, use_xvfb, verbosity):
     return proc.returncode == 0, records
 
 
+def report_app_errors(path):
+    """Report-only: the fault lines the app logged during the run, by test.
+    Kept on disk when there are any, for triage."""
+    try:
+        with open(path, encoding="utf-8") as fh:
+            lines = fh.read().splitlines()
+    except OSError:
+        return
+    if not lines:
+        os.unlink(path)
+        print("App logs: no fault lines.")
+        return
+    by_test = {}
+    for line in lines:
+        test, _tab, text = line.partition("\t")
+        by_test.setdefault(test, []).append(text)
+    print("App logs: %d fault line(s) in %d test(s) (report only; %s):"
+          % (len(lines), len(by_test), path))
+    for test, texts in sorted(by_test.items()):
+        print("  %s" % test)
+        for text in texts[:5]:
+            print("      %s" % text[:200])
+        if len(texts) > 5:
+            print("      ... %d more" % (len(texts) - 5))
+
+
 def keep_durations(path, module, backend, records):
     if not path:
         return
@@ -520,6 +546,12 @@ def main():
     backends = [args.backend] if args.backend else list(BACKENDS)
     modules = args.module or MODULES
 
+    # tests/e2e/_app.py appends each launch's app-log fault lines here.
+    fd, app_errors = tempfile.mkstemp(prefix="jms-e2e-app-errors-",
+                                      suffix=".tsv")
+    os.close(fd)
+    os.environ["JMS_E2E_APP_ERRORS"] = app_errors
+
     results = []
     # Contract modules once, with no display: they never import player.py.
     for module in [m for m in modules if m in CONTRACT]:
@@ -558,6 +590,7 @@ def main():
             print("  " + leg)
     print("=" * 60)
     print("%d/%d legs passed" % (len(results) - len(failed), len(results)))
+    report_app_errors(app_errors)
     path = _manifest.manifest_path("e2e")
     if args.update_manifest:
         if failed:
