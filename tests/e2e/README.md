@@ -88,6 +88,10 @@ loggers and the warnings a swallowed failure leaves (`_app.FAULT`), and the
 runner's summary lists them by test and keeps the file. A test that provokes
 an error on purpose adds a regex to its App's `allowed_errors`.
 
+**`--census`** writes which clickable controls the run drew and never
+pressed, by id pattern, beside a summary line. Report only; for reading once
+per release.
+
 `tests/e2e/` has **no `__init__.py`**, so `python3 -m unittest discover tests`
 never recurses into it and the fast suite still needs no server and no mpv.
 

@@ -12,6 +12,7 @@ if __name__ == "__main__":
         os.path.dirname(os.path.abspath(__file__))))
 
 import importlib.util
+import json
 import os
 import tempfile
 import unittest
@@ -68,6 +69,39 @@ class EachLaunchIsReadOnceTest(unittest.TestCase):
                 rows = fh.read().splitlines()
             self.assertEqual(len(rows), 4)
             self.assertTrue(all(r.startswith("T.test_x\t") for r in rows))
+
+
+
+_rspec = importlib.util.spec_from_file_location(
+    "_e2e_run", os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                             "e2e", "run_e2e.py"))
+_run = importlib.util.module_from_spec(_rspec)
+_rspec.loader.exec_module(_run)
+
+
+class ClickableCensusTest(unittest.TestCase):
+    """Report only: which clickable controls the run drew and never
+    pressed, by pattern."""
+
+    def test_only_drawn_clickables_count_as_seen(self):
+        saved = {k: set(v) for k, v in _app._CENSUS.items()}
+        self.addCleanup(_app._CENSUS.update, saved)
+        _app._CENSUS["seen"].clear()
+        _app._census_saw({"nodes": [
+            {"id": "sv-rm-0", "click": True, "vis": True},
+            {"id": "sv-rm-1", "click": True, "vis": False},
+            {"id": "title", "vis": True},
+            {"text": "no id", "click": True, "vis": True}]})
+        self.assertEqual({"sv-rm-0"}, _app._CENSUS["seen"])
+
+    def test_never_pressed_is_seen_less_pressed_by_pattern(self):
+        tile = "grid-0-" + "a" * 32
+        lines = [json.dumps({"seen": ["sv-rm-0", "sv-rm-1", tile, "pe-delete"],
+                             "pressed": ["sv-rm-1"]}),
+                 json.dumps({"seen": [], "pressed": ["grid-0-" + "b" * 32]})]
+        seen, pressed, never = _run.census(lines)
+        self.assertEqual({"sv-rm-#", "grid-#-{id}", "pe-delete"}, seen)
+        self.assertEqual(["pe-delete"], never)
 
 
 if __name__ == "__main__":

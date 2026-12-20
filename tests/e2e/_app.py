@@ -29,6 +29,7 @@ a clean exit with `quit()` before anything is killed.
 The plan: ~/Desktop/mpv-shim-offline-e2e-plan.md, "Architecture".
 """
 
+import atexit
 import contextlib
 import functools
 import json
@@ -287,6 +288,37 @@ def _report_errors(test, lines):
         with open(path, "a", encoding="utf-8") as fh:
             for line in lines:
                 fh.write("%s\t%s\n" % (test, line))
+    except OSError:
+        pass
+
+
+#: Which clickable ids the run drew and which it pressed (report only), when
+#: JMS_E2E_CENSUS names a file: each test process appends one JSON line at
+#: exit and the runner merges them. A press is a click on a node or ENTER
+#: on the focused one, which is how most of the suite presses.
+_CENSUS = {"seen": set(), "pressed": set()}
+_ENTER = ("ENTER", "KP_ENTER")
+
+
+def _census_on():
+    return bool(os.environ.get("JMS_E2E_CENSUS"))
+
+
+def _census_saw(frame):
+    for n in (frame or {}).get("nodes") or ():
+        if n.get("click") and n.get("vis") and n.get("id"):
+            _CENSUS["seen"].add(n["id"])
+
+
+@atexit.register
+def _census_write():
+    path = os.environ.get("JMS_E2E_CENSUS")
+    if not path or not (_CENSUS["seen"] or _CENSUS["pressed"]):
+        return
+    try:
+        with open(path, "a", encoding="utf-8") as fh:
+            fh.write(json.dumps({k: sorted(v) for k, v in _CENSUS.items()})
+                     + "\n")
     except OSError:
         pass
 
@@ -562,6 +594,13 @@ class App:
     def key(self, name):
         WATCH("key %s" % name)
         _count_key()
+        if name in _ENTER and _census_on():
+            # nav is keyboard focus; focus is a text field's, where ENTER
+            # submits.
+            f = self.frame() or {}
+            target = f.get("nav") or f.get("focus")
+            if target:
+                _CENSUS["pressed"].add(target)
         self.mpv.command("keypress", name)
 
     def keys(self, *names):
@@ -625,6 +664,8 @@ class App:
         self.point(n["x"] + n["w"] / 2, n["y"] + n["h"] / 2)
         self.wait_for(lambda f: f.get("hover") == node_id, timeout=timeout,
                       what="the pointer to rest on %s" % node_id)
+        if _census_on():
+            _CENSUS["pressed"].add(node_id)
         self.press(button)
 
     def type(self, text, masked=False):
@@ -724,9 +765,13 @@ class App:
     def frame(self):
         """The renderer's last finished frame, or None before the first."""
         try:
-            return self.mpv.command("get_property", "user-data/mpvtk/observe")
+            frame = self.mpv.command("get_property",
+                                     "user-data/mpvtk/observe")
         except Exception:
             return None
+        if _census_on():
+            _census_saw(frame)
+        return frame
 
     def history(self):
         try:
