@@ -102,5 +102,35 @@ class ALibraryRemembersItsSortTest(_BrowseCase):
             pass
 
 
+class AMusicVideosLibraryShowsItsFoldersTest(_BrowseCase):
+    """#877: web's default tab for a Music Videos library is Folders, so an
+    artist folder holding two videos is a tile, and its videos are inside
+    it. The typed recursive query listed them flat at the top. Needs the
+    stdjflib fixture with `Music Videos/Artist A/One.mp4` and `Two.mp4`."""
+
+    def test_the_artist_is_a_folder_tile(self):
+        view = self.library("Music Videos")
+        top = self.session.find_all(parent_id=view, Recursive=False)
+        folder = next((i["Id"] for i in top if i.get("Name") == "Artist A"
+                       and i.get("Type") == "Folder"), None)
+        if folder is None:
+            self.skipTest("this server's Music Videos has no Artist A "
+                          "folder (stdjflib before f02272b)")
+        inside = {i["Id"] for i in self.session.find_all(parent_id=folder)}
+        self.assertEqual(2, len(inside))
+        tile = "grid-0-" + folder
+        f = self.open_library(view, landed=tile)
+        drawn = {n["id"] for n in f.get("nodes", [])
+                 if (n.get("id") or "").startswith("grid-0-")}
+        self.assertFalse({"grid-0-" + i for i in inside} & drawn,
+                         "the folder's videos are listed at the top")
+        self.app.move_to(tile)
+        self.app.press_until(
+            "ENTER", lambda f: all(_app.node(f, "grid-0-" + i)
+                                   for i in inside),
+            what="the artist folder's two videos")
+        self.assertEqual(0, self.app.quit(timeout=30))
+
+
 if __name__ == "__main__":
     unittest.main()
