@@ -12,7 +12,10 @@ tests/test_home_address_question.py stand in for it.
 
 import json
 import os
+import shutil
 import sys
+import tempfile
+import time
 import unittest
 import urllib.request
 
@@ -169,6 +172,85 @@ class TwoDoorsTest(unittest.TestCase):
                           what="Home over the home address")
         self.assertTrue(self.tokens(self.h),
                         "the home address was not used with the address down")
+        self.assertEqual(0, self.app.quit(timeout=30))
+
+
+
+@_e2e.require_server_and_mpv
+class RealHttpsTest(unittest.TestCase):
+    """An https address served for real: relay T terminates TLS with a CA
+    the app trusts through `tls_server_ca`, signed in to as
+    ``https://localhost:<T>``. Relay H is an http home address. The consent
+    half of #873 (`clients.local_route_allowed`): an http home under an https
+    address needs the user's yes."""
+
+    def setUp(self):
+        tmp = tempfile.mkdtemp(prefix="jms-e2e-tls-")
+        self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
+        tls = _relay.make_tls(tmp)
+        if tls is None:
+            self.skipTest("openssl is not installed")
+        host, _, port = _e2e.SERVER.split("//", 1)[1].partition(":")
+        upstream = (host, int(port or 80))
+        self.t = _relay.Relay(upstream, tls=tls)
+        self.addCleanup(self.t.close)
+        self.h = _relay.Relay(upstream)
+        self.addCleanup(self.h.close)
+        self.app = _app.App(backend=_backend(),
+                            conf={"tls_server_ca": tls[1]})
+        self.addCleanup(lambda: self.app.close())
+        self.app.start()
+        _flows.login(self.app, self.t,
+                     address="https://localhost:%d" % self.t.port)
+
+    def relaunch(self, consent):
+        def arrange():
+            path = os.path.join(self.app.config_dir, "users.json")
+            with open(path, encoding="utf-8") as f:
+                users = json.load(f)
+            login = users["users"][0]["credentials"][0]
+            login["local_address"] = self.h.address
+            if consent:
+                login["allow_insecure_local"] = True
+            else:
+                login.pop("allow_insecure_local", None)
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump(users, f)
+            for relay in (self.t, self.h):
+                relay.requests.clear()
+                relay.request_tokens.clear()
+        self.app = _flows.relaunch(self.app, before_start=arrange)
+
+    @staticmethod
+    def tokens(relay):
+        return [t for _p, t in list(relay.request_tokens) if t]
+
+    def test_https_wins_while_it_answers(self):
+        self.relaunch(consent=True)
+        self.app.wait_for(lambda f: _app.shown(f, "row-libs"), timeout=90,
+                          what="Home over https")
+        self.assertTrue(self.tokens(self.t), "nothing went over https")
+        self.assertEqual([], self.tokens(self.h),
+                         "the http home was used while https answered")
+        self.assertEqual(0, self.app.quit(timeout=30))
+
+    def test_a_dead_https_does_not_open_the_http_home_unasked(self):
+        self.t.cut()
+        self.relaunch(consent=False)
+        self.app.wait_for(
+            lambda f: "Use your home address?" in _app.texts(f), timeout=90,
+            what="the question about the home address")
+        time.sleep(3)
+        self.assertEqual([], self.tokens(self.h),
+                         "the http home got the token before a yes")
+
+    def test_with_consent_a_dead_https_falls_back_to_home(self):
+        self.t.cut()
+        self.relaunch(consent=True)
+        self.app.wait_for(lambda f: _app.shown(f, "row-libs"), timeout=90,
+                          what="Home over the http home address")
+        self.assertTrue(self.tokens(self.h),
+                        "the home address was not used after a yes")
         self.assertEqual(0, self.app.quit(timeout=30))
 
 
