@@ -334,6 +334,16 @@ class BindingTableTest(unittest.TestCase):
         self.assertEqual(swapped[gamepad.BACK_BUTTON],
                          plain[gamepad.CONFIRM_BUTTON])
 
+    def test_back_is_its_own_kind_carrying_esc(self):
+        """#880: ESC where a renderer layer holds it, else `padback`; the
+        kind travels with the button through the swap."""
+        from jellyfin_mpv_shim import gamepad
+
+        for swap in (False, True):
+            rows = {k: rest for k, *rest in gamepad.bindings(swap)}
+            key = (gamepad.CONFIRM_BUTTON if swap else gamepad.BACK_BUTTON)
+            self.assertEqual([gamepad.BACK, "ESC"], rows[key][:2], swap)
+
     def test_every_key_is_bound_once(self):
         from jellyfin_mpv_shim import gamepad
 

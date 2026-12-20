@@ -132,11 +132,12 @@ class TestGamepadWireContract(unittest.TestCase):
     def test_the_dispatched_kinds_are_the_strings_the_renderer_matches(self):
         from jellyfin_mpv_shim import gamepad
 
-        # SEEK and NAV have arms of their own. KEY deliberately does NOT --
+        # SEEK, NAV and BACK have arms of their own. KEY deliberately does NOT --
         # it is the `else`, which is why a *typo* in any kind silently
         # becomes "treat the third field as a key name" rather than an
         # error. That is the reason this test exists at all.
-        for const, name in ((gamepad.SEEK, "SEEK"), (gamepad.NAV, "NAV")):
+        for const, name in ((gamepad.SEEK, "SEEK"), (gamepad.NAV, "NAV"),
+                            (gamepad.BACK, "BACK")):
             with self.subTest(kind=name):
                 self._has("kind == '%s'" % const, self.renderer,
                           "renderer.lua has no arm for gamepad.%s == %r"
@@ -154,11 +155,18 @@ class TestGamepadWireContract(unittest.TestCase):
                          "the fall-through reasoning in gamepad.py and in "
                          "test_the_dispatched_kinds... needs revisiting")
 
-    def test_every_kind_in_the_table_is_one_of_the_three(self):
+    def test_the_pad_back_verb_is_one_string_on_both_sides(self):
+        self._has("a = 'padback'", self.renderer,
+                  "renderer.lua no longer sends the pad-only Back verb")
+        self._has('action == "padback"', _read(os.path.join(PKG, "player.py")),
+                  "player.menu_action no longer answers the pad-only verb")
+
+    def test_every_kind_in_the_table_is_one_of_the_four(self):
         from jellyfin_mpv_shim import gamepad
 
         kinds = {kind for _k, kind, _a, _r in gamepad.bindings()}
-        self.assertEqual(kinds, {gamepad.KEY, gamepad.SEEK, gamepad.NAV},
+        self.assertEqual(kinds, {gamepad.KEY, gamepad.SEEK, gamepad.NAV,
+                                 gamepad.BACK},
                          "a kind was added or dropped without review")
 
     def test_the_event_names_and_payload_keys_match(self):

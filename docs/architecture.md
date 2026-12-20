@@ -492,9 +492,16 @@ send that key (this, a Jellyfin remote's Select, the keyboard) and one reader ho
 it, because a remap that moves one leaves the others pressing a key nothing listens
 for — #717 and `tests/test_ui_select_key.py`.
 
-Back is ESC (it already steps out exactly one layer — page, dialog, menu,
-playback — and a second implementation of that ladder would drift from it; the
-mouse's back button is routed the same way for the same reason). Play/pause is SPACE
+Back is its own kind (`gamepad.BACK`, #880). Where a layer of the renderer's own holds ESC —
+a menu or dialog, the shown playback HUD, a focused text box — the renderer presses ESC and
+that layer is peeled. Anywhere else it sends the player the pad-only verb `padback`, which is
+never re-issued as ESC and so never leaves fullscreen: over a film it stops to the library, as
+the HUD's back arrow does; in the library, music and audiobooks included, it is the browser's
+back and nothing more (`docs/rulings-log.md` R43). The cost: in the library every pad Back goes
+through the gateway's `_act`, which defers while the player lock is busy, so during a playback
+start it can land after a later d-pad press. The Jellyfin remote's Back stops a film too when
+nothing of ours holds input, and `kb_nav_back` shares that ladder; keyboard ESC is unchanged
+(R37). Play/pause is SPACE
 rather than `cycle pause`, so it lands on the shim's claim of that key: in a SyncPlay
 group a local pause is not a pause, it is a desync the group then corrects.
 

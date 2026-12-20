@@ -1182,8 +1182,9 @@ def build_hud(b, size):
     # The same three window buttons the library's top bar grows when the
     # desktop draws no title bar. Here for the reason they exist there: a
     # windowed video on such a desktop is otherwise a window with no way to
-    # close, minimize or move it. ESC does get you back to the library, but
-    # "press an undocumented key first" is not what a close button is.
+    # close, minimize or move it. A pad's or remote's Back does get you back
+    # to the library, but "press a button first" is not what a close button
+    # is.
     #
     # Smaller than the HUD's own buttons (sz(20) against sz(30)): window
     # furniture sits below the content controls everywhere, and at transport

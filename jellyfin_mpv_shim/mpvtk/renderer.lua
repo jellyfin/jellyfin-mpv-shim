@@ -7024,6 +7024,11 @@ mp.register_script_message('mpvtk-gamepad', function(json)
                     send({ t = 'gpseek', dir = arg })
                 elseif kind == 'nav' then
                     send({ t = 'gpnav', a = arg })
+                elseif kind == 'back' and not (state.menu_esc_bound
+                        or state.phud.shown or state.focus) then
+                    -- No layer of ours holds ESC: the player's own Back,
+                    -- which never leaves fullscreen (gamepad.BACK, #880).
+                    send({ t = 'gpnav', a = 'padback' })
                 elseif (wake[arg] or arg == state.select_key)
                     and state.phud.mode and not state.phud.shown then
                     state.phud_wake(

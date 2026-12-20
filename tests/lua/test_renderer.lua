@@ -4073,6 +4073,51 @@ eq(fake.log.keybinds["mpvtk_gp_GAMEPAD_ACTION_UP"], nil,
 ok(fake.log.keybinds["mpvtk_gp_GAMEPAD_BACK"] ~= nil,
    "a bad row stopped the good ones after it being bound")
 
+-- #880: pad Back is its own kind. It is ESC only where a layer of ours
+-- holds ESC and peels it; anywhere else it is the player's `padback`, which
+-- never leaves fullscreen (owner: at the library root it only goes back).
+-- A block of its own: this chunk is at LuaJIT's 200-local ceiling.
+do
+local function pad_back()
+    fake.reset_events()
+    fake.log.commands = {}
+    fake.advance(1)
+    fake.key("mpvtk_gp_GAMEPAD_ACTION_RIGHT")
+    local esc = false
+    for _, c in ipairs(fake.log.commands) do
+        if c[1] == "keypress" and c[2] == "ESC" then esc = true end
+    end
+    local verb = last_event("gpnav")
+    return esc, verb and verb.a
+end
+fake.send("mpvtk-gamepad", fake.token({
+    { "GAMEPAD_ACTION_RIGHT", "back", "ESC", 0 },
+}))
+fake.send("mpvtk-hud", "no")
+fake.send("mpvtk-active", "yes")
+scene({})
+local esc, verb = pad_back()
+ok(not esc, "pad Back in the library pressed ESC, which leaves fullscreen")
+eq(verb, "padback", "pad Back in the library did not reach the player")
+scene({ { id = "dlg", t = "layer", kind = "modal", mod = true,
+          x = 340, y = 200, w = 600, h = 320 } })
+esc, verb = pad_back()
+ok(esc, "pad Back over an open dialog did not dismiss it with ESC")
+eq(verb, nil, "pad Back over an open dialog also went to the player")
+scene({})
+fake.send("mpvtk-active", "no")
+fake.send("mpvtk-hud", "yes", fake.token({ hide = 4, mode = "hover" }))
+esc, verb = pad_back()
+ok(not esc, "pad Back over a film with the bar hidden pressed ESC")
+eq(verb, "padback", "pad Back over a film did not reach the player")
+fake.send("mpvtk-hud-summon", "nav")
+fake.advance(0.1)
+esc, verb = pad_back()
+ok(esc, "pad Back over a shown bar did not peel it with ESC")
+eq(verb, nil, "pad Back over a shown bar also went to the player")
+fake.send("mpvtk-hud", "no")
+end
+
 -- Leave the renderer browsing for the teardown block below.
 fake.send("mpvtk-gamepad", fake.token({}))
 fake.send("mpvtk-hud", "no")

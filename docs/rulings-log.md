@@ -1048,6 +1048,20 @@ disconnected, or one added twice:
 waits for the last one's answer, so the token that arrives is always the newest, and the saved login
 takes it (`docs/architecture.md` section 7.3).
 
+### R43 — Back over a film stops it; pad Back at the library root only goes back (#880)
+
+Picked on the 2026-12-19 planning page (option labels, not the owner's words): "Build it: Back
+exits playback for video"; for `kb_nav_back`, "Yes, share the ladder"; at the library root, "Pad
+Back only goes back"; on a headless cast box, the phone remote's Back stops the film, "Yes". The
+invariant behind it, verbatim: "Playback is not allowed while browsing except for
+music/audiobooks. For music and audiobooks gamepad back should behave like back does when music
+is not playing in the browser."
+
+*Settles:* open layers are peeled first (they hold ESC); then pad Back, the remote's Back and
+`kb_nav_back` stop a film to the library. Keyboard ESC is unchanged (R37). Pad Back never leaves
+fullscreen. The phone remote's Back at the library root is still ESC, which does (the root pick
+was for the pad). `docs/architecture.md` section 5.2.
+
 ---
 
 **Most of these are consequences of four commitments**, identified by [iw] on 2026-09-20 after
