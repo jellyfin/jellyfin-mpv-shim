@@ -45,7 +45,7 @@ class ItemActions:
     """User actions on library items: play, mark, download."""
 
     def __init__(self, services, run, dialogs, on_launch,
-                 on_downloads_changed=None):
+                 on_downloads_changed=None, on_favorite_changed=None):
         #: Live provider. Only ``source``, ``controller``, ``offline``,
         #: ``invalidate`` and ``set_status`` are read from it, and they are
         #: read at call time — see the module docstring.
@@ -62,6 +62,7 @@ class ItemActions:
         self._on_launch = on_launch
         #: Called after a download is deleted, to re-read the badges.
         self._on_downloads_changed = on_downloads_changed or (lambda: None)
+        self._on_favorite_changed = on_favorite_changed
         #: Cached edit-capability probe; see can_edit.
         self._edit_ok = None
         #: Cached recording-capability probe; see can_record.
@@ -377,6 +378,8 @@ class ItemActions:
             if ctl.set_favorite(server, item.get("Id"), new) is False:
                 ud["IsFavorite"] = was
                 self.services.invalidate()
+            elif self._on_favorite_changed:
+                self._on_favorite_changed(item, server, new)
 
         self._fire(work)
         self.services.invalidate()

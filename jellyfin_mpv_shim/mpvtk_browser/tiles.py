@@ -6,7 +6,7 @@ banner compositor, the track list, and the right-click menu on a tile.
 State on ``self``: ``_requested`` and ``_img_retry`` (the
 image cache — ``_image_done`` runs on a pool thread and writes then
 ``invalidate()``s), the ``_downloaded*`` sets behind the tile badge, and
-``_menu`` (the open context menu, loop thread only).
+``_menu`` (the open context menu, also completed by a person lookup).
 """
 
 import logging
@@ -71,13 +71,37 @@ class TilesMixin:
     # ------------------------------------------------------ tile context menu
 
     def _open_tile_menu(self, item, x, y):
-        # Nothing on offer for this type (a cast member): no menu at all,
+        # Nothing on offer for this type: no menu at all,
         # rather than an empty one.
         if not self._tile_menu_entries(item):
             return
         self._menu = {"item": item,
                       "server": self.route.get("server") or self.server,
                       "x": x, "y": y}
+        if item.get("Type") == "Person":
+            # Cast entries embedded in a film carry no UserData. Read the
+            # person's own DTO before offering Add/Remove from favorites.
+            source, epoch, menu = self.source, self._epoch, self._menu
+            menu["_loading"] = True
+
+            def done(person):
+                data = (person or {}).get("UserData") or {}
+                if self._menu is not menu or data.get("IsFavorite") is None:
+                    return
+                item["UserData"] = dict(data)
+                menu.pop("_loading", None)
+
+            def finished():
+                # A navigation drops done() too. Never leave an invisible
+                # menu eating Back, or close the one that replaced ours.
+                if self._menu is menu and menu.get("_loading"):
+                    self._close_menu()
+                    if self._epoch == epoch:
+                        self.set_status(_("Failed to load. Check the connection."))
+
+            self.run_async(
+                lambda: source.get_item(menu["server"], item["Id"]),
+                done, epoch, always=finished)
         self.invalidate()
 
     def _close_menu(self):
@@ -305,7 +329,11 @@ class TilesMixin:
         t = item.get("Type")
         ud = item.get("UserData") or {}
         watched = components.is_watched(item)
-        fav = bool(ud.get("IsFavorite"))
+        favorite = (_("Remove from favorites") if ud.get("IsFavorite")
+                    else _("Add to favorites"), "favorite", "favorite")
+        if t == "Person":
+            # Cast and crew have no file actions or offline user data.
+            return [favorite] if item.get("Id") and not self._offline else []
         out = []
         if t in self.MENU_LIVE:
             out = self._live_menu_entries(item)
@@ -313,9 +341,7 @@ class TilesMixin:
                 # Favourites float to the top of the guide and the channel
                 # list (see live_tv.channel_sort_kwargs), so this is the one
                 # piece of user data a channel has that does anything.
-                out.append((_("Remove from favorites") if fav
-                            else _("Add to favorites"), "favorite",
-                            "favorite"))
+                out.append(favorite)
             return out
         if t in self.MENU_PLAYABLE and not components.virtual_episode_label(item):
             # The third site of `_tile_playable`'s rule. Gated on playback
@@ -369,8 +395,7 @@ class TilesMixin:
             out.append((_("Mark unplayed") if watched
                         else _("Mark played"), "check", "watched"))
         if t in self.MENU_FAVORITE:
-            out.append((_("Remove from favorites") if fav
-                        else _("Add to favorites"), "favorite", "favorite"))
+            out.append(favorite)
         if t in self.MENU_READ:
             # Same verb the book's own page uses, and the same two
             # meanings behind it: the built-in reader for an epub, the
@@ -450,6 +475,13 @@ class TilesMixin:
 
     def _tile_menu_node(self):
         m = self._menu
+        if m is None:
+            return None
+        if m.get("_loading"):
+            # A separate id so a late click on Loading cannot toggle a heart.
+            return Menu("tilemenu-loading", [_("Loading…")], m["x"], m["y"],
+                        on_select=lambda *_: self._close_menu(),
+                        on_dismiss=self._close_menu)
         entries = self._tile_menu_entries(m["item"])
         if not entries:
             return None
@@ -459,7 +491,7 @@ class TilesMixin:
 
     def _menu_action(self, index, value):
         m = self._menu
-        if m is None:
+        if m is None or m.get("_loading"):
             return
         item, server = m["item"], m["server"]
         entries = self._tile_menu_entries(item)
