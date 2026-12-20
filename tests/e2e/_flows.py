@@ -21,14 +21,15 @@ import _e2e
 
 
 @_app.timed('login')
-def login(app, relay, account="qa-user"):
-    """Sign in through the login form, against the relay's address."""
+def login(app, relay, account="qa-user", address=None):
+    """Sign in through the login form, against the relay's address, or
+    ``address`` when given (the same door under another spelling)."""
     app.wait_for(lambda f: _app.shown(f, "login-server"), timeout=60,
                  what="the login screen")
     # Each field is checked to hold what was typed before the next is
     # touched (App.type_into) -- the password as its length only, which is
     # all the observer ever publishes of a masked field.
-    app.type_into("login-server", relay.address)
+    app.type_into("login-server", address or relay.address)
     app.type_into("login-user", account)
     # Keyed by the upstream server: the published password is per server.
     app.type_into("login-pass", _accounts.password_for(account, _e2e.SERVER),
