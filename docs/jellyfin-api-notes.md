@@ -804,12 +804,12 @@ Two consequences worth keeping separate:
   (the artists endpoint includes track-level and featured artists that are not
   library items), and on at least one real server it returned none at all.
   Artists and people get their own endpoints, exactly as in jellyfin-web.
-- **10.11's `/Persons` has no `StartIndex` or sort parameters.** It ignores
-  them, applies `Limit`, and reports the limited result's length as
-  `TotalRecordCount` (measured on 10.11.11 with 61 favorite people). For
-  Favorites, fetch the user's favorite people without a limit and slice
-  locally; otherwise every page repeats the first one. `/Persons` has no
-  `SortBy`/`SortOrder` in 12 either, so this listing offers no sort menu.
+- **10.11's `/Persons` ignores `StartIndex` and counts after `Limit`.** With
+  121 favorite people on 10.11.11, `Limit=24` reported a `TotalRecordCount`
+  of 24 and `StartIndex=24` returned the same 24 again. The Favorites row
+  can use that limit. The full listing requests the user's `IsFavorite=true`
+  set once without a limit and pages it locally. Neither 10.11 nor 12
+  accepts `SortBy` or `SortOrder` here. The person's credits still do.
 - **Search sorting is the server's and it does not interleave by type**, so one
   shared result budget is taken off the bottom in whole rows rather than spread
   evenly — a term matching a lot of episodes spent a 60-item allowance on them

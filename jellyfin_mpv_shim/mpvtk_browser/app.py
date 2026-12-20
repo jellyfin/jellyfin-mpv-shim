@@ -82,7 +82,8 @@ from .pages.base import PageContext
 from .hud import build_hud
 from ..books import AUDIOBOOK_TYPE, BOOK_TYPE
 from .repository import (BOOKS_COLLECTION, FOLDER_TYPES, LIVE_TV_COLLECTION,
-                         LIVE_TYPES, PHOTO_TYPE, PLAYABLE_TYPES, SERIES_TYPES)
+                         LIVE_TYPES, PHOTO_TYPE, PLAYABLE_TYPES, SERIES_TYPES,
+                         is_favorite_people)
 from .strips import (BANNER_GEOM, LANDSCAPE_GEOM, POSTER_GEOM, SQUARE_GEOM,
                      StripStore, TileGeom)
 from .dialogs import DialogsMixin
@@ -479,7 +480,8 @@ class MpvtkBrowser(DialogsMixin, LiveTvDialogsMixin, AuthMixin, SettingsMixin,
             dialogs=self._dialogs,
             on_launch=lambda audio, title: self._start(audio=audio,
                                                        title=title),
-            on_downloads_changed=lambda: self._refresh_downloaded())
+            on_downloads_changed=lambda: self._refresh_downloaded(),
+            on_favorite_changed=self._favorite_changed)
         self._requested = set()   # thumb keys already dispatched
         # thumb key -> (failed attempts, earliest retry time). Only holds
         # keys whose fetch failed transiently; see _image_done.
@@ -916,6 +918,40 @@ class MpvtkBrowser(DialogsMixin, LiveTvDialogsMixin, AuthMixin, SettingsMixin,
                 and not self.route.get("_error")
                 and not self.route.get("_loading")):
             self._refetch_underneath(self.route)
+        self.invalidate()
+
+    def _favorite_changed(self, item, server, favorite):
+        """A person can be unmarked on the tile or on their own page.
+        Back and Forward reuse both the carousel and the paged listing.
+        Drop only those results, and only once the server recorded the edit.
+        """
+        if item.get("Type") != "Person":
+            return
+        with self._async.writing():
+            for route in self.nav_stack + self._nav.forward:
+                if (route.get("server") or self.server) != server:
+                    continue
+                person = route.get("_person")
+                if (person and person is not item
+                        and person.get("Id") == item.get("Id")):
+                    person["UserData"]["IsFavorite"] = favorite
+                if route["kind"] == "favorites":
+                    # The next person beyond the carousel may move into it.
+                    route.pop("_data", None)
+                elif is_favorite_people(route.get("list")):
+                    # The full set is already here. A removal keeps its
+                    # order and our place. Only the server can place an add.
+                    people = route.get("_items")
+                    page = route.get("_page", 0)
+                    self._pages.replace(route, "_items")
+                    if people and not favorite:
+                        kept = [p for p in people if p["Id"] != item["Id"]]
+                        route.update(_items=kept, _total=len(kept), _page=page)
+                        continue
+                else:
+                    continue
+                if route is self.route:
+                    self._load_route(route)
         self.invalidate()
 
     def _refetch_underneath(self, route):
@@ -3197,14 +3233,15 @@ class MpvtkBrowser(DialogsMixin, LiveTvDialogsMixin, AuthMixin, SettingsMixin,
         if (self._now_playing is not None
                 and route["kind"] not in NO_NOW_PLAYING):
             children.append(self._now_playing_bar(w))
-        if self._menu is not None:
+        menu_state = self._menu
+        if menu_state is not None:
             # One slot, two kinds of context menu: a tile's actions, or the
             # Back button's history. Only one can be open — they are opened
             # by the same gesture on different targets — so they share the
             # state, the ESC handling and the "defer a Live TV refresh
             # while a menu is up" rule.
             menu = (window_chrome.history_menu_node(self)
-                    if self._menu.get("kind") == "history"
+                    if menu_state.get("kind") == "history"
                     else self._tile_menu_node())
             if menu is not None:
                 children.append(menu)

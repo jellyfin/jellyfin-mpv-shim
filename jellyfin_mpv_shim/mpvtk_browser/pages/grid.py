@@ -23,6 +23,7 @@ from ...mpvtk.widgets import (
 )
 from .. import dialogs, pagination, theme, view_prefs
 from ..components import chrome, controls
+from ..repository import is_favorite_people
 from ..tile_renderer import GRID_GAP
 from .base import Page
 
@@ -884,9 +885,10 @@ class GridPage(Page):
     def _page_fetcher(self):
         """``fetch(start, limit) -> (items, total)`` for a paginated grid or
         person route. A Random sort reshuffles server-side per request, so it
-        can't be paged — page the already-loaded items in memory instead."""
+        can't be paged. Favorite people also arrive as one complete result.
+        Page both in memory."""
         sort_by = self._bound_query()[0]
-        if sort_by == "Random":
+        if sort_by == "Random" or is_favorite_people(self.route.get("list")):
             items = self.route.get("_items") or []
             return lambda start, limit: (items[start:start + limit],
                                          len(items))
@@ -1497,7 +1499,7 @@ class ListPage(GridPage):
         return self.route.get("list") or {}
 
     def _sortable(self):
-        if self._spec().get("include_item_types") == "Person":
+        if is_favorite_people(self._spec()):
             return False  # /Persons has no SortBy/SortOrder parameters
         return self._spec().get("type") not in self.UNSORTABLE
 
@@ -1509,6 +1511,8 @@ class ListPage(GridPage):
         sort_by, sort_order = self._sort_args()
 
         def work():
+            if is_favorite_people(spec):
+                return source.get_list(srv, spec, limit=None)
             return source.get_list(srv, spec, sort_by=sort_by,
                                    sort_order=sort_order)
 
@@ -1619,11 +1623,17 @@ class PersonPage(GridPage):
             route["_items"] = pagination.spread([], total, items, 0)
 
         self.route_async(work, done, epoch)
-        # Fetch the person's own user data independently of their credits.
-        # A cast entry is only a name/id/image, not a favorite state.
-        self.ctx.run.run(
-            lambda: source.get_item(srv, route["person_id"]),
-            lambda person: route.__setitem__("_person", person), epoch)
+        # The credits may already be on screen when this finishes. Back
+        # reuses a loaded grid without calling load again, so let the read
+        # finish on its own route even if a film has since been opened.
+        if "_person" not in route:
+            def loaded(person):
+                data = (person or {}).get("UserData") or {}
+                if data.get("IsFavorite") is not None:
+                    route.setdefault("_person", person)
+
+            self.ctx.run.run(
+                lambda: source.get_item(srv, route["person_id"]), loaded, None)
 
     def _header(self, items, width=0):
         title = Text(self.route.get("title", ""), size="page", bold=True,
@@ -1636,6 +1646,6 @@ class PersonPage(GridPage):
                 lambda: self.ctx.actions.toggle_favorite(
                     self.route["_person"],
                     self.route.get("server") or self.ctx.server),
-                on=bool((person.get("UserData") or {}).get("IsFavorite"))))
+                on=person["UserData"]["IsFavorite"]))
         return [Row(header, gap=12, align="center"), self._sort_bar()]
 

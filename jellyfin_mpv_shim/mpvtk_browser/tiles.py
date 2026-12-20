@@ -6,7 +6,7 @@ banner compositor, the track list, and the right-click menu on a tile.
 State on ``self``: ``_requested`` and ``_img_retry`` (the
 image cache — ``_image_done`` runs on a pool thread and writes then
 ``invalidate()``s), the ``_downloaded*`` sets behind the tile badge, and
-``_menu`` (the open context menu, loop thread only).
+``_menu`` (the open context menu, also completed by a person lookup).
 """
 
 import logging
@@ -81,27 +81,27 @@ class TilesMixin:
         if item.get("Type") == "Person":
             # Cast entries embedded in a film carry no UserData. Read the
             # person's own DTO before offering Add/Remove from favorites.
-            menu = self._menu
+            source, epoch, menu = self.source, self._epoch, self._menu
             menu["_loading"] = True
 
-            def failed(_exc):
-                if self._menu is menu:
-                    self._close_menu()
-                    self.set_status(_("Failed to load. Check the connection."))
-
             def done(person):
-                if self._menu is not menu:
-                    return  # dismissed, or another tile's menu opened
-                if not person:
-                    failed(None)
+                data = (person or {}).get("UserData") or {}
+                if self._menu is not menu or data.get("IsFavorite") is None:
                     return
-                item["UserData"] = dict(person.get("UserData") or {})
+                item["UserData"] = dict(data)
                 menu.pop("_loading", None)
-                self.invalidate()
+
+            def finished():
+                # A navigation drops done() too. Never leave an invisible
+                # menu eating Back, or close the one that replaced ours.
+                if self._menu is menu and menu.get("_loading"):
+                    self._close_menu()
+                    if self._epoch == epoch:
+                        self.set_status(_("Failed to load. Check the connection."))
 
             self.run_async(
-                lambda: self.source.get_item(menu["server"], item["Id"]),
-                done, self._epoch, on_error=failed)
+                lambda: source.get_item(menu["server"], item["Id"]),
+                done, epoch, always=finished)
         self.invalidate()
 
     def _close_menu(self):
@@ -133,9 +133,7 @@ class TilesMixin:
     # favoriting one posts a non-favoritable id and the server rejects it.
     # (The old `MENU_PLAYABLE | {"MusicAlbum", "MusicArtist"}` read as
     # widening but was a no-op — both names were already in the set.)
-    # A person has user data too, even though their credits are not a
-    # playable item. Keep this separate from playback/watch/download.
-    MENU_FAVORITE = (MENU_PLAYABLE - {"MusicGenre"}) | {"Person"}
+    MENU_FAVORITE = MENU_PLAYABLE - {"MusicGenre"}
 
     MENU_ADD_TO = PLAYABLE_TYPES | {"Audio", "AudioBook", "MusicAlbum",
                                     "MusicArtist", "MusicGenre", "Series",
@@ -331,7 +329,11 @@ class TilesMixin:
         t = item.get("Type")
         ud = item.get("UserData") or {}
         watched = components.is_watched(item)
-        fav = bool(ud.get("IsFavorite"))
+        favorite = (_("Remove from favorites") if ud.get("IsFavorite")
+                    else _("Add to favorites"), "favorite", "favorite")
+        if t == "Person":
+            # Cast and crew have no file actions or offline user data.
+            return [favorite] if item.get("Id") and not self._offline else []
         out = []
         if t in self.MENU_LIVE:
             out = self._live_menu_entries(item)
@@ -339,9 +341,7 @@ class TilesMixin:
                 # Favourites float to the top of the guide and the channel
                 # list (see live_tv.channel_sort_kwargs), so this is the one
                 # piece of user data a channel has that does anything.
-                out.append((_("Remove from favorites") if fav
-                            else _("Add to favorites"), "favorite",
-                            "favorite"))
+                out.append(favorite)
             return out
         if t in self.MENU_PLAYABLE and not components.virtual_episode_label(item):
             # The third site of `_tile_playable`'s rule. Gated on playback
@@ -395,8 +395,7 @@ class TilesMixin:
             out.append((_("Mark unplayed") if watched
                         else _("Mark played"), "check", "watched"))
         if t in self.MENU_FAVORITE:
-            out.append((_("Remove from favorites") if fav
-                        else _("Add to favorites"), "favorite", "favorite"))
+            out.append(favorite)
         if t in self.MENU_READ:
             # Same verb the book's own page uses, and the same two
             # meanings behind it: the built-in reader for an epub, the
@@ -476,8 +475,13 @@ class TilesMixin:
 
     def _tile_menu_node(self):
         m = self._menu
-        if m.get("_loading"):
+        if m is None:
             return None
+        if m.get("_loading"):
+            # A separate id so a late click on Loading cannot toggle a heart.
+            return Menu("tilemenu-loading", [_("Loading…")], m["x"], m["y"],
+                        on_select=lambda *_: self._close_menu(),
+                        on_dismiss=self._close_menu)
         entries = self._tile_menu_entries(m["item"])
         if not entries:
             return None

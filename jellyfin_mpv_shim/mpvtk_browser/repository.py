@@ -36,6 +36,12 @@ from . import user_prefs
 from . import view_prefs
 
 
+def is_favorite_people(spec):
+    """The Favorites list backed by /Persons instead of /Items."""
+    return bool(spec and spec.get("is_favorite")
+                and spec.get("include_item_types") == "Person")
+
+
 def _iso_utc(when):
     """An aware datetime as the ISO 8601 the Live TV endpoints require.
 
@@ -1896,6 +1902,15 @@ class LibrarySource:
         ("books", lambda: _("Books"), BOOK_TYPE),
     )
 
+    def _favorite_people(self, server_uuid, limit=None):
+        # /Items can omit people, and get_persons() has no IsFavorite.
+        params = {"UserId": "{UserId}", "EnableUserData": True,
+                  "IsFavorite": True}
+        if limit is not None:
+            params["Limit"] = limit
+        result = self._conn(server_uuid).api._get("Persons", params) or {}
+        return result.get("Items", [])
+
     def get_favorite_sections(self, server_uuid, limit=24):
         """The Favorites screen's rows as ``[{"key", "title", "items",
         "types"}]``.
@@ -1910,10 +1925,14 @@ class LibrarySource:
         """
         def fetch(key, title, types):
             def work():
-                items, _total = self._list_items(
-                    server_uuid, {"type": "items", "include_item_types": types,
-                                  "is_favorite": True},
-                    "SortName", "Ascending", 0, limit, None)
+                if types == "Person":
+                    # Only the carousel can use Limit. It needs no total.
+                    items = self._favorite_people(server_uuid, limit)
+                else:
+                    items, _total = self._list_items(
+                        server_uuid, {"type": "items", "include_item_types": types,
+                                      "is_favorite": True},
+                        "SortName", "Ascending", 0, limit, None)
                 return {"key": key, "title": title(), "items": items,
                         "types": types}
             return work
@@ -2003,18 +2022,13 @@ class LibrarySource:
         different predicate, which is also how jellyfin-web routes them
         (``#/list?genreId=…``, ``&IsFavorite=true``).
         """
+        if is_favorite_people(spec):
+            # 10.11 ignores StartIndex and counts only the rows left after
+            # Limit. The full listing asks for one snapshot to page locally.
+            people = self._favorite_people(server_uuid)
+            end = start_index + limit if limit is not None else None
+            return people[start_index:end], len(people)
         api = self._conn(server_uuid).api
-        if spec.get("include_item_types") == "Person":
-            # /Items can omit people. /Persons filters favorites, but 10.11
-            # ignores StartIndex and counts only the rows left after Limit.
-            # Read the favorite set and slice locally on both server versions.
-            # get_persons() does not expose IsFavorite.
-            params = {"UserId": "{UserId}", "EnableUserData": True}
-            if spec.get("is_favorite"):
-                params["IsFavorite"] = True
-            result = api._get("Persons", params) or {}
-            people = result.get("Items", [])
-            return people[start_index:start_index + limit], len(people)
         kwargs = dict(self._filter_kwargs(filters))
         for key in ("genre_ids", "person_ids", "artist_ids",
                     "include_item_types", "parent_id"):
