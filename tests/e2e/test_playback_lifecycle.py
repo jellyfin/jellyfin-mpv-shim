@@ -24,6 +24,7 @@ import os
 import sys
 import time
 import unittest
+import urllib.error
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import _app  # noqa: E402
@@ -411,8 +412,23 @@ class StepsAndMarksTest(_PlaybackCase):
             "Name": "jms-e2e-steps", "Ids": [self.first, self.second],
             "UserId": self.session.user_id, "MediaType": "Video"})
         self.playlist = made["Id"]
-        self.addCleanup(self.session._request, "/Items/%s" % self.playlist,
-                        "DELETE")
+        self.addCleanup(self.delete_unless_gone, self.playlist)
+
+    def playlist_gone(self, item_id):
+        """The server's answer, not a library listing: a deleted playlist's
+        folder can come back on the next scan."""
+        try:
+            self.session._request("/Items/%s?userId=%s"
+                                  % (item_id, self.session.user_id))
+        except urllib.error.HTTPError as exc:
+            if exc.code == 404:
+                return True
+            raise
+        return False
+
+    def delete_unless_gone(self, item_id):
+        if not self.playlist_gone(item_id):
+            self.session._request("/Items/%s" % item_id, "DELETE")
 
     def open_playlist(self):
         views = self.session._request("/Users/%s/Views"
@@ -448,6 +464,21 @@ class StepsAndMarksTest(_PlaybackCase):
                         % (said, at))
         self.assertEqual([], self.marked(item_id),
                          "leaving it marked it watched")
+
+    def test_delete_playlist_deletes_it_on_the_server(self):
+        self.open_playlist()
+        self.app.move_to("pl-edit")
+        self.app.press_until("ENTER", lambda f: _app.shown(f, "pe-delete"),
+                             what="the playlist editor")
+        self.app.move_to("pe-delete")
+        self.app.press_until("ENTER", lambda f: _app.shown(f, "dlg-ok"),
+                             what="the Delete Playlist confirmation")
+        self.app.move_to("dlg-ok")
+        self.app.key("ENTER")
+        self.assertTrue(_e2e.wait_for(lambda: self.playlist_gone(
+            self.playlist), timeout=30),
+            "the server still has the playlist after Delete Playlist")
+        self.assertEqual(0, self.app.quit(timeout=30))
 
     def test_next_and_prev_leave_it_where_it_was_and_w_marks(self):
         self.open_playlist()

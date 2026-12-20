@@ -192,7 +192,30 @@ class ASwitchToAnUnreachableServerTest(_ProfilesCase):
         self.app.key("ENTER")
         self.app.wait_for(lambda f: _app.shown(f, "row-libs"), timeout=60,
                           what="Bob's Home after Retry")
+        self.delete_profile(me)
         self.assertEqual(0, self.app.quit(timeout=40))
+
+    def delete_profile(self, name):
+        """Settings' Delete on a profile that is not active: it and its saved
+        logins leave users.json, and the active one is untouched."""
+        def names():
+            return [u.get("name") for u in
+                    (_flows.users(self.app.config_dir) or {}).get("users", [])]
+        self.assertTrue(_flows.credentials(self.app.config_dir).get(name),
+                        "%s holds no login, so deleting it proves less" % name)
+        _flows.open_settings_tab(self.app, "servers")
+        button = "su-del-%d" % self.row_of(name)
+        self.app.wait_for(lambda f: _app.shown(f, button), timeout=15,
+                          what="%s's Delete" % name)
+        self.app.move_to(button)
+        self.app.press_until("ENTER", lambda f: _app.shown(f, "dlg-ok"),
+                             what="the Delete User confirmation")
+        self.app.move_to("dlg-ok")
+        self.app.key("ENTER")
+        self.assertTrue(_e2e.wait_for(lambda: name not in names(),
+                                      timeout=15),
+                        "%s is still in users.json after Delete" % name)
+        self.assertEqual("Bob", _flows.active_profile(self.app.config_dir))
 
 
 class NoAddServerDuringASwitchTest(_ProfilesCase):

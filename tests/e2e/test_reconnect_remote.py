@@ -375,7 +375,33 @@ class TwoServersOneStalledTest(_RemoteCase):
             self.search_round_trip("Movie", timeout=5)
         second.restore()
         self.relay.restore()
+        self.remove_the_server_at(second.address)
         self.assertEqual(0, self.app.quit(timeout=40))
+
+    def addresses(self):
+        reg = _flows.users(self.app.config_dir) or {}
+        me = next(u for u in reg.get("users", [])
+                  if u.get("id") == reg.get("active"))
+        return [c.get("address") for c in me.get("credentials") or []]
+
+    def remove_the_server_at(self, address):
+        """Settings' Remove on that server's row: its saved login goes and
+        the other one stays."""
+        _flows.open_settings_tab(self.app, "servers")
+        button = "sv-rm-%d" % self.addresses().index(address)
+        self.app.wait_for(lambda f: _app.shown(f, button), timeout=15,
+                          what="the second server's Remove")
+        self.app.move_to(button)
+        self.app.press_until("ENTER", lambda f: _app.shown(f, "dlg-ok"),
+                             what="the Remove Server confirmation")
+        self.app.move_to("dlg-ok")
+        self.app.key("ENTER")
+        self.assertTrue(_e2e.wait_for(
+            lambda: address not in self.addresses(), timeout=15),
+            "the removed server's login is still saved: %r"
+            % self.addresses())
+        self.assertIn(self.relay.address, self.addresses(),
+                      "Remove took the other server's login")
 
 
 class _GroupCase(_RemoteCase):
