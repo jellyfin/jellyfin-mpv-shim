@@ -82,6 +82,14 @@ class QueryShapeTest(unittest.TestCase):
         self.assertNotIn("IncludeItemTypes", call)
         self.assertNotIn("Recursive", call)
 
+    def test_a_music_videos_library_is_listed_by_folder(self):
+        """Web's default tab there is Folders: an artist folder holding two
+        videos is a Folder tile, and a typed recursive query flattened it
+        into its videos (#877)."""
+        call = self._call("musicvideos")
+        self.assertNotIn("IncludeItemTypes", call)
+        self.assertNotIn("Recursive", call)
+
     def test_an_unknown_collection_type_is_a_folder(self):
         call = self._call("somethingnew")
         self.assertNotIn("Recursive", call)
