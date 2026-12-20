@@ -463,7 +463,7 @@ class DetailPage(Page):
 
     #: How wide the OPEN list of a track picker may get. The control stays
     #: 300 either way -- see below.
-    PICKER_POPUP_W = 640
+    PICKER_POPUP_W = 840
 
     @staticmethod
     def _picker_row(label, node_id, names, selected, on_select):
