@@ -1,14 +1,15 @@
-"""Keep the screen awake while a video plays, through the desktop portal.
+"""Keep the screen awake while a video plays, on Linux.
 
-Flatpak only: outside the sandbox the portal passes an empty app id, which
-the screensaver measured here refuses, so a native request is a silent no-op
-(docs/packaging.md section 3, "Screen inhibit").
+Inside the Flatpak through the desktop portal; natively through
+org.freedesktop.ScreenSaver, because unsandboxed the portal passes an empty
+app id, which the screensaver measured here refuses, so a native portal
+request is a silent no-op (docs/packaging.md section 3, "Screen inhibit").
 
-Shaped like `mpris`: a core that takes a bus object (`Inhibitor`), a small Gio
-adapter (`_PortalBus`), and module-level `start()` / `publish()` / `stop()`.
-It imports neither `player` nor an mpv backend.
+Shaped like `mpris`: a core that takes a bus object (`Inhibitor`), two small
+Gio adapters (`_PortalBus`, `_FdoBus`), and module-level `start()` /
+`publish()` / `stop()`. It imports neither `player` nor an mpv backend.
 
-Two measured facts the design rests on:
+Two measured facts the portal design rests on:
 
 - **A returned handle is not an inhibit.** The portal completes the call
   before the screensaver answers, so a refusal is invisible. There is no
@@ -191,21 +192,50 @@ class _PortalBus:
             self._conn.close_sync(None)
 
 
+class _FdoBus(_PortalBus):
+    """Native installs: org.freedesktop.ScreenSaver directly, named. The
+    portal is no use unsandboxed (an empty app id, refused), and this name is
+    reachable with no permission. The cookie comes back in the reply, so
+    there is nothing to predict; the screensaver drops a sender's cookies
+    when it leaves the bus."""
+
+    NAME = "org.freedesktop.ScreenSaver"
+    OBJECT = "/org/freedesktop/ScreenSaver"
+
+    def predict(self, token):
+        return None
+
+    def inhibit(self, token, reason):
+        reply = self._connection().call_sync(
+            self.NAME, self.OBJECT, self.NAME,
+            "Inhibit", self.GLib.Variant("(ss)", ("jellyfin-mpv-shim", reason)),
+            self.GLib.VariantType.new("(u)"), self.Gio.DBusCallFlags.NONE,
+            self.TIMEOUT_MS, None)
+        return reply.unpack()[0]
+
+    def close(self, cookie, timeout_ms=None):
+        self._connection().call_sync(
+            self.NAME, self.OBJECT, self.NAME,
+            "UnInhibit", self.GLib.Variant("(u)", (cookie,)), None,
+            self.Gio.DBusCallFlags.NONE, timeout_ms or self.TIMEOUT_MS, None)
+
+
 _inhibitor = None
 
 
 def start():
-    """Whether screen inhibit is running. Gates itself: Linux, inside the
-    Flatpak, ``inhibit_screensaver`` on, and PyGObject importable."""
+    """Whether screen inhibit is running. Gates itself: Linux,
+    ``inhibit_screensaver`` on, and PyGObject importable. The portal inside
+    the Flatpak, org.freedesktop.ScreenSaver outside it."""
     global _inhibitor
-    if not sys.platform.startswith("linux") or not hostinfo.is_flatpak():
+    if not sys.platform.startswith("linux"):
         return False
     from .conf import settings
 
     if not settings.inhibit_screensaver:
         return False
     try:
-        bus = _PortalBus.load()
+        bus = (_PortalBus if hostinfo.is_flatpak() else _FdoBus).load()
     except (ImportError, ValueError) as exc:
         log.info("Screen inhibit is off: PyGObject is unavailable (%s).", exc)
         return False

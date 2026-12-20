@@ -275,17 +275,20 @@ without one (read from source, not yet verified on a KDE session).
 
 ### Screen inhibit
 
-`screen_inhibit.py` asks the desktop portal to keep the screen awake while a video
-plays: `org.freedesktop.portal.Inhibit.Inhibit("", 8, {reason, handle_token})`,
-released with `Request.Close`. The portal names are always reachable through the bus
-proxy, so **no finish-arg**. Driven by the delivered playstate (a third consumer in
+`screen_inhibit.py` asks the desktop to keep the screen awake while a video plays.
+Inside the Flatpak through the portal:
+`org.freedesktop.portal.Inhibit.Inhibit("", 8, {reason, handle_token})`, released with
+`Request.Close`; the portal names are always reachable through the bus proxy, so **no
+finish-arg**. Natively, `org.freedesktop.ScreenSaver.Inhibit("jellyfin-mpv-shim",
+reason)` and `UnInhibit(cookie)`, which needs no permission. Driven by the delivered playstate (a third consumer in
 `player_reporting._deliver_playstate`, before the bar), on its own thread and its
 own private connection. `inhibit_screensaver` turns it off.
 
 - **Flags are exactly 8 (idle).** The gtk and xapp backends reject anything else, so
   the cplugin's 12 would fail on exactly the desktops this is for.
-- **Flatpak only.** Measured on the host: unsandboxed, the portal passes an empty app
-  id and the screensaver refuses it, so a native request does nothing at all.
+- **The portal only in the sandbox.** Measured on the host: unsandboxed, the portal
+  passes an empty app id and the screensaver refuses it, so a native portal request
+  does nothing at all. Natively the request names itself instead.
 - **A handle is not an inhibit.** The portal returns before the screensaver answers;
   a refusal is invisible. The log says "requested", never "inhibited".
 - **Coexistence is a union.** On GNOME the session manager holds the cplugin's and the

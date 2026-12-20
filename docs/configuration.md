@@ -54,11 +54,11 @@ for you when one changes.
     `media_key_seek`).
   - The bus name is `com.github.iwalton3.jellyfin-mpv-shim`; with playerctl, give it in full:
     `playerctl -p com.github.iwalton3.jellyfin-mpv-shim play-pause`.
-- `inhibit_screensaver` - Flatpak on Linux: ask the desktop (through its portal) to keep the
-  screen from blanking or locking while a video plays. Not for music, and released while
-  paused. Default: `true`
-  - Read at startup; not in the Settings screen. Native installs rely on mpv's own
-    `stop-screensaver`.
+- `inhibit_screensaver` - Linux: ask the desktop to keep the screen from blanking or locking
+  while a video plays (the portal in the Flatpak, `org.freedesktop.ScreenSaver` otherwise), on
+  top of mpv's own `stop-screensaver`. Not for music, and released while paused.
+  Default: `true`
+  - Read at startup; not in the Settings screen.
 - `check_updates` - Check GitHub for a new release, at most once a day. Default: `true`
 - `notify_updates` - Show a notice when an update is available. One of `default`, `enabled`,
   `disabled`. Default: `default`

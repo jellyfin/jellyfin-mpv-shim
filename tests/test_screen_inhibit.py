@@ -277,6 +277,48 @@ class PortalAdapterTest(unittest.TestCase):
                           1000), (path, iface, method, timeout))
 
 
+class NativeAdapterTest(unittest.TestCase):
+    """org.freedesktop.ScreenSaver: named, and the cookie is the handle."""
+
+    def setUp(self):
+        Gio = mock.MagicMock()
+        GLib = mock.MagicMock()
+        GLib.Variant = _FakeVariant
+        self.conn = _FakeConn()
+        Gio.DBusConnection.new_for_address_sync.return_value = self.conn
+        self.bus = screen_inhibit._FdoBus(Gio, GLib)
+
+    def test_inhibit_names_the_app(self):
+        self.assertIsNone(self.bus.predict("jms1"))
+        self.bus.inhibit("jms1", screen_inhibit.REASON)
+        name, path, iface, method, params, _t = self.conn.calls[0]
+        self.assertEqual(("org.freedesktop.ScreenSaver",
+                          "/org/freedesktop/ScreenSaver",
+                          "org.freedesktop.ScreenSaver", "Inhibit"),
+                         (name, path, iface, method))
+        # An empty name is refused (measured), so it must never be "".
+        self.assertEqual(("jellyfin-mpv-shim", "Playing video"),
+                         params.value)
+
+    def test_uninhibit_takes_the_cookie(self):
+        self.bus.close(42)
+        _name, _path, _iface, method, params, _t = self.conn.calls[0]
+        self.assertEqual(("UnInhibit", (42,)), (method, params.value))
+
+    def test_a_failed_native_inhibit_closes_nothing(self):
+        """No prediction natively: nothing to Close, and off."""
+        journal = Journal()
+        bus = FakeBus(journal)
+        bus.predict = lambda token: None
+        bus.fail = RuntimeError("ServiceUnknown")
+        inh = Inhibitor(bus)
+        self.addCleanup(inh.relay.stop)
+        with self.assertLogs("screen_inhibit", "INFO"):
+            inh.publish(True)
+            self.assertTrue(inh.relay.flush(5))
+        journal.never("bus.close")
+
+
 class StartGateTest(unittest.TestCase):
     """Test 10 and the config key (Q11)."""
 
@@ -288,10 +330,12 @@ class StartGateTest(unittest.TestCase):
         self.addCleanup(screen_inhibit.stop)
 
     def start(self, platform="linux", marker=None, key=True, gi=True):
+        """``(started, portal load, native load)``."""
         from jellyfin_mpv_shim import hostinfo
         from jellyfin_mpv_shim.conf import settings
 
-        load = mock.MagicMock(return_value=FakeBus(Journal()))
+        portal = mock.MagicMock(return_value=FakeBus(Journal()))
+        native = mock.MagicMock(return_value=FakeBus(Journal()))
         modules = {} if gi else {"gi": None}
         with mock.patch.object(screen_inhibit.sys, "platform", platform), \
                 mock.patch.object(hostinfo, "FLATPAK_MARKER",
@@ -300,34 +344,43 @@ class StartGateTest(unittest.TestCase):
                 mock.patch.dict(sys.modules, modules):
             if gi:
                 with mock.patch.object(screen_inhibit._PortalBus, "load",
-                                       load):
-                    return screen_inhibit.start(), load
-            return screen_inhibit.start(), load
+                                       portal), \
+                        mock.patch.object(screen_inhibit._FdoBus, "load",
+                                          native):
+                    return screen_inhibit.start(), portal, native
+            return screen_inhibit.start(), portal, native
 
-    def test_in_the_flatpak_it_starts(self):
-        ok, _load = self.start()
+    def test_in_the_flatpak_it_uses_the_portal(self):
+        ok, portal, native = self.start()
         self.assertTrue(ok)
         self.assertTrue(screen_inhibit.running())
+        portal.assert_called_once()
+        native.assert_not_called()
+
+    def test_outside_the_flatpak_it_names_itself(self):
+        """The portal does nothing unsandboxed (an empty app id, refused)."""
+        ok, portal, native = self.start(
+            marker=os.path.join(self.tmp, "absent"))
+        self.assertTrue(ok)
+        native.assert_called_once()
+        portal.assert_not_called()
 
     def test_off_linux(self):
-        ok, load = self.start(platform="win32")
+        ok, portal, native = self.start(platform="win32")
         self.assertFalse(ok)
-        load.assert_not_called()
-
-    def test_outside_the_flatpak(self):
-        ok, load = self.start(marker=os.path.join(self.tmp, "absent"))
-        self.assertFalse(ok)
-        load.assert_not_called()
+        portal.assert_not_called()
+        native.assert_not_called()
 
     def test_the_key_turns_it_off_before_any_bus(self):
-        ok, load = self.start(key=False)
+        ok, portal, native = self.start(key=False)
         self.assertFalse(ok)
-        load.assert_not_called()
+        portal.assert_not_called()
+        native.assert_not_called()
         self.assertFalse(screen_inhibit.running())
 
     def test_without_pygobject(self):
         with self.assertLogs("screen_inhibit", "INFO"):
-            ok, _load = self.start(gi=False)
+            ok, _portal, _native = self.start(gi=False)
         self.assertFalse(ok)
         screen_inhibit.publish(PLAYING)          # a no-op, not an error
 
