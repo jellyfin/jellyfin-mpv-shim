@@ -74,8 +74,8 @@ class AnUnencryptedHomeAddressIsAskedAboutTest(_PlaybackCase):
             what="the question to go")
         self.assertEventually(lambda: self.answer() is False,
                               "Esc stored nothing")
-        self.app = _flows.relaunch(self.app)
-        self.relay.requests.clear()
+        self.app = _flows.relaunch(self.app,
+                                   before_start=self.relay.requests.clear)
         self.app.wait_for(lambda f: _app.shown(f, "conn-retry"), timeout=60,
                           what="the connecting screen to give up")
         self.assertNotIn("Use your home address?",
