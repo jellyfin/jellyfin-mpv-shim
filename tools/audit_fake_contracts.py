@@ -277,21 +277,38 @@ def members_of(path, class_name):
     return found
 
 
+GATEWAY = "jellyfin_mpv_shim/mpvtk_browser/gateway"
+
+
+def _gateway_mixins():
+    """Every mixin `PlayerGateway` is composed of, found rather than listed,
+    so a new one is compared the day it lands."""
+    out = []
+    folder = os.path.join(ROOT, GATEWAY)
+    for name in sorted(os.listdir(folder)):
+        if not name.endswith(".py"):
+            continue
+        rel = GATEWAY + "/" + name
+        for node in parse(os.path.join(folder, name)).body:
+            if isinstance(node, ast.ClassDef) and node.name.endswith("Mixin"):
+                out.append((rel, node.name))
+    return tuple(out)
+
+
 #: The real classes a test double is worth comparing signatures against.
 #:
-#: Deliberately short. These are the classes whose methods carry the **content
-#: scope** -- the argument the 2026-09-19 convention made explicit and
-#: defaultless in the places it matters -- so a double that defaults one is the
-#: specific defect that convention can still suffer. Adding a class here costs
-#: nothing but a pass over `tests/`; adding one whose methods have no required
-#: keyword arguments buys nothing.
+#: The sync store and the client manager carry the **content scope** -- the
+#: argument the 2026-09-19 convention made explicit and defaultless in the
+#: places it matters -- so a double that defaults one is the specific defect
+#: that convention can still suffer. The gateway mixins are what every shell
+#: test's controller stands in for. Adding a class costs a pass over `tests/`
+#: (the whole audit is well under a second).
 REALS = (
     ("jellyfin_mpv_shim/sync/db.py", "SyncDB"),
     ("jellyfin_mpv_shim/sync/manager.py", "SyncManager"),
     ("jellyfin_mpv_shim/sync/auto.py", "AutoDownloader"),
     ("jellyfin_mpv_shim/clients.py", "ClientManager"),
-    ("jellyfin_mpv_shim/mpvtk_browser/gateway/downloads.py", "DownloadsMixin"),
-)
+) + _gateway_mixins()
 
 #: Method names too common to identify anything. A test class sharing only
 #: these with a real one is a coincidence -- `FakeClient.start`/`stop` matched
@@ -317,6 +334,16 @@ ACCEPTED_SIGNATURES = {
     ("tests/e2e/_flows.py", "Catalog", "userdata"):
         "the e2e harness's read-only catalog reader, returning every actor's "
         "row; not SyncDB.userdata",
+    # Players, not gateways: `play` is the only name they share with
+    # PlaybackMixin.
+    ("tests/test_syncplay_local_copy.py", "FakePlayer", "play"):
+        "stands in for the player's play(), not the gateway's",
+    ("tests/e2e/test_stream_parity_live.py", "_Live", "play"):
+        "the live-stream harness's own play(), not the gateway's",
+    ("tests/integration/_harness.py", "FakeMPV", "play"):
+        "stands in for mpv, not the gateway",
+    ("tests/integration/test_window_modes.py", "_Window", "play"):
+        "a window-mode driver, not the gateway",
     ("tests/test_playlist_offline.py", "FakeSync", "is_complete"):
         "the file's second FakeSync stands in for SyncManager.is_complete("
         "item_id, server_uuid); the first matches SyncDB exactly",
@@ -506,6 +533,109 @@ def signature_findings():
     return out
 
 
+#: The names the browser shell holds the gateway under. A floor: a call
+#: through an aliased receiver or `getattr` is not seen.
+_GATEWAY_RECEIVERS = {"controller", "ctl", "_controller", "gateway", "_ctl"}
+SHELL = "jellyfin_mpv_shim/mpvtk_browser"
+FAKE_CONTROLLER = ("tests/_shell_harness.py", "FakeController")
+
+
+def _gateway_methods():
+    out = {}
+    folder = os.path.join(ROOT, GATEWAY)
+    for name in sorted(os.listdir(folder)):
+        if name.endswith(".py"):
+            for node in parse(os.path.join(folder, name)).body:
+                if isinstance(node, ast.ClassDef):
+                    for key, fn in _methods(node).items():
+                        out.setdefault(key, fn)
+    return out
+
+
+def gateway_calls():
+    """Every call the shell makes on the gateway: ``[(rel, line, name, call)]``."""
+    found = []
+    for base, _dirs, files in os.walk(os.path.join(ROOT, SHELL)):
+        if "__pycache__" in base or os.path.basename(base) == "gateway":
+            continue
+        for fname in sorted(files):
+            if not fname.endswith(".py"):
+                continue
+            path = os.path.join(base, fname)
+            rel = os.path.relpath(path, ROOT).replace(os.sep, "/")
+            for node in ast.walk(parse(path)):
+                if not (isinstance(node, ast.Call)
+                        and isinstance(node.func, ast.Attribute)):
+                    continue
+                recv = node.func.value
+                recv = (recv.attr if isinstance(recv, ast.Attribute)
+                        else recv.id if isinstance(recv, ast.Name) else None)
+                if recv in _GATEWAY_RECEIVERS:
+                    found.append((rel, node.lineno, node.func.attr, node))
+    return found
+
+
+def call_misfit(call, fn):
+    """Why `call` would raise TypeError against `fn`, or "" if it binds.
+    None when the call spreads `*args`/`**kw` and cannot be judged."""
+    if (any(isinstance(a, ast.Starred) for a in call.args)
+            or any(k.arg is None for k in call.keywords)):
+        return None
+    a = fn.args
+    positional = [x.arg for x in a.posonlyargs + a.args]
+    if positional and not any(isinstance(d, ast.Name) and d.id == "staticmethod"
+                              for d in fn.decorator_list):
+        positional = positional[1:]
+    required = positional[:max(0, len(positional) - len(a.defaults))]
+    keyword = [x.arg for x in a.kwonlyargs]
+    keyword_required = [x.arg for x, d in zip(a.kwonlyargs, a.kw_defaults)
+                        if d is None]
+    if len(call.args) > len(positional) and a.vararg is None:
+        return "too many positional (%d > %d)" % (len(call.args),
+                                                  len(positional))
+    bound = set(positional[:len(call.args)])
+    for k in call.keywords:
+        if k.arg in bound:
+            return "%r given twice" % k.arg
+        if (k.arg not in positional and k.arg not in keyword
+                and a.kwarg is None):
+            return "unknown keyword %r" % k.arg
+        bound.add(k.arg)
+    missing = [p for p in required + keyword_required if p not in bound]
+    return "missing %s" % ", ".join(missing) if missing else ""
+
+
+def call_site_findings():
+    """Shell calls the real gateway, or `FakeController`, would refuse.
+
+    The other end of the signature check above: that one compares a double
+    with the real method, this compares each **call** with both. A fake that
+    refuses a call the gateway takes is quiet wherever the caller sits in a
+    broad ``except``, and a call the gateway refuses is a TypeError in the
+    field that a permissive fake passed.
+    """
+    real = _gateway_methods()
+    fake_path, fake_cls = FAKE_CONTROLLER
+    fake = {}
+    for node in ast.walk(parse(os.path.join(ROOT, fake_path))):
+        if isinstance(node, ast.ClassDef) and node.name == fake_cls:
+            fake = _methods(node)
+    out = []
+    for rel, line, name, call in gateway_calls():
+        where = "%s:%d %s()" % (rel, line, name)
+        if name not in real:
+            out.append("%s: the gateway has no such method" % where)
+            continue
+        why = call_misfit(call, real[name])
+        if why:
+            out.append("%s: the real gateway refuses it: %s" % (where, why))
+        if name in fake:
+            why = call_misfit(call, fake[name])
+            if why:
+                out.append("%s: %s refuses it: %s" % (where, fake_cls, why))
+    return out
+
+
 def audit(verbose=False):
     findings = []
     for pair in PAIRS:
@@ -557,7 +687,14 @@ def main():
               "production.\nMatch the signature, or add (file, class, method) "
               "to ACCEPTED_SIGNATURES with the reason." % len(loose))
 
-    if findings or loose:
+    calls = call_site_findings()
+    for line in calls:
+        print(line)
+    if calls:
+        print("\n%d shell call(s) do not bind against the gateway or its fake."
+              % len(calls))
+
+    if findings or loose or calls:
         return 1
     print("Every stand-in covers what is reached on it, and none is more "
           "permissive than what it stands for.")
