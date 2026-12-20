@@ -607,7 +607,10 @@ def fetch_art(client, item_id, tag, directory=None, get=None):
         import requests
 
         get = requests.get
-    resp = get(url, headers=headers, timeout=15)
+    from .utils import server_tls
+
+    verify, cert = server_tls()
+    resp = get(url, headers=headers, timeout=15, verify=verify, cert=cert)
     resp.raise_for_status()
     os.makedirs(directory, exist_ok=True)
     # Unique per writer, as thumbnails.ThumbnailStore._load_remote does: two

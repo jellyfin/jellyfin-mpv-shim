@@ -189,7 +189,7 @@ def main():
     user_id, token = login()
     source = LibrarySource(
         [{"uuid": UUID, "name": "shots", "address": SERVER,
-          "user_id": user_id, "token": token}], "shots-1", "jms-shots", False)
+          "user_id": user_id, "token": token}], "shots-1", "jms-shots")
     shots = routes(source, args.which)
 
     outdir = tempfile.mkdtemp(prefix="jms-shots-")

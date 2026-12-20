@@ -364,7 +364,7 @@ class FetchArtTest(unittest.TestCase):
     def test_header_not_token_and_file_reused(self):
         calls = []
 
-        def get(url, headers, timeout):
+        def get(url, headers, timeout, **tls):
             calls.append((url, headers))
             return mock.Mock(content=b"jpg", raise_for_status=lambda: None)
 
@@ -384,7 +384,7 @@ class FetchArtTest(unittest.TestCase):
         client = self._client(server="https://elsewhere.example")
         with tempfile.TemporaryDirectory() as d:
             mpris.fetch_art(client, "i", "t", directory=d,
-                            get=lambda u, headers, timeout: seen.append(
+                            get=lambda u, headers, timeout, **tls: seen.append(
                                 headers) or mock.Mock(
                                     content=b"x",
                                     raise_for_status=lambda: None))
@@ -392,7 +392,7 @@ class FetchArtTest(unittest.TestCase):
 
     def test_a_failed_write_leaves_no_temp_file(self):
         client = self._client()
-        get = lambda u, headers, timeout: mock.Mock(
+        get = lambda u, headers, timeout, **tls: mock.Mock(
             content=b"jpg", raise_for_status=lambda: None)
         with tempfile.TemporaryDirectory() as d:
             with mock.patch.object(mpris.os, "replace",

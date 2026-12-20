@@ -702,7 +702,7 @@ class Session:
         source = LibrarySource(
             [{"uuid": SOURCE_UUID, "name": "e2e", "address": self.address,
               "user_id": self.user_id, "token": self.token}],
-            self.device_id, "jms-e2e", False)
+            self.device_id, "jms-e2e")
         return source
 
     # -- lookup ------------------------------------------------------------

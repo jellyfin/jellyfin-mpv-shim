@@ -11,7 +11,8 @@ from .constants import (CAPABILITIES, CLIENT_VERSION, USER_APP_NAME,
                         LOCAL_ANSWERED, LOCAL_BUSY, LOCAL_NOT_ANSWERING,
                         LOCAL_WRONG_SERVER, REAUTH_WRONG_SERVER)
 from .sign_in import ADDRESS, Attempt, SignInSlot
-from .utils import answering_server, resolved_host_is_private
+from .utils import (answering_server, apply_server_tls,
+                    resolved_host_is_private, server_tls)
 from .i18n import _
 
 import os.path
@@ -750,12 +751,8 @@ class ClientManager(object):
             USER_APP_NAME, CLIENT_VERSION, self.device_name, self.device_id
         )
         client.config.data["http.user_agent"] = USER_AGENT
-        client.config.data["auth.ssl"] = not settings.ignore_ssl_cert
-        client.config.data["auth.tls_server_ca"] = settings.tls_server_ca
-
-        if settings.tls_client_cert:
-            client.config.data["auth.tls_client_cert"] = settings.tls_client_cert
-            client.config.data["auth.tls_client_key"] = settings.tls_client_key
+        apply_server_tls(client.config.data)
+        if client.config.data.get("auth.tls_client_cert"):
             client.auth.create_session_with_client_auth()
 
         return client
@@ -812,8 +809,10 @@ class ClientManager(object):
                     self._abandon(client)
                     not_now = not_now or (cred.get("uuid"), None)
                     continue
+                # The factory set the CA and certificate; auth() resets
+                # only auth.ssl, so it is handed that again.
                 client.config.auth(address, user_id, token,
-                                   not settings.ignore_ssl_cert)
+                                   server_tls()[0] is not False)
                 client.logged_in = True
                 client.start(websocket=False)
                 return cred.get("uuid"), client

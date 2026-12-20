@@ -383,8 +383,7 @@ class ServersMixin(GatewayCore):
         if not servers:
             return None
         return LibrarySource(servers, deps.clientManager.device_id,
-                             settings.player_name,
-                             not settings.ignore_ssl_cert)
+                             settings.player_name)
 
     def has_downloads(self):
         """Is there anything downloaded to browse?

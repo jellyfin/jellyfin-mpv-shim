@@ -32,6 +32,7 @@ import requests
 from PIL import Image
 
 from .. import imageutil
+from ..utils import server_tls
 
 try:
     import pillow_jxl
@@ -244,11 +245,12 @@ class ThumbnailStore:
     #: go back to seasonally warm. docs/artwork-pipeline.md section 10.2.
     MAX_AGE_SECS = 30 * 24 * 60 * 60
 
-    def __init__(self, cache_dir, verify_ssl=True, max_mem_mb=DEFAULT_MEM_MB,
+    def __init__(self, cache_dir, tls=None, max_mem_mb=DEFAULT_MEM_MB,
                  max_disk_mb=DEFAULT_DISK_MB, workers=6, notify=None):
         self.cache_dir = cache_dir
         os.makedirs(cache_dir, exist_ok=True)
-        self.verify_ssl = verify_ssl
+        #: (verify, cert), from utils.server_tls unless given.
+        self._verify, self._cert = tls or server_tls()
         self.max_disk_bytes = max_disk_mb * 1024 * 1024
         # Called (thread-safe, no args) when a result is enqueued, so the
         # owner can wake its render loop; it then drains via pump().
@@ -256,6 +258,7 @@ class ThumbnailStore:
         self._notify = notify
 
         self._session = requests.Session()
+        self._session.cert = self._cert
         # Size the pool to the worker count and BLOCK on exhaustion.
         # urllib3's pool_block=False default does not queue an over-limit
         # request: it opens a fresh connection and discards it, which is a
@@ -601,7 +604,7 @@ class ThumbnailStore:
             pass
 
     def _fetch(self, url):
-        resp = self._session.get(url, timeout=(5, 20), verify=self.verify_ssl,
+        resp = self._session.get(url, timeout=(5, 20), verify=self._verify,
                                  headers=self._headers_for(url))
         resp.raise_for_status()
         return resp.content

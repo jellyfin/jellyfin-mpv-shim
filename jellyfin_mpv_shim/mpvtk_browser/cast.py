@@ -171,7 +171,10 @@ def _fetch_image(url: Optional[str], timeout: int = 10):
     from .. import imageutil
 
     try:
-        r = requests.get(url, timeout=timeout)
+        from ..utils import server_tls
+
+        verify, cert = server_tls()
+        r = requests.get(url, timeout=timeout, verify=verify, cert=cert)
         r.raise_for_status()
         # These URLs carry no maxWidth, so the pixel bound is all there is.
         return imageutil.decode(BytesIO(r.content)).convert("RGBA")

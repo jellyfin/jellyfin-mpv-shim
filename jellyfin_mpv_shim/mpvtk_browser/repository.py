@@ -27,6 +27,7 @@ from ..constants import (offline_playlist_id, split_offline_playlist_id,
                          USER_APP_NAME, CLIENT_VERSION, USER_AGENT,
                          OFFLINE_SERVER_UUID)
 from ..i18n import _
+from ..utils import apply_server_tls
 from ..sync.db import (NO_ACTOR, STORE_DIR, SyncDB, STATUS_COMPLETE,
                        filing_state, playlist_art_dir, season_art_dir,
                        series_art_dir)
@@ -383,7 +384,7 @@ CHANNEL_LISTING = 1000
 class ServerConn:
     """A single browse-only connection to one Jellyfin server."""
 
-    def __init__(self, info: dict, device_id: str, player_name: str, verify_ssl: bool):
+    def __init__(self, info: dict, device_id: str, player_name: str):
         self.uuid = info["uuid"]
         self.name = info.get("name") or info.get("address")
         self.address = info["address"].rstrip("/")
@@ -393,7 +394,8 @@ class ServerConn:
         client = JellyfinClient(allow_multiple_clients=True)
         client.config.app(USER_APP_NAME, CLIENT_VERSION, player_name, device_id)
         client.config.data["http.user_agent"] = USER_AGENT
-        client.config.auth(self.address, self.user_id, self.token, verify_ssl)
+        client.config.auth(self.address, self.user_id, self.token)
+        apply_server_tls(client.config.data)
         # We already hold a valid token, so skip authenticate() and just bring up
         # the HTTP session. Browse-only: no websocket, no capability registration.
         client.logged_in = True
@@ -518,7 +520,7 @@ class LibrarySource:
     #: honest question is not which source this is but what it can do.
     supported_filters = SUPPORTED_FILTERS
 
-    def __init__(self, servers, device_id: str, player_name: str, verify_ssl: bool):
+    def __init__(self, servers, device_id: str, player_name: str):
         self._conns = {}
         self._order = []
         # uuid -> (layout, latest_excludes). Two small requests that every home
@@ -539,7 +541,7 @@ class LibrarySource:
         self._has_live_tv: dict[str, bool] = {}
         for info in servers:
             try:
-                conn = ServerConn(info, device_id, player_name, verify_ssl)
+                conn = ServerConn(info, device_id, player_name)
             except Exception:
                 log.error("Failed to connect browse client for %s", info.get("name"),
                           exc_info=True)

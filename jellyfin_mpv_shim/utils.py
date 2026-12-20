@@ -160,6 +160,38 @@ def is_local_domain(client: "JellyfinClient_type"):
         return False
 
 
+def server_tls():
+    """``(verify, cert)`` for a request to a Jellyfin server, as `requests`
+    takes them: ``verify`` False under ``ignore_ssl_cert``, else the
+    ``tls_server_ca`` bundle, else True (the system store); ``cert`` the
+    client certificate, or None.
+
+    **The one reading of the TLS settings** for every request the app makes
+    (tests/test_client_factory_tls.py). Each site deciding for itself is how
+    sign-in honoured a private CA while the library, images and downloads
+    did not.
+    """
+    verify = (False if settings.ignore_ssl_cert
+              else settings.tls_server_ca or True)
+    cert = None
+    if settings.tls_client_cert:
+        cert = ((settings.tls_client_cert, settings.tls_client_key)
+                if settings.tls_client_key else settings.tls_client_cert)
+    return verify, cert
+
+
+def apply_server_tls(data):
+    """The same, written into an apiclient ``config.data``. After
+    ``config.auth()``, which resets ``auth.ssl``; before the session starts,
+    which is when the apiclient reads the certificate."""
+    verify, cert = server_tls()
+    data["auth.ssl"] = verify is not False
+    data["auth.tls_server_ca"] = verify if isinstance(verify, str) else None
+    if cert:
+        data["auth.tls_client_cert"], data["auth.tls_client_key"] = (
+            cert if isinstance(cert, tuple) else (cert, None))
+
+
 def resolved_host_is_private(address):
     """Does ``address`` resolve to an address on this machine's own network?
 
