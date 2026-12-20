@@ -384,6 +384,30 @@ class TestSettings(unittest.TestCase):
         handlers["set-seek_up"]["submit"]("not-a-number")
         self.assertIn("Invalid", self.b.status)
 
+class TheDownloadFolderNoteTest(unittest.TestCase):
+    """A saved download folder the Flatpak sandbox discards is set aside at
+    start; the Browse tab's Downloads group says so under the field."""
+
+    def _texts(self, set_aside):
+        from jellyfin_mpv_shim.sync import manager
+        from unittest import mock
+
+        sync = manager.SyncManager()
+        sync.set_aside = set_aside
+        with mock.patch.object(manager, "syncManager", sync):
+            b = MpvtkBrowser(app=None, source=FakeSource())
+            b.open_settings("browse")
+            nodes, _h = build_scene(b)
+        self.assertIn("set-sync_path", ids(nodes))
+        return " ".join(n.get("text", "") for n in nodes if n.get("text"))
+
+    def test_the_tab_says_why(self):
+        self.assertIn("Flatpak", self._texts("/home/u/Videos/dl"))
+
+    def test_nothing_is_said_otherwise(self):
+        self.assertNotIn("Flatpak", self._texts(None))
+
+
 class TestSettingsSearch(unittest.TestCase):
     """Searching the config form.
 

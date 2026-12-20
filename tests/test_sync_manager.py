@@ -5528,3 +5528,152 @@ class OfflineArtSweepTest(unittest.TestCase):
         self.m._reconcile_disk()
         for path in paths:
             self.assertTrue(os.path.isdir(path), path)
+
+
+class _FlatpakSandbox(TmpTest):
+    """A Flatpak sandbox in miniature: `sandbox/` is on `/`'s device (the
+    sandbox's own tmpfs, discarded on exit) and `granted/` is a mount of its
+    own, as `~/.var/app` or a Flatseal grant is."""
+
+    ROOT_DEV, GRANTED_DEV, EPHEMERAL_DEV = 144, 65025, 48
+
+    def setUp(self):
+        super().setUp()
+        from jellyfin_mpv_shim import hostinfo
+
+        marker = os.path.join(self.tmp, ".flatpak-info")
+        open(marker, "wb").close()
+        self.sandbox = os.path.join(self.tmp, "sandbox")
+        self.granted = os.path.join(self.tmp, "granted")
+        os.makedirs(self.sandbox)
+        os.makedirs(self.granted)
+
+        def device_of(path):
+            os.stat(path)            # a missing path still raises
+            real = os.path.realpath(path)
+            if real.startswith(os.path.realpath(self.granted)):
+                return self.GRANTED_DEV
+            if any(real.startswith(os.path.realpath(e))
+                   for e in self.ephemeral):
+                return self.EPHEMERAL_DEV
+            return self.ROOT_DEV
+
+        # The real /tmp would hold the whole fixture, so the two ephemeral
+        # roots are named inside it instead.
+        self.ephemeral = (os.path.join(self.tmp, "tmp"),
+                          os.path.join(self.tmp, "run", "user"))
+        for path in self.ephemeral:
+            os.makedirs(path)
+        for patch in (mock.patch.object(hostinfo, "FLATPAK_MARKER", marker),
+                      mock.patch.object(manager_module, "_device_of",
+                                        device_of),
+                      mock.patch.object(manager_module, "SANDBOX_EPHEMERAL",
+                                        self.ephemeral)):
+            patch.start()
+            self.addCleanup(patch.stop)
+
+
+class TheSandboxDoesNotSwallowTheDownloadsTest(_FlatpakSandbox):
+    """Inside a Flatpak, a folder the app was not granted can still be
+    created, a move into it succeeds, and every file is gone when the app
+    exits."""
+
+    def _store(self):
+        root = os.path.join(self.granted, "offline")
+        os.makedirs(os.path.join(root, "server", ORPHAN_ID))
+        m = make_manager(root, self.addCleanup)
+        m.db.close()
+        return m, root
+
+    def _relocate_via_settings(self, m, target):
+        from jellyfin_mpv_shim.mpvtk_browser import config
+
+        with mock.patch.object(manager_module, "syncManager", m), \
+                mock.patch.object(config.settings, "sync_path", None), \
+                mock.patch.object(config.settings, "save") as save:
+            ok, message = config.relocate_downloads(target)
+            return ok, message, config.settings.sync_path, save.called
+
+    def test_a_folder_on_the_sandboxs_own_disk_is_refused(self):
+        m, root = self._store()
+        target = os.path.join(self.sandbox, "Videos", "downloads")
+        ok, message, saved, save_called = self._relocate_via_settings(
+            m, target)
+        self.assertFalse(ok)
+        self.assertIn("Flatpak", message)
+        self.assertIsNone(saved)
+        self.assertFalse(save_called)
+        self.assertTrue(os.path.isdir(os.path.join(root, "server", ORPHAN_ID)),
+                        "the store moved anyway")
+        self.assertFalse(os.path.exists(os.path.join(self.sandbox, "Videos")))
+
+    @unittest.skipIf(os.name == "nt", "a Flatpak is Linux only, and the "
+                     "check compares POSIX paths")
+    def test_tmp_and_the_runtime_dir_are_refused_too(self):
+        """Their own tmpfs, not `/`'s (so the device test passes them),
+        and still gone at logout."""
+        m, root = self._store()
+        tmp, run_user = self.ephemeral
+        for target in (os.path.join(tmp, "dl"),
+                       os.path.join(run_user, "1000", "dl")):
+            with self.subTest(target=target):
+                ok, message = m.relocate(target)
+                self.assertFalse(ok)
+                self.assertIn("Flatpak", message)
+                self.assertFalse(os.path.exists(target))
+
+    def test_a_granted_folder_is_accepted(self):
+        m, _root = self._store()
+        self.addCleanup(m.stop)
+        ok, message = m.relocate(os.path.join(self.granted, "elsewhere"))
+        self.assertTrue(ok, message)
+
+    def test_outside_a_flatpak_nothing_changes(self):
+        from jellyfin_mpv_shim import hostinfo
+
+        m, _root = self._store()
+        self.addCleanup(m.stop)
+        with mock.patch.object(hostinfo, "FLATPAK_MARKER",
+                               os.path.join(self.tmp, "absent")):
+            ok, message = m.relocate(os.path.join(self.sandbox, "Videos"))
+        self.assertTrue(ok, message)
+
+
+class ASavedFolderTheSandboxDiscardsTest(_FlatpakSandbox):
+    """Q9: a `sync_path` already saved there (an older build's move, or a
+    hand edit) must not recreate an empty store on the tmpfs every launch."""
+
+    def test_the_default_store_is_used_and_nothing_is_rewritten(self):
+        from jellyfin_mpv_shim.mpvtk_browser import config
+
+        saved = os.path.join(self.sandbox, "Videos", "downloads")
+        conf = os.path.join(self.granted, "conf")
+        default = os.path.join(conf, "offline")
+        with mock.patch.object(manager_module, "confdir", lambda _a: conf), \
+                mock.patch.object(manager_module, "_registry_unreadable",
+                                  lambda: False), \
+                mock.patch.object(manager_module.settings, "sync_path",
+                                  saved), \
+                mock.patch.object(manager_module.settings, "save") as save:
+            for launch in range(3):
+                m = SyncManager()
+                with self.assertLogs("sync.manager", "WARNING") as logs:
+                    m.start(lambda uuid: None, get_clients=lambda: {})
+                m.stop()
+                self.assertEqual(default, m.root, "launch %d" % launch)
+                self.assertTrue(any(saved in line for line in logs.output))
+                self.assertFalse(os.path.exists(os.path.join(self.sandbox,
+                                                             "Videos")),
+                                 "launch %d made the folder" % launch)
+                self.assertEqual(saved, manager_module.settings.sync_path)
+            self.assertFalse(save.called, "conf.json was rewritten")
+            with mock.patch.object(manager_module, "syncManager", m):
+                note = config.download_folder_note()
+        self.assertIn("Flatpak", note or "",
+                      "the Downloads tab does not say why")
+
+    def test_without_the_problem_there_is_no_note(self):
+        from jellyfin_mpv_shim.mpvtk_browser import config
+
+        with mock.patch.object(manager_module, "syncManager", SyncManager()):
+            self.assertIsNone(config.download_folder_note())

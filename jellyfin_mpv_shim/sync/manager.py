@@ -20,7 +20,7 @@ import urllib.parse
 
 import requests
 
-from .. import items_api
+from .. import hostinfo, items_api
 from ..extras import is_extra
 from ..utils import same_origin
 from ..books import AUDIOBOOK_TYPE, BOOK_TYPE, book_format, is_book
@@ -289,6 +289,47 @@ def resolve_root(path):
     return os.path.abspath(os.path.join(base, os.path.expanduser(path)))
 
 
+#: Inside a Flatpak these are a tmpfs of their own, private to the app and
+#: gone at logout (measured in the 3.3.0 Flatpak, 2026-12-19).
+SANDBOX_EPHEMERAL = ("/tmp", "/run/user")
+
+
+def _device_of(path):
+    return os.stat(path).st_dev
+
+
+def sandbox_discards(path):
+    """Would the Flatpak sandbox throw a download store here away?
+
+    Inside the sandbox `/`, `$HOME` and `/run` are one tmpfs: a folder the
+    app was not granted, like `~/Videos`, can still be created there, and a
+    move into it "succeeds" -- then every file is gone when the app exits,
+    and each launch recreates an empty store. A granted path (Flatseal,
+    `flatpak override`, the app's own `~/.var/app`) is a mount of its own,
+    so the device of the nearest existing ancestor tells them apart.
+    """
+    if not hostinfo.is_flatpak():
+        return False
+    real = os.path.realpath(path)
+    if any(real == top or real.startswith(top + "/")
+           for top in SANDBOX_EPHEMERAL):
+        return True
+    probe = real
+    while not os.path.exists(probe) and os.path.dirname(probe) != probe:
+        probe = os.path.dirname(probe)
+    try:
+        return _device_of(probe) == _device_of("/")
+    except OSError:
+        return False
+
+
+def sandbox_discards_message():
+    return _("Downloads kept in that folder would be lost when the app "
+             "closes: the Flatpak sandbox discards it. Keep them in the "
+             "app's own folder, or grant the app access to the folder with "
+             "Flatseal or `flatpak override --filesystem`.")
+
+
 #: What `_destination_is_writable` writes to prove it can. Named once
 #: because the emptiness check has to recognise it: the probe tolerates its
 #: own removal failing, and a leftover then refuses the user's chosen folder
@@ -554,6 +595,9 @@ class SyncManager:
         #: is running normally, which is every ordinary launch. See R12 and
         #: `_registry_unreadable`.
         self.unavailable = None
+        #: The saved `sync_path` set aside at start (see `sandbox_discards`),
+        #: or None. The Downloads tab shows why under the folder field.
+        self.set_aside = None
         self.get_client = lambda server_uuid: None
         # D2: download-only clients built from an absent person's saved
         # credential, keyed on that person; and the people whose credential
@@ -691,6 +735,15 @@ class SyncManager:
                                    is_busy=is_busy,
                                    should_stop=lambda: self._stop)
         self.root = resolve_root(settings.sync_path)
+        self.set_aside = None
+        if settings.sync_path and sandbox_discards(self.root):
+            # Not rewritten in conf.json and nothing moved: the user may grant
+            # the folder later, and then the next launch just uses it.
+            log.warning("The download folder %s would be discarded by the "
+                        "Flatpak sandbox when the app closes; using the "
+                        "default folder this launch.", self.root)
+            self.set_aside = self.root
+            self.root = resolve_root(None)
         self._open_and_run()
 
     def _open_and_run(self):
@@ -989,6 +1042,8 @@ class SyncManager:
                             "could not be read.")
         old_root = self.root
         new_root = resolve_root(new_path)
+        if new_path and sandbox_discards(new_root):
+            return False, sandbox_discards_message()
         if same_directory(old_root, new_root):
             # Truthfully, rather than as a successful move. The caller shows
             # `message or "Download folder moved"`, so an empty string here
