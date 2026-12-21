@@ -117,7 +117,11 @@ class Page:
         followed by another ``load()``, so it must leave the page usable
         rather than spent. Which pages need it: see docs/browser-shell.md
         section 1.
+
+        An override must call this: it collapses an expanded overview
+        (`chrome.overview_paragraph`), which is open only for one visit.
         """
+        self.route.pop("_ov_open", None)
 
     # -- convenience -------------------------------------------------------
 

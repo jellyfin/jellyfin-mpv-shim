@@ -264,8 +264,9 @@ class SeasonPage(Page):
         # are looking at un-composited.
         text = chrome.overview(season_item)
         if text:
-            header.append(chrome.overview_paragraph(
-                text, 18, chrome.body_width(size[0], gpad)))
+            header.extend(chrome.overview_paragraph(
+                text, 18, chrome.body_width(size[0], gpad), self.route,
+                self.ctx.invalidate))
         # Measured, not the flat 100 this used to pass: head_h is what tells
         # the virtualizer which rows are near the viewport, and a header
         # that grew by 400px of artwork while the number stayed at 100

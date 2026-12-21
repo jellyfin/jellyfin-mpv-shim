@@ -18,6 +18,7 @@ if __name__ == "__main__":
 
 import sys
 import unittest
+from unittest import mock
 
 sys.argv = [sys.argv[0]]      # importing the shim reaches args.get_args()
 
@@ -25,6 +26,7 @@ from jellyfin_mpv_shim.mpvtk_browser.app import MpvtkBrowser  # noqa: E402
 from jellyfin_mpv_shim.mpvtk_browser.components import (  # noqa: E402
     chrome, overview_md as md)
 
+from jellyfin_mpv_shim.conf import settings  # noqa: E402
 from tests._shell_harness import (  # noqa: E402
     FakeController, FakeSource, _SyncPool, build_scene, ids)
 
@@ -534,6 +536,85 @@ class DetailShowMoreTest(unittest.TestCase):
         self.assertNotIn("**", body)
         self.assertNotIn("##", body)
         self.assertIn("•", body)
+
+
+PAGES = (
+    ("detail", dict(DETAIL)),
+    ("series", {"kind": "series", "server": "srv1", "item_id": "sr1",
+                "title": "Show"}),
+    ("season", {"kind": "season", "server": "srv1", "item_id": "se1",
+                "series_id": "sr1", "title": "Season 1"}),
+)
+
+
+class EveryPageClampsTest(unittest.TestCase):
+    """The clamp was the detail page's alone, so a season's markdown
+    overview drew in full. Now one helper draws every overview."""
+
+    def browser(self, route, overview):
+        src = OverviewSource(overview)
+        src.season_fields["se1"] = {"Overview": overview}
+        b = MpvtkBrowser(app=None, source=src)
+        b._pool = _SyncPool()
+        b.controller = FakeController()
+        b.server = "srv1"
+        self.repaints = []
+        real = b.invalidate
+        b.invalidate = lambda *a, **kw: (self.repaints.append(1),
+                                         real(*a, **kw))
+        b.nav_stack = [dict(route)]
+        b._load_route(b.route)
+        return b
+
+    def test_each_page_collapses_a_long_overview(self):
+        for kind, route in PAGES:
+            with self.subTest(kind):
+                nodes, _h = build_scene(self.browser(route, LONG))
+                self.assertIn("ov-more", ids(nodes))
+                self.assertNotIn("The final act", texts(nodes))
+
+    def test_zero_is_no_limit(self):
+        for kind, route in PAGES:
+            with self.subTest(kind), mock.patch.object(
+                    settings, "overview_max_lines", 0):
+                nodes, _h = build_scene(self.browser(route, LONG))
+                self.assertNotIn("ov-more", ids(nodes))
+                self.assertIn("The final act", texts(nodes))
+
+    def test_the_setting_is_the_budget(self):
+        """Fits in the default six, not in two."""
+        text = "First paragraph.\n\nSecond.\n\nThird."
+        route = PAGES[2][1]
+        nodes, _h = build_scene(self.browser(route, text))
+        self.assertNotIn("ov-more", ids(nodes))
+        with mock.patch.object(settings, "overview_max_lines", 2):
+            nodes, _h = build_scene(self.browser(route, text))
+        self.assertIn("ov-more", ids(nodes))
+        self.assertNotIn("Third", texts(nodes))
+
+    def test_season_show_more_repaints_and_leaving_collapses(self):
+        b = self.browser(PAGES[2][1], LONG)
+        _n, h = build_scene(b)
+        del self.repaints[:]
+        h["ov-more"]["click"]()
+        self.assertTrue(self.repaints, "Show more redrew nothing")
+        nodes, _h = build_scene(b)
+        self.assertIn("The final act", texts(nodes))
+        b._page_for(b.route).close()
+        nodes, _h = build_scene(b)
+        self.assertNotIn("The final act", texts(nodes))
+
+
+class OneDrawerTest(unittest.TestCase):
+    def test_only_chrome_lays_an_overview_out(self):
+        """A page calling overview_md.block itself skips the clamp, which
+        is how the season page came to have none."""
+        import pathlib
+        root = pathlib.Path(md.__file__).parents[1]
+        callers = sorted(
+            str(p.relative_to(root)) for p in root.rglob("*.py")
+            if "overview_md.block(" in p.read_text(encoding="utf-8"))
+        self.assertEqual(["components/chrome.py"], callers)
 
 
 if __name__ == "__main__":

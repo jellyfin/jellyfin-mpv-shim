@@ -229,6 +229,7 @@ TAB_SECTIONS = {
                                 "detail_episode_image",
                                 "logo_legibility_live_tv",
                                 "logo_legibility_library",
+                                "overview_max_lines",
                                 # Last, and not between the two detail-page
                                 # image switches or the two logo ones: both
                                 # of those pairs read as a pair, and a
@@ -713,6 +714,7 @@ LABEL_OVERRIDES = {
     "poster_scale": _("Cover Size"),
     "backdrop_full_width": _("Full-Width Backdrops"),
     "clock_12h": _("12-Hour Clock"),
+    "overview_max_lines": _("Description Lines"),
     "grid_fill": _("Grid Spacing"),
     "remember_filters": _("Remember Library Filters"),
     "logo_legibility_live_tv": _("Make Live TV logos more legible"),
@@ -1113,6 +1115,9 @@ NOTES = {
                    "\"20:30\" \u2014 the Live TV guide and its air times, "
                    "and the \"Ends at\" labels on a detail page and the "
                    "player controls."),
+    "overview_max_lines": _("Long descriptions are cut to this many "
+                            "lines, with a Show more button to expand "
+                            "them. 0 always shows the whole description."),
     "hud_scrim": _("The controls have to stay legible over any frame. "
                    "\"None\" gives the text a drop shadow instead of "
                    "shading the picture behind it."),
@@ -1314,6 +1319,7 @@ SEARCH_ALIASES = {
     # "am" and "24" are what somebody types and neither is in the label or
     # the note; "pm", "clock" and "time" would be redundant with them.
     "clock_12h": "am 24 format",
+    "overview_max_lines": "overview synopsis truncate collapse",
     # The two ENTER keys. Neither is in a curated group any more --
     # `ui_select_key` by choice [iw], `hud_wake_key` only under the mpvtk
     # OSC -- so search is how somebody sent looking for "the Enter setting"

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: jellyfin-mpv-shim\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-20 10:11+0800\n"
+"POT-Creation-Date: 2026-12-20 23:03-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1237,6 +1237,20 @@ msgstr ""
 #. Instruction under the idle cast screen's heading.
 #: jellyfin_mpv_shim/mpvtk_browser/cast.py
 msgid "Select your media in Jellyfin and play it here."
+msgstr ""
+
+#. Small text button under an item's description on its page (a film,
+#. series, season, album, book or TV programme), shown once the full description is open; collapses it back to a few
+#. lines.
+#: jellyfin_mpv_shim/mpvtk_browser/components/chrome.py
+msgid "Show less"
+msgstr ""
+
+#. Small text button under an item's description on its page (a film,
+#. series, season, album, book or TV programme), shown when a long description has been cut to a few lines; opens the
+#. rest of it.
+#: jellyfin_mpv_shim/mpvtk_browser/components/chrome.py
+msgid "Show more"
 msgstr ""
 
 #. Heading over the actors and film-makers on an item's page. Jellyfin Web
@@ -2798,6 +2812,13 @@ msgstr ""
 msgid "12-Hour Clock"
 msgstr ""
 
+#. Label of the number field for the "overview_max_lines" setting
+#. (Settings > Browse > Library Browser): how many lines of an item's
+#. description show before the rest is hidden.
+#: jellyfin_mpv_shim/mpvtk_browser/config.py
+msgid "Description Lines"
+msgstr ""
+
 #. Label of the dropdown for the "grid_fill" setting (Settings > Browse >
 #. Library Browser).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
@@ -3478,6 +3499,15 @@ msgid ""
 "Show times of day as \"8:30 PM\" rather than \"20:30\" — the Live TV guide "
 "and its air times, and the \"Ends at\" labels on a detail page and the "
 "player controls."
+msgstr ""
+
+#. Explanation shown under the "Description Lines" setting (Settings >
+#. Browse > Library Browser). "Show more" is the button under a cut
+#. description; translate it as that button is translated.
+#: jellyfin_mpv_shim/mpvtk_browser/config.py
+msgid ""
+"Long descriptions are cut to this many lines, with a Show more button to "
+"expand them. 0 always shows the whole description."
 msgstr ""
 
 #. Explanation shown under the "Shading Behind the Player Controls" setting
@@ -5541,20 +5571,6 @@ msgstr ""
 #: jellyfin_mpv_shim/mpvtk_browser/pages/detail.py
 #: jellyfin_mpv_shim/mpvtk_browser/pages/series.py
 msgid "More Like This"
-msgstr ""
-
-#. Small text button under an item's description on its detail page,
-#. shown once the full description is open; collapses it back to a few
-#. lines.
-#: jellyfin_mpv_shim/mpvtk_browser/pages/detail.py
-msgid "Show less"
-msgstr ""
-
-#. Small text button under an item's description on its detail page,
-#. shown when a long description has been cut to a few lines; opens the
-#. rest of it.
-#: jellyfin_mpv_shim/mpvtk_browser/pages/detail.py
-msgid "Show more"
 msgstr ""
 
 #. Action on an episode's menu that opens the page of the series it belongs

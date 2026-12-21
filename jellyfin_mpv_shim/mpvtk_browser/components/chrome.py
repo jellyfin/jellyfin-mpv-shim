@@ -289,12 +289,33 @@ def overview(item):
     return html.unescape(_HUGE_CODE.sub("&amp;", text)).strip()
 
 
-def overview_paragraph(text, size, max_w):
-    """:func:`overview`'s text drawn as an overview: its markdown parsed
-    and laid out as blocks (components/overview_md.py)."""
+def overview_paragraph(text, size, max_w, route, invalidate):
+    """:func:`overview`'s text drawn as an overview, as a list of nodes: its
+    markdown laid out as blocks (components/overview_md.py), collapsed past
+    ``overview_max_lines`` behind Show more (#863). Every page's overview
+    goes through here, so none can be drawn without the clamp.
+
+    Open only for this visit: ``Page.close`` drops ``_ov_open``."""
+    from ...conf import settings
+    from ...i18n import _
+    from ...mpvtk.widgets import Button
     from . import overview_md
 
-    return overview_md.block(text, size, max_w)[0]
+    limit = settings.overview_max_lines
+    is_open = bool(route.get("_ov_open"))
+    node, cut = overview_md.block(
+        text, size, max_w,
+        max_lines=None if is_open or limit <= 0 else limit)
+    if not (cut or is_open):
+        return [node]
+
+    def toggle():
+        route["_ov_open"] = not route.get("_ov_open")
+        invalidate()
+
+    label = _("Show less") if is_open else _("Show more")
+    return [node, Button(label, on_click=toggle, flat=True, fg=theme.ACCENT,
+                         size="small", id="ov-more")]
 
 
 def paragraph(text, size, max_w, color=None):
