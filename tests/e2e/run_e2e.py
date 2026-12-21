@@ -54,6 +54,7 @@ suite is not a reason for a machine without a server to fail.
 import argparse
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -406,6 +407,62 @@ def run_leg(module, backend, use_xvfb, verbosity):
     return proc.returncode == 0, records
 
 
+def report_app_errors(path):
+    """Report-only: the fault lines the app logged during the run, by test.
+    Kept on disk when there are any, for triage."""
+    try:
+        with open(path, encoding="utf-8") as fh:
+            lines = fh.read().splitlines()
+    except OSError:
+        return
+    if not lines:
+        os.unlink(path)
+        print("App logs: no fault lines.")
+        return
+    by_test = {}
+    for line in lines:
+        test, _tab, text = line.partition("\t")
+        by_test.setdefault(test, []).append(text)
+    print("App logs: %d fault line(s) in %d test(s) (report only; %s):"
+          % (len(lines), len(by_test), path))
+    for test, texts in sorted(by_test.items()):
+        print("  %s" % test)
+        for text in texts[:5]:
+            print("      %s" % text[:200])
+        if len(texts) > 5:
+            print("      ... %d more" % (len(texts) - 5))
+
+
+def census_pattern(node_id):
+    """An id with its item ids and indexes generalised, so `sv-rm-0` and
+    `sv-rm-1` are one control."""
+    node_id = re.sub(r"[0-9a-f]{32}", "{id}", node_id)
+    return re.sub(r"\d+", "#", node_id)
+
+
+def census(lines):
+    """``(seen, pressed, never)`` as id patterns, from the processes' lines."""
+    seen, pressed = set(), set()
+    for line in lines:
+        rec = json.loads(line)
+        seen.update(census_pattern(i) for i in rec.get("seen", ()))
+        pressed.update(census_pattern(i) for i in rec.get("pressed", ()))
+    return seen, pressed, sorted(seen - pressed)
+
+
+def report_census(path):
+    with open(path, encoding="utf-8") as fh:
+        seen, pressed, never = census(fh.read().splitlines())
+    with open(path + ".txt", "w", encoding="utf-8") as fh:
+        fh.write("# drawn clickable, never pressed (%d of %d patterns)\n"
+                 % (len(never), len(seen)))
+        fh.write("\n".join(never) + "\n")
+        fh.write("\n# pressed (%d)\n" % len(pressed))
+        fh.write("\n".join(sorted(pressed)) + "\n")
+    print("Census: %d of %d clickable id patterns drawn were never pressed "
+          "(report only; %s.txt)" % (len(never), len(seen), path))
+
+
 def keep_durations(path, module, backend, records):
     if not path:
         return
@@ -457,6 +514,9 @@ def main():
                              "timings, to FILE (JSON lines) for "
                              "tools/e2e_durations.py")
     parser.add_argument("-v", "--verbose", action="count", default=1)
+    parser.add_argument("--census", action="store_true",
+                        help="report which clickable ids the run drew and "
+                             "never pressed (report only)")
     parser.add_argument("--manifest", action="store_true",
                         help="release mode: fail unless every leg ran exactly "
                              "what tests/manifests/e2e-<platform>.tsv expects; "
@@ -520,6 +580,18 @@ def main():
     backends = [args.backend] if args.backend else list(BACKENDS)
     modules = args.module or MODULES
 
+    # tests/e2e/_app.py appends each launch's app-log fault lines here.
+    fd, app_errors = tempfile.mkstemp(prefix="jms-e2e-app-errors-",
+                                      suffix=".tsv")
+    os.close(fd)
+    os.environ["JMS_E2E_APP_ERRORS"] = app_errors
+    census_path = None
+    if args.census:
+        fd, census_path = tempfile.mkstemp(prefix="jms-e2e-census-",
+                                      suffix=".jsonl")
+        os.close(fd)
+        os.environ["JMS_E2E_CENSUS"] = census_path
+
     results = []
     # Contract modules once, with no display: they never import player.py.
     for module in [m for m in modules if m in CONTRACT]:
@@ -558,6 +630,9 @@ def main():
             print("  " + leg)
     print("=" * 60)
     print("%d/%d legs passed" % (len(results) - len(failed), len(results)))
+    report_app_errors(app_errors)
+    if census_path:
+        report_census(census_path)
     path = _manifest.manifest_path("e2e")
     if args.update_manifest:
         if failed:

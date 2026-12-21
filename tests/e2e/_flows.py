@@ -21,14 +21,15 @@ import _e2e
 
 
 @_app.timed('login')
-def login(app, relay, account="qa-user"):
-    """Sign in through the login form, against the relay's address."""
+def login(app, relay, account="qa-user", address=None):
+    """Sign in through the login form, against the relay's address, or
+    ``address`` when given (the same door under another spelling)."""
     app.wait_for(lambda f: _app.shown(f, "login-server"), timeout=60,
                  what="the login screen")
     # Each field is checked to hold what was typed before the next is
     # touched (App.type_into) -- the password as its length only, which is
     # all the observer ever publishes of a masked field.
-    app.type_into("login-server", relay.address)
+    app.type_into("login-server", address or relay.address)
     app.type_into("login-user", account)
     # Keyed by the upstream server: the published password is per server.
     app.type_into("login-pass", _accounts.password_for(account, _e2e.SERVER),
@@ -274,10 +275,15 @@ def users(config_dir):
 
 
 @_app.timed('relaunch')
-def relaunch(app, relay=None, cut=False, timeout=90, env=None):
+def relaunch(app, relay=None, cut=False, timeout=90, env=None,
+             before_start=None):
     """Quit cleanly, optionally cut the network, and start the app again on
     the same config directory. Returns the new App, launched with the old
-    one's environment unless ``env`` replaces it."""
+    one's environment unless ``env`` replaces it.
+
+    ``before_start`` runs between the two: the place to clear a relay's
+    record, after the old app's teardown traffic and before the new one's
+    first request."""
     rc = app.quit()
     if rc != 0:
         raise AssertionError("the app exited with %s before the relaunch"
@@ -288,5 +294,8 @@ def relaunch(app, relay=None, cut=False, timeout=90, env=None):
     again = _app.App(backend=app.backend, config_dir=app.config_dir,
                      env=app._extra_env if env is None else env,
                      mpv_conf=app._mpv_conf)
+    again.allowed_errors = list(app.allowed_errors)
+    if before_start is not None:
+        before_start()
     again.start(timeout=timeout)
     return again

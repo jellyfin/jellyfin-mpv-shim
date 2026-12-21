@@ -3660,6 +3660,14 @@ msgid ""
 "gets the audio."
 msgstr ""
 
+#. Settings > Downloads, a note under the download folder field. Follows the
+#. message that begins "Downloads kept in that folder would be lost" (shown
+#. right before it): until the user grants access, the app uses its default
+#. download folder instead of the saved one.
+#: jellyfin_mpv_shim/mpvtk_browser/config.py
+msgid "Until then, downloads go to the app's own folder."
+msgstr ""
+
 #. Heading of the first section of the library filter panel, above the
 #. Unplayed / Played / Favorites / Resumable checkboxes.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
@@ -6855,6 +6863,12 @@ msgstr ""
 msgid "Copied %d log lines."
 msgstr ""
 
+#. Settings, a short status line after the "Open Config Folder" button did
+#. not manage to open the folder in the system file manager.
+#: jellyfin_mpv_shim/mpvtk_browser/settings/logs.py
+msgid "Could not open the config folder."
+msgstr ""
+
 #. State beside a server in Settings: the application can reach it.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "Connected"
@@ -7481,6 +7495,18 @@ msgstr ""
 #. integration on. An imperative verb phrase.
 #: jellyfin_mpv_shim/svp_integration.py
 msgid "Enable SVP"
+msgstr ""
+
+#. Flatpak (Linux sandboxed package) only. Shown in the Settings > Downloads
+#. status line when the user tries to move downloads to a folder the sandbox
+#. throws away on exit, and as a note under the download folder field. Keep
+#. "Flatpak", "Flatseal" (an app name) and `flatpak override --filesystem` (a
+#. command) as they are.
+#: jellyfin_mpv_shim/sync/manager.py
+msgid ""
+"Downloads kept in that folder would be lost when the app closes: the Flatpak "
+"sandbox discards it. Keep them in the app's own folder, or grant the app "
+"access to the folder with Flatseal or `flatpak override --filesystem`."
 msgstr ""
 
 #. Shown in the Downloads settings when the user presses the button that

@@ -135,5 +135,32 @@ class DoubleSignaturesTest(unittest.TestCase):
             "check has been passing on an empty set" % len(found))
 
 
+
+class GatewayCallSitesTest(unittest.TestCase):
+    """Every gateway call the shell makes binds against the real gateway and
+    against `FakeController`."""
+
+    def test_every_shell_call_binds_against_the_gateway_and_its_fake(self):
+        bad = audit.call_site_findings()
+        self.assertFalse(bad, "\n".join(bad) + "\n\nFix the call, or the "
+                         "fake's signature to match the gateway's.")
+
+    def test_the_call_sites_are_still_found(self):
+        """The guard on the guard: a receiver rename finds no calls and
+        passes on nothing. 99 were found when this was written."""
+        self.assertGreater(len(audit.gateway_calls()), 50)
+
+    def test_a_call_the_fake_refuses_is_reported(self):
+        import ast
+        fn = ast.parse("def downloaded_ids(self): pass").body[0]
+        call = ast.parse("ctl.downloaded_ids(ids)").body[0].value
+        self.assertIn("too many positional", audit.call_misfit(call, fn))
+        call = ast.parse("ctl.downloaded_ids()").body[0].value
+        self.assertEqual(audit.call_misfit(call, fn), "")
+        fn = ast.parse("def f(self, a, *, scope): pass").body[0]
+        call = ast.parse("ctl.f(1)").body[0].value
+        self.assertEqual(audit.call_misfit(call, fn), "missing scope")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -356,6 +356,9 @@ class GeneralTabMixin:
         "the server you turned it on for", which only the browser knows.
         Naming it is what stops the setting reading as global.
         """
+        if key == "sync_path":
+            note = getattr(self._config(), "download_folder_note", None)
+            return note() if note is not None else None
         if key == "allow_background":
             # Only once it is on: while it is off, closing the window still
             # exits, and telling someone how to stop an app that stops

@@ -580,6 +580,8 @@ class Settings(SettingsBase):
     lang: Optional[str] = None
     discord_presence: bool = False
     mpris: bool = True
+    #: Flatpak only; config-file only (no tab row). See screen_inhibit.
+    inhibit_screensaver: bool = True
     ignore_ssl_cert: bool = False
     menu_mouse: bool = True
     media_keys: bool = True

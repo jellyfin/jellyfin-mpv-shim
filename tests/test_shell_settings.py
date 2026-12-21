@@ -225,7 +225,8 @@ class TestSettings(unittest.TestCase):
         b = MpvtkBrowser(app=None, source=FakeSource())
         opened = []
         b.controller = type("Ctl", (), {
-            "open_config_folder": lambda self: opened.append(True)})()
+            "open_config_folder":
+                lambda self: opened.append(True) or (True, "xdg-open")})()
         # The click goes through `_client_call`, which is deliberately
         # asynchronous -- reaching outside the process must not stall the
         # loop thread. Inline here, or the assertion below races the pool.
@@ -235,6 +236,18 @@ class TestSettings(unittest.TestCase):
         self.assertIn("set-open-config", {n.get("id") for n in nodes})
         handlers["set-open-config"]["click"]()
         self.assertEqual(len(opened), 1)
+
+    def test_a_folder_that_would_not_open_says_so(self):
+        """No opener on the box, or the portal refused: before, the click
+        did nothing and said nothing."""
+        b = MpvtkBrowser(app=None, source=FakeSource())
+        b.controller = type("Ctl", (), {
+            "open_config_folder": lambda self: (False, None)})()
+        b._pool = _SyncPool()
+        b.open_settings("playback")
+        _nodes, handlers = layout(b.build((1280, 720)), 1280, 720)
+        handlers["set-open-config"]["click"]()
+        self.assertEqual("Could not open the config folder.", b.status)
 
     def test_the_other_config_tabs_do_not_carry_it(self):
         """It is on Playback because that is where the notes point at
@@ -383,6 +396,30 @@ class TestSettings(unittest.TestCase):
         nodes, handlers = build_scene(self.b)
         handlers["set-seek_up"]["submit"]("not-a-number")
         self.assertIn("Invalid", self.b.status)
+
+class TheDownloadFolderNoteTest(unittest.TestCase):
+    """A saved download folder the Flatpak sandbox discards is set aside at
+    start; the Browse tab's Downloads group says so under the field."""
+
+    def _texts(self, set_aside):
+        from jellyfin_mpv_shim.sync import manager
+        from unittest import mock
+
+        sync = manager.SyncManager()
+        sync.set_aside = set_aside
+        with mock.patch.object(manager, "syncManager", sync):
+            b = MpvtkBrowser(app=None, source=FakeSource())
+            b.open_settings("browse")
+            nodes, _h = build_scene(b)
+        self.assertIn("set-sync_path", ids(nodes))
+        return " ".join(n.get("text", "") for n in nodes if n.get("text"))
+
+    def test_the_tab_says_why(self):
+        self.assertIn("Flatpak", self._texts("/home/u/Videos/dl"))
+
+    def test_nothing_is_said_otherwise(self):
+        self.assertNotIn("Flatpak", self._texts(None))
+
 
 class TestSettingsSearch(unittest.TestCase):
     """Searching the config form.

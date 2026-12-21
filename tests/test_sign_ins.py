@@ -12,6 +12,7 @@ if __name__ == "__main__":
         os.path.dirname(os.path.abspath(__file__))))
 
 import json
+import socket
 import threading
 import time
 import unittest
@@ -707,6 +708,36 @@ class TheAddressDialledTest(_Case):
         self.assertEqual([(new, self.remote, self.home)], [
             (c["uuid"], c["address"], c["local_address"])
             for c in self.saved()])
+
+
+class TheServersOwnLocalAddressTest(_Case):
+    """At sign-in the server's LocalAddress is saved as the home address
+    only when it answers as this server, asked over HTTP: a container
+    reports the address inside it, which answers nothing here."""
+
+    def sign_in_reporting(self, local):
+        other = self.server("SRV2", "Other")
+        other.local_address = local(other)
+        remote = other.door("localhost")
+        self.assertTrue(self.cm.login(remote, "alice", "pw"))
+        return next(c for c in self.saved() if c.get("Id") == "SRV2")
+
+    def test_one_that_answers_as_this_server_is_saved(self):
+        home = []
+        login = self.sign_in_reporting(
+            lambda srv: home.append(srv.door()) or home[0])
+        self.assertEqual(home[0], login.get("local_address"))
+
+    def test_one_that_answers_nothing_is_not(self):
+        with socket.socket() as s:
+            s.bind(("127.0.0.1", 0))
+            dead = "http://127.0.0.1:%d" % s.getsockname()[1]
+        login = self.sign_in_reporting(lambda srv: dead)
+        self.assertFalse(login.get("local_address"))
+
+    def test_one_that_answers_as_another_server_is_not(self):
+        login = self.sign_in_reporting(lambda srv: self.home)
+        self.assertFalse(login.get("local_address"))
 
 
 class TryAnywayKeepsTheTokenThatWorkedTest(_Case):

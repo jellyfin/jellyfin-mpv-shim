@@ -34,6 +34,7 @@ import inspect
 import os
 import sys
 import unittest
+from unittest import mock
 
 sys.argv = [sys.argv[0]]      # importing the shim reaches args.get_args()
 
@@ -177,5 +178,23 @@ class TestTheSplitLostNothing(unittest.TestCase):
             "BEFORE_SPLIT names something the gateway no longer has")
 
 
+class TheConfigFolderOpensThroughSystemOpenTest(unittest.TestCase):
+    """A bare `xdg-open` Popen had no fallback
+    opener and no answer for the status line."""
+
+    def test_it_delegates_and_passes_the_answer_back(self):
+        from jellyfin_mpv_shim import system_open
+        from jellyfin_mpv_shim.mpvtk_browser.gateway import PlayerGateway
+
+        for answer in ((True, "gio"), (False, None)):
+            with self.subTest(answer=answer), \
+                    mock.patch.object(system_open, "open_path",
+                                      return_value=answer) as opened:
+                self.assertEqual(answer,
+                                 PlayerGateway().open_config_folder())
+            opened.assert_called_once()
+
+
 if __name__ == "__main__":
     unittest.main()
+

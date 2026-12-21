@@ -796,8 +796,8 @@ miss a transition however the server came back. See `docs/offline-sync.md` §3.
 the log names the step that hung even when the dump is unavailable:
 
 ```
-exit_watchdog.arm()  →  bound_ipc_replies()  →  player, mpris, timeline,
-action thread, sync manager, clients, user interface, instance lock
+exit_watchdog.arm()  →  bound_ipc_replies()  →  player, mpris, screen inhibit,
+timeline, action thread, sync manager, clients, user interface, instance lock
 →  exit_watchdog.finish()
 ```
 

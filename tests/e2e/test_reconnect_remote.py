@@ -375,6 +375,108 @@ class TwoServersOneStalledTest(_RemoteCase):
             self.search_round_trip("Movie", timeout=5)
         second.restore()
         self.relay.restore()
+        self.remove_the_server_at(second.address)
+        self.assertEqual(0, self.app.quit(timeout=40))
+
+    def addresses(self):
+        reg = _flows.users(self.app.config_dir) or {}
+        me = next(u for u in reg.get("users", [])
+                  if u.get("id") == reg.get("active"))
+        return [c.get("address") for c in me.get("credentials") or []]
+
+    def remove_the_server_at(self, address):
+        """Settings' Remove on that server's row: its saved login goes and
+        the other one stays."""
+        _flows.open_settings_tab(self.app, "servers")
+        button = "sv-rm-%d" % self.addresses().index(address)
+        self.app.wait_for(lambda f: _app.shown(f, button), timeout=15,
+                          what="the second server's Remove")
+        self.app.move_to(button)
+        self.app.press_until("ENTER", lambda f: _app.shown(f, "dlg-ok"),
+                             what="the Remove Server confirmation")
+        self.app.move_to("dlg-ok")
+        self.app.key("ENTER")
+        self.assertTrue(_e2e.wait_for(
+            lambda: address not in self.addresses(), timeout=15),
+            "the removed server's login is still saved: %r"
+            % self.addresses())
+        self.assertIn(self.relay.address, self.addresses(),
+                      "Remove took the other server's login")
+
+
+class TheTokenNeverGoesToAReplacedServerTest(_PlaybackCase):
+    """A saved address that another server has taken over (another Id) is
+    asked who it is, and gets no token, on every path that dials it:
+    startup, the health check, a reconnect after a cut. Only Try Anyway
+    sends the token there, and the refusal leaves the login as it was.
+
+    Each leg first requires that the relay was asked something since it
+    began, or "no token" would be true of silence."""
+
+    FRESH_LOGIN = True              # its own relay, repointed below
+    CONF = {"health_check_interval": 4}
+
+    def saved(self):
+        reg = _flows.users(self.app.config_dir) or {}
+        me = next(u for u in reg.get("users", [])
+                  if u.get("id") == reg.get("active"))
+        return (me.get("credentials") or [{}])[0]
+
+    def tokens(self):
+        return [(p, t) for p, t in list(self.relay.request_tokens) if t]
+
+    def asked_since(self, n):
+        return sum(1 for _m, p in list(self.relay.requests)[n:]
+                   if p.lower().startswith("/system/info/public"))
+
+    def no_token_after_probes(self, leg, probes, timeout):
+        n = len(self.relay.requests)
+        self.assertTrue(_e2e.wait_for(lambda: self.asked_since(n) >= probes,
+                                      timeout=timeout),
+                        "%s: the relay was asked nothing, so no token proves "
+                        "nothing" % leg)
+        self.assertEqual([], self.tokens(), "%s sent the token" % leg)
+
+    def test_only_try_anyway_sends_it(self):
+        other = os.environ.get("JMS_E2E_OTHER_SERVER",
+                               "http://127.0.0.1:8097")
+        if not _e2e_reachable(other):
+            self.skipTest("no second server at %s" % other)
+        before = self.saved()
+        self.assertFalse(
+            before.get("local_address"),
+            "a home address was saved at sign-in, so the app has a way "
+            "around the relay: %r" % before.get("local_address"))
+        host, _, port = other.split("//", 1)[1].partition(":")
+        self.app = _flows.relaunch(
+            self.app, before_start=lambda: self.relay.repoint(
+                (host, int(port or 80))))
+
+        self.app.wait_for(lambda f: _app.shown(f, "conn-anyway"),
+                          timeout=90, what="Try Anyway on the connecting "
+                                           "screen")
+        self.assertGreaterEqual(self.asked_since(0), 1,
+                                "startup did not ask the address who it is")
+        self.assertEqual([], self.tokens(), "startup sent the token")
+        self.no_token_after_probes("the health check", 3, timeout=40)
+        self.relay.cut()
+        self.assertTrue(self.relay.probe_refused())
+        time.sleep(6)
+        self.relay.restore()
+        self.no_token_after_probes("the reconnect after a cut", 2,
+                                   timeout=40)
+
+        self.app.move_to("conn-anyway")
+        self.app.key("ENTER")
+        self.assertTrue(_e2e.wait_for(self.tokens, timeout=30),
+                        "Try Anyway sent no token either, so the legs above "
+                        "could not have seen one")
+        time.sleep(3)
+        after = self.saved()
+        self.assertEqual(before.get("Id"), after.get("Id"),
+                         "the login took the other server's Id")
+        self.assertEqual(before.get("AccessToken"), after.get("AccessToken"),
+                         "the refusal blanked the saved token")
         self.assertEqual(0, self.app.quit(timeout=40))
 
 

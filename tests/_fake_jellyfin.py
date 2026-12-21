@@ -22,6 +22,9 @@ class FakeJellyfin:
         self.id = server_id
         self.name = name
         self.version = "10.11.0"
+        #: What /System/Info/Public reports as LocalAddress. None leaves the
+        #: field out, so no test signing in at a name is offered one unasked.
+        self.local_address = None
         self.users = {u.lower(): "id-" + u.lower() for u in users}
         self.tokens = {}            # token -> (user id, device id)
         self.seen = []              # (door port, path, token)
@@ -109,6 +112,8 @@ class FakeJellyfin:
                 path = path[len(moves_to):]
                 public = {"Id": server.id, "ServerName": server.name,
                           "Version": server.version}
+                if server.local_address:
+                    public["LocalAddress"] = server.local_address
                 if path == "/system/info/public":
                     return self._send(200, public)
                 if path == "/users/authenticatebyname":

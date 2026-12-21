@@ -54,6 +54,11 @@ for you when one changes.
     `media_key_seek`).
   - The bus name is `com.github.iwalton3.jellyfin-mpv-shim`; with playerctl, give it in full:
     `playerctl -p com.github.iwalton3.jellyfin-mpv-shim play-pause`.
+- `inhibit_screensaver` - Linux: ask the desktop to keep the screen from blanking or locking
+  while a video plays (the portal in the Flatpak, `org.freedesktop.ScreenSaver` otherwise), on
+  top of mpv's own `stop-screensaver`. Not for music, and released while paused.
+  Default: `true`
+  - Read at startup; not in the Settings screen.
 - `check_updates` - Check GitHub for a new release, at most once a day. Default: `true`
 - `notify_updates` - Show a notice when an update is available. One of `default`, `enabled`,
   `disabled`. Default: `default`
@@ -198,10 +203,14 @@ These control the built-in [book readers](../README.md#books-comics-and-audioboo
 Downloads are managed from **Downloads** in the sidebar; these settings control where they go
 and what is fetched automatically.
 
-- `sync_path` - Where downloads are stored. Default: `null` (a `downloads` folder in the
+- `sync_path` - Where downloads are stored. Default: `null` (an `offline` folder in the
   config folder). A relative path is inside the config folder.
   - **Change it in Settings, not by hand** — Settings moves the existing files; editing the
     path leaves them behind. The new folder must be empty, and the app owns it afterwards.
+  - **Flatpak:** a folder the app has not been granted (with Flatseal or
+    `flatpak override --filesystem`) is refused, and so are `/tmp` and `/run/user`: the sandbox
+    discards all of them when the app closes. A saved path like that is set aside, not
+    rewritten; the default folder is used until access is granted.
 - `prefer_downloaded` - Play the downloaded copy when there is one. Default: `true`
 - `work_offline` - Browse downloaded media only and don't contact the server. Default: `false`
 

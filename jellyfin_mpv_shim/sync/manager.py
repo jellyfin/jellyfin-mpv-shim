@@ -20,7 +20,7 @@ import urllib.parse
 
 import requests
 
-from .. import items_api
+from .. import hostinfo, items_api
 from ..extras import is_extra
 from ..utils import same_origin
 from ..books import AUDIOBOOK_TYPE, BOOK_TYPE, book_format, is_book
@@ -289,6 +289,57 @@ def resolve_root(path):
     return os.path.abspath(os.path.join(base, os.path.expanduser(path)))
 
 
+#: Inside a Flatpak these are a tmpfs of their own, private to the app and
+#: gone at logout (measured in the 3.3.0 Flatpak, 2026-12-19).
+SANDBOX_EPHEMERAL = ("/tmp", "/run/user")
+
+
+def _matched_nothing(**scope):
+    """A Remove Download that found nothing to remove: a stale id from the
+    UI or a mis-scoped call, which is otherwise invisible. Plain removes
+    only -- for the reaper and the watched sweeps, nothing is normal. The
+    prefix is fixed: tests and the log census read it."""
+    log.warning("Remove Download matched nothing: %s",
+                ", ".join("%s=%s" % kv for kv in scope.items()
+                          if kv[1] is not None))
+
+
+def _device_of(path):
+    return os.stat(path).st_dev
+
+
+def sandbox_discards(path):
+    """Would the Flatpak sandbox throw a download store here away?
+
+    Inside the sandbox `/`, `$HOME` and `/run` are one tmpfs: a folder the
+    app was not granted, like `~/Videos`, can still be created there, and a
+    move into it "succeeds" -- then every file is gone when the app exits,
+    and each launch recreates an empty store. A granted path (Flatseal,
+    `flatpak override`, the app's own `~/.var/app`) is a mount of its own,
+    so the device of the nearest existing ancestor tells them apart.
+    """
+    if not hostinfo.is_flatpak():
+        return False
+    real = os.path.realpath(path)
+    if any(real == top or real.startswith(top + "/")
+           for top in SANDBOX_EPHEMERAL):
+        return True
+    probe = real
+    while not os.path.exists(probe) and os.path.dirname(probe) != probe:
+        probe = os.path.dirname(probe)
+    try:
+        return _device_of(probe) == _device_of("/")
+    except OSError:
+        return False
+
+
+def sandbox_discards_message():
+    return _("Downloads kept in that folder would be lost when the app "
+             "closes: the Flatpak sandbox discards it. Keep them in the "
+             "app's own folder, or grant the app access to the folder with "
+             "Flatseal or `flatpak override --filesystem`.")
+
+
 #: What `_destination_is_writable` writes to prove it can. Named once
 #: because the emptiness check has to recognise it: the probe tolerates its
 #: own removal failing, and a leftover then refuses the user's chosen folder
@@ -554,6 +605,9 @@ class SyncManager:
         #: is running normally, which is every ordinary launch. See R12 and
         #: `_registry_unreadable`.
         self.unavailable = None
+        #: The saved `sync_path` set aside at start (see `sandbox_discards`),
+        #: or None. The Downloads tab shows why under the folder field.
+        self.set_aside = None
         self.get_client = lambda server_uuid: None
         # D2: download-only clients built from an absent person's saved
         # credential, keyed on that person; and the people whose credential
@@ -691,6 +745,15 @@ class SyncManager:
                                    is_busy=is_busy,
                                    should_stop=lambda: self._stop)
         self.root = resolve_root(settings.sync_path)
+        self.set_aside = None
+        if settings.sync_path and sandbox_discards(self.root):
+            # Not rewritten in conf.json and nothing moved: the user may grant
+            # the folder later, and then the next launch just uses it.
+            log.warning("The download folder %s would be discarded by the "
+                        "Flatpak sandbox when the app closes; using the "
+                        "default folder this launch.", self.root)
+            self.set_aside = self.root
+            self.root = resolve_root(None)
         self._open_and_run()
 
     def _open_and_run(self):
@@ -989,6 +1052,8 @@ class SyncManager:
                             "could not be read.")
         old_root = self.root
         new_root = resolve_root(new_path)
+        if new_path and sandbox_discards(new_root):
+            return False, sandbox_discards_message()
         if same_directory(old_root, new_root):
             # Truthfully, rather than as a successful move. The caller shows
             # `message or "Download folder moved"`, so an empty string here
@@ -2019,6 +2084,9 @@ class SyncManager:
         if watched_all:
             watched_only = True
         if item_id:
+            if not only_if_auto and not (item_id in self._active_ids()
+                                         or self.db.get(item_id)):
+                _matched_nothing(item_id=item_id)
             # The only branch with a meaningful return -- the reaper reads it
             # to know whether its count and its tombstone are earned.
             return self.delete_item(item_id, only_if_auto=only_if_auto)
@@ -2027,14 +2095,20 @@ class SyncManager:
                       "the whole catalog")
             return
         if playlist_id:
-            self._delete_playlist(playlist_id, watched_only=watched_only,
-                                  server_id=playlist_server_id)
+            if (not self._delete_playlist(playlist_id,
+                                          watched_only=watched_only,
+                                          server_id=playlist_server_id)
+                    and not watched_only):
+                _matched_nothing(playlist_id=playlist_id,
+                                 server_id=playlist_server_id)
             return
         rows = self.db.list(series_id=series_id) if series_id else self.db.list()
         removed = 0
+        in_scope = 0
         for row in rows:
             if season_id and row.get("season_id") != season_id:
                 continue
+            in_scope += 1
             if watched_only:
                 # ANY actor, not the asking one. One file on disk, so one
                 # decision -- requiring every account to have watched it
@@ -2050,6 +2124,8 @@ class SyncManager:
                                 # resurrects it on the next launch
             self.db.delete(row["item_id"])
             removed += 1
+        if not in_scope and not watched_only:
+            _matched_nothing(series_id=series_id, season_id=season_id)
         if removed:
             self._notify_change()
 
@@ -2074,9 +2150,11 @@ class SyncManager:
             if watched_only and not self.db.played_by_anyone(item_id):
                 continue
             self.delete_item(item_id)  # removes files + row, cleans membership
+        dropped = 0
         if not watched_only:
-            self.db.delete_playlist(playlist_id, server_id=server_id)
+            dropped = self.db.delete_playlist(playlist_id, server_id=server_id)
         self._notify_change()
+        return bool(owned or dropped)
 
     # -- expansion / helpers ----------------------------------------------
 

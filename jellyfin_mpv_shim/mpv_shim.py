@@ -132,6 +132,12 @@ def _stop_mpris():
     mpris.stop()
 
 
+def _stop_screen_inhibit():
+    from . import screen_inhibit
+
+    screen_inhibit.stop()
+
+
 def shutdown_deadline():
     """`SHUTDOWN_DEADLINE`, longer by what the user added to mpv's time to
     quit: that is their choice, not a wedged step."""
@@ -328,6 +334,12 @@ def main():
         from . import mpris
 
         mpris.start(playerManager)
+    try:
+        from . import screen_inhibit
+
+        screen_inhibit.start()          # gates itself: the Flatpak only
+    except Exception:
+        log.warning("Screen inhibit failed to start.", exc_info=True)
     # Resolve the menu at call time: even though the OSDMenu now survives mpv
     # re-creation, binding through playerManager keeps this correct if that
     # ever changes.
@@ -422,6 +434,7 @@ def main():
         for name, stop in (
             ("player", playerManager.terminate),
             ("mpris", _stop_mpris),
+            ("screen inhibit", _stop_screen_inhibit),
             ("timeline", timelineManager.stop),
             ("action thread", actionThread.stop),
             ("sync manager", syncManager.stop),

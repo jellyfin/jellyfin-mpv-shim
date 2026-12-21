@@ -272,6 +272,8 @@ class TheHudComesAndGoesTest(_InputCase):
 
     CONF = {"hud_hide_secs": 1.5}
     before_login = _pl.StepsAndMarksTest.before_login
+    playlist_gone = _pl.StepsAndMarksTest.playlist_gone
+    delete_unless_gone = _pl.StepsAndMarksTest.delete_unless_gone
     open_playlist = _pl.StepsAndMarksTest.open_playlist
 
     def summon(self):

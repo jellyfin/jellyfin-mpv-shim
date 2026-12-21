@@ -29,10 +29,12 @@ a clean exit with `quit()` before anything is killed.
 The plan: ~/Desktop/mpv-shim-offline-e2e-plan.md, "Architecture".
 """
 
+import atexit
 import contextlib
 import functools
 import json
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -255,6 +257,72 @@ def _count_failures():
 _count_failures()
 
 
+#: A line in the app's log.txt that marks a fault. ERROR from the app's own
+#: loggers -- the apiclient logs a full traceback for every connect it cannot
+#: make, which offline or across a restart is not a fault -- plus the
+#: warnings that are how a swallowed failure shows.
+FAULT = re.compile(r"\[\s*ERROR\] (?!JELLYFIN\.|Jellyfin\.)"
+                   r"|async work failed"
+                   r"|Remove Download matched nothing:")
+
+
+def app_errors(text, allowed=()):
+    """The fault lines in a log's text, less any matching a regex in
+    ``allowed``."""
+    return [line for line in text.splitlines()
+            if FAULT.search(line)
+            and not any(re.search(a, line) for a in allowed)]
+
+
+def _report_errors(test, lines):
+    """Report-only for now: the lines go to stderr and, when the runner set
+    JMS_E2E_APP_ERRORS, to that file for its summary. Nothing fails."""
+    if not lines:
+        return
+    sys.stderr.write("e2e: %s: %d app-log fault line(s)\n" % (test,
+                                                               len(lines)))
+    path = os.environ.get("JMS_E2E_APP_ERRORS")
+    if not path:
+        return
+    try:
+        with open(path, "a", encoding="utf-8") as fh:
+            for line in lines:
+                fh.write("%s\t%s\n" % (test, line))
+    except OSError:
+        pass
+
+
+#: Which clickable ids the run drew and which it pressed (report only), when
+#: JMS_E2E_CENSUS names a file: each test process appends one JSON line at
+#: exit and the runner merges them. A press is a click on a node or ENTER
+#: on the focused one, which is how most of the suite presses.
+_CENSUS = {"seen": set(), "pressed": set()}
+_ENTER = ("ENTER", "KP_ENTER")
+
+
+def _census_on():
+    return bool(os.environ.get("JMS_E2E_CENSUS"))
+
+
+def _census_saw(frame):
+    for n in (frame or {}).get("nodes") or ():
+        if n.get("click") and n.get("vis") and n.get("id"):
+            _CENSUS["seen"].add(n["id"])
+
+
+@atexit.register
+def _census_write():
+    path = os.environ.get("JMS_E2E_CENSUS")
+    if not path or not (_CENSUS["seen"] or _CENSUS["pressed"]):
+        return
+    try:
+        with open(path, "a", encoding="utf-8") as fh:
+            fh.write(json.dumps({k: sorted(v) for k, v in _CENSUS.items()})
+                     + "\n")
+    except OSError:
+        pass
+
+
 class App:
     """One launch of the app against one config directory.
 
@@ -299,6 +367,10 @@ class App:
         #: Presses that had no effect and were repeated (press_until). Kept
         #: so a flaky input path stays visible instead of being absorbed.
         self.lost_keys = []
+        #: Regexes for log lines this test expects (an error it provokes).
+        self.allowed_errors = []
+        self._test = "?"
+        self._log_unread = False
 
     @classmethod
     def copy_of(cls, template, **kw):
@@ -381,6 +453,8 @@ class App:
             ctypes.WinDLL("ntdll").NtResumeProcess(handle)
             self._job = (k32, job)
         self.incarnation += 1
+        self._test = _Watch._test()
+        self._log_unread = True
         self._attach(timeout)
         return self
 
@@ -408,6 +482,21 @@ class App:
             time.sleep(0.2)
         raise AppError("no IPC endpoint at %s after %ss" % (self.ipc_path,
                                                            timeout))
+
+    def _read_log_once(self):
+        """Report this launch's fault lines, once. Every launch truncates
+        log.txt (`log_utils`, mode "w"), so this runs when the process ends,
+        before anything can relaunch on the same directory."""
+        if not self._log_unread or self.alive():
+            return
+        self._log_unread = False
+        try:
+            with open(self.log_path, encoding="utf-8",
+                      errors="replace") as fh:
+                text = fh.read()
+        except OSError:
+            return
+        _report_errors(self._test, app_errors(text, self.allowed_errors))
 
     @property
     def log_path(self):
@@ -439,6 +528,7 @@ class App:
             raise AppError("the app did not exit within %ss of quit"
                            % timeout)
         self._release_job()
+        self._read_log_once()
         return rc
 
     def kill(self):
@@ -463,6 +553,7 @@ class App:
             except (ProcessLookupError, PermissionError):
                 pass
         self._release_job()
+        self._read_log_once()
 
     def close(self):
         self.kill()
@@ -503,6 +594,13 @@ class App:
     def key(self, name):
         WATCH("key %s" % name)
         _count_key()
+        if name in _ENTER and _census_on():
+            # nav is keyboard focus; focus is a text field's, where ENTER
+            # submits.
+            f = self.frame() or {}
+            target = f.get("nav") or f.get("focus")
+            if target:
+                _CENSUS["pressed"].add(target)
         self.mpv.command("keypress", name)
 
     def keys(self, *names):
@@ -566,6 +664,8 @@ class App:
         self.point(n["x"] + n["w"] / 2, n["y"] + n["h"] / 2)
         self.wait_for(lambda f: f.get("hover") == node_id, timeout=timeout,
                       what="the pointer to rest on %s" % node_id)
+        if _census_on():
+            _CENSUS["pressed"].add(node_id)
         self.press(button)
 
     def type(self, text, masked=False):
@@ -665,9 +765,13 @@ class App:
     def frame(self):
         """The renderer's last finished frame, or None before the first."""
         try:
-            return self.mpv.command("get_property", "user-data/mpvtk/observe")
+            frame = self.mpv.command("get_property",
+                                     "user-data/mpvtk/observe")
         except Exception:
             return None
+        if _census_on():
+            _census_saw(frame)
+        return frame
 
     def history(self):
         try:

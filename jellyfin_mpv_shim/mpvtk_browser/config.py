@@ -1520,4 +1520,15 @@ def relocate_downloads(new_path, progress=None):
     if ok:
         settings.sync_path = syncManager.root if new_path else None
         settings.save()
+        syncManager.set_aside = None
     return ok, message
+
+
+def download_folder_note():
+    """Why the saved download folder is not the one in use, or None."""
+    from ..sync.manager import sandbox_discards_message, syncManager
+
+    if not getattr(syncManager, "set_aside", None):
+        return None
+    return "%s %s" % (sandbox_discards_message(),
+                      _("Until then, downloads go to the app's own folder."))

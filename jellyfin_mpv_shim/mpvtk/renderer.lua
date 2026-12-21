@@ -2206,6 +2206,7 @@ if os.getenv('JMS_TEST_OBSERVE') then
                     x = ex, y = ey, w = node.w, h = node.h, vis = vis,
                     mod = node.mod, fill = node.fill,
                     items = node.items, icons = node.icons,
+                    click = node.click,
                 }
             end
         end

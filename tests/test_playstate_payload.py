@@ -346,6 +346,84 @@ class TestTheHudRendersWhatThePlayerSends(unittest.TestCase):
         self.assertEqual(_episode_context(snapshot(MOVIE)), "")
 
 
+
+class _InhibitStub:
+    """Stands in for the running Inhibitor: records each wish handed over."""
+
+    def __init__(self):
+        self.wishes = []
+
+    def publish(self, want):
+        self.wishes.append(want)
+
+
+class TheScreenInhibitIsFedTest(unittest.TestCase):
+    """The inhibitor is the third consumer of a delivered playstate, and the
+    rule is tested against the real payload rather than a hand-built dict."""
+
+    def setUp(self):
+        from jellyfin_mpv_shim import screen_inhibit
+
+        self.stub = _InhibitStub()
+        patch = mock.patch.object(screen_inhibit, "_inhibitor", self.stub)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def player(self, item, bar=None):
+        pm = PlayerManager.__new__(PlayerManager)
+        pm.on_playstate = bar
+        pm._video = _Video(item) if item is not None else None
+        pm._player = _Player()
+        pm._hud_skip = None
+        pm.repeat_mode = "none"
+        pm._start_in_progress = False
+        pm._playstate_relay = None
+        pm._playstate_owed = None
+        return pm
+
+    def test_with_no_bar_and_no_mpris_it_still_delivers(self):
+        """Test 12: CLI mode with `mpris` off used to return before
+        signalling at all."""
+        deliver(self.player(MOVIE))
+        self.assertEqual([True], self.stub.wishes)
+
+    def test_a_failed_read_releases(self):
+        """Test 13: toward released. The timeline pushes "stopped" once, so
+        a dropped read on that edge would strand the inhibit."""
+        pm = self.player(MOVIE)
+
+        def broken(_stopped):
+            raise RuntimeError("mpv went away")
+        pm._read_playstate = broken
+        deliver(pm)
+        self.assertEqual([False], self.stub.wishes)
+
+    def test_a_start_in_progress_hands_nothing_over(self):
+        """Test 14: no gap between episodes -- what was held before the
+        start is still held after it."""
+        pm = self.player(EPISODE)
+        pm._start_in_progress = True
+        deliver(pm)
+        self.assertEqual([], self.stub.wishes)
+
+    def test_the_real_payload_decides(self):
+        """Test 15: audio, a video, and nothing playing."""
+        from jellyfin_mpv_shim.screen_inhibit import wanted
+
+        for item, paused, expected in ((SONG, False, False),
+                                       (AUDIOBOOK, False, False),
+                                       (MOVIE, False, True),
+                                       (MOVIE, True, False),
+                                       (None, False, False)):
+            with self.subTest(item=item and item["Type"], paused=paused):
+                got = []
+                pm = self.player(item, bar=got.append)
+                pm._player.pause = paused
+                deliver(pm)
+                self.assertEqual(1, len(got))
+                self.assertIs(expected, wanted(got[0]))
+
+
 if __name__ == "__main__":
     unittest.main()
 

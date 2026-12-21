@@ -135,7 +135,12 @@ class LogsTabMixin:
         # wedged one the 10s timeout would otherwise freeze the UI.
         self.run_async(work, done, self._epoch, on_error=failed)
     def _open_config_folder(self):
-        self._client_call(lambda c: c.open_config_folder())
+        def work(c):
+            ok, _method = c.open_config_folder()
+            if not ok:
+                self.set_status(_("Could not open the config folder."))
+                self.invalidate()
+        self._client_call(work)
     # How often the logs tab re-reads the ring while it is on screen. The
     # Tk browser got a push per line; there is no such channel in-process,
     # so poll — cheaply, since a tick that finds nothing new does not

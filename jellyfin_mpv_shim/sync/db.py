@@ -2198,18 +2198,20 @@ class SyncDB:
         Scoped, and that is the whole reason this argument exists: two servers
         can hold a playlist with the same id, and an unscoped delete took both
         -- including the membership of the one the user did not ask about.
+
+        Returns how many playlist rows went (0 or 1).
         """
         with self._lock:
             if self._conn is None:
-                return
+                return 0
             try:
                 # As in `replace_playlist_items`: a write names one row, and
                 # the sentinel's row is the NULL one.
                 server_id = None if server_id is ANY_SERVER else server_id
                 clause, params = self._playlist_scope(server_id)
-                self._conn.execute(
+                dropped = self._conn.execute(
                     "DELETE FROM playlists WHERE playlist_id=?" + clause,
-                    (playlist_id,) + params)
+                    (playlist_id,) + params).rowcount
                 self._conn.execute(
                     "DELETE FROM playlist_items WHERE playlist_id=?" + clause,
                     (playlist_id,) + params)
@@ -2217,6 +2219,7 @@ class SyncDB:
             except sqlite3.Error:
                 self._conn.rollback()
                 raise
+            return dropped
 
     def disown_playlist_items(self, item_id):
         """Drop every playlist's *ownership* of ``item_id``, keeping the
