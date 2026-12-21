@@ -7,7 +7,7 @@ msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-12-21 00:05-0500\n"
-"PO-Revision-Date: 2026-12-16 10:29+0000\n"
+"PO-Revision-Date: 2026-12-22 08:29+0000\n"
 "Last-Translator: Vitalijus <vitalijus.n@gmail.com>\n"
 "Language-Team: Lithuanian <https://translate.jellyfin.org/projects/jellyfin/"
 "jellyfin-mpv-shim/lt/>\n"
@@ -1203,10 +1203,8 @@ msgstr "Darbas neprisijungus"
 #. "Retry", and in the "Couldn't connect to" dialog, in its place.
 #: jellyfin_mpv_shim/mpvtk_browser/auth.py
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
-#, fuzzy
-#| msgid "Try Again"
 msgid "Try Anyway"
-msgstr "Bandyti dar"
+msgstr "Vis tiek bandyti"
 
 #. Shown when Work Offline was pressed but nothing has been downloaded to
 #. this device.
@@ -1258,19 +1256,15 @@ msgstr "Pasirinkite savo mediją programoje Jellyfin ir paleiskite ją čia."
 #. series, season, album, book or TV programme), shown once the full description is open; collapses it back to a few
 #. lines.
 #: jellyfin_mpv_shim/mpvtk_browser/components/chrome.py
-#, fuzzy
-#| msgid "Show titles"
 msgid "Show less"
-msgstr "Rodyti pavadinimus"
+msgstr "Rodyti mažiau"
 
 #. Small text button under an item's description on its page (a film,
 #. series, season, album, book or TV programme), shown when a long description has been cut to a few lines; opens the
 #. rest of it.
 #: jellyfin_mpv_shim/mpvtk_browser/components/chrome.py
-#, fuzzy
-#| msgid "Show Console"
 msgid "Show more"
-msgstr "Rodyti konsolę"
+msgstr "Rodyti daugiau"
 
 #. Heading over the actors and film-makers on an item's page. Jellyfin Web
 #. uses the same phrase.
@@ -1465,7 +1459,7 @@ msgstr "Dainos tekstas"
 #. such as cover art inside an audio file. A stream kind, singular.
 #: jellyfin_mpv_shim/mpvtk_browser/components/media_info.py
 msgid "Image"
-msgstr "Atvaizdas"
+msgstr "Paveikslėlis"
 
 #. Row label in the Media Info panel: the file format wrapping the streams,
 #. such as MKV or MP4.
@@ -2478,10 +2472,8 @@ msgstr "OpenGL (suderinamumas)"
 #. A choice in the "audio_downmix" (Stereo Downmix) dropdown, Settings > Playback >
 #. Audio: let the MPV player mix surround to stereo itself. "MPV" is a name.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
-#, fuzzy
-#| msgid "MPV default"
 msgid "MPV (default)"
-msgstr "MPV numatytasis"
+msgstr "MPV (numatytasis)"
 
 #. A choice in the "audio_downmix" (Stereo Downmix) dropdown: a named downmix
 #. algorithm the Jellyfin server also offers. A proper name; normally untranslated.
@@ -2607,7 +2599,7 @@ msgstr "Kairysis paspaudimas pristabdo atkūrimą"
 #. > Library Browser).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Show Posters on Detail Pages"
-msgstr "Rodyti viršelius išsamios informacijos puslapiuose"
+msgstr "Rodyti plakatus išsamios informacijos puslapiuose"
 
 #. Label of the checkbox for the "detail_episode_image" setting (Settings >
 #. Browse > Library Browser).
@@ -2964,10 +2956,8 @@ msgstr ""
 #. Playback > Player Controls): how many pixels the mouse must move before the
 #. hidden playback controls appear.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
-#, fuzzy
-#| msgid "When the Player Controls Hide"
 msgid "Mouse Movement to Show the Player Controls (pixels)"
-msgstr "Kada paslėpti leistuvo valdiklius"
+msgstr "Pelės judesys leistuvo valdikliams parodyti (pikseliais)"
 
 #. Label of the checkbox for the "hud_auto_scale" setting (Settings >
 #. Playback > Player Controls).
@@ -4262,10 +4252,8 @@ msgstr ""
 
 #. Button that answers "Use your home address?" with yes: allow the unencrypted connection.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
-#, fuzzy
-#| msgid "Yellow"
 msgid "Allow"
-msgstr "Geltona"
+msgstr "Leisti"
 
 #. Extra line under a warning about an unencrypted address. Tailscale is the name of a VPN product. "If", because other networks use the same numbers.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
@@ -5610,10 +5598,8 @@ msgstr ""
 #. Stands in for {0} in "More from {0}" when the season has no name:
 #. the season the episode on screen belongs to.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/detail.py
-#, fuzzy
-#| msgid "Seasons"
 msgid "This Season"
-msgstr "Sezonai"
+msgstr "Sezonas"
 
 #. Heading of the row of items similar to the one being viewed. Jellyfin
 #. Web uses the same phrase.
@@ -5768,10 +5754,8 @@ msgstr "Tinklai"
 #. episodes with no date.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/grid.py
 #: jellyfin_mpv_shim/mpvtk_browser/pages/upcoming.py
-#, fuzzy
-#| msgid "Upcoming Kids"
 msgid "Upcoming"
-msgstr "Būsimi vaikams"
+msgstr "Būsimi"
 
 #. Button above a library grid, and the title of the page it opens, listing
 #. groups of related items. Also a row heading on the Favorites page.
@@ -6432,10 +6416,8 @@ msgstr "Sezonai"
 #. Shown on a TV library's Upcoming screen when the server lists no episodes
 #. that have yet to air.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/upcoming.py
-#, fuzzy
-#| msgid "Upcoming Episodes"
 msgid "No upcoming episodes."
-msgstr "Būsimi epizodai"
+msgstr "Būsimų epizodų nėra."
 
 #. Status message when fetching the next batch of a long list failed.
 #: jellyfin_mpv_shim/mpvtk_browser/pagination.py
@@ -6819,7 +6801,7 @@ msgstr "Skyrius %d"
 #. rows; keep them matching those translations.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/home.py
 msgid "Use episode images in 'Next Up' and 'Continue Watching' sections"
-msgstr "Epizodų atvaizdų naudojimas skyriuose Toliau ir Žiūrėti toliau"
+msgstr "Naudoti epizodų paveikslėlius skyriuose Toliau ir Žiūrėti toliau"
 
 #. Explanation under the episode-images checkbox in the Home Screen
 #. settings.
@@ -6913,10 +6895,8 @@ msgstr ""
 #. Settings, a short status line after the "Open Config Folder" button did
 #. not manage to open the folder in the system file manager.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/logs.py
-#, fuzzy
-#| msgid "Could not open that link."
 msgid "Could not open the config folder."
-msgstr "Nepavyko atidaryti tos nuorodos."
+msgstr "Nepavyko atidaryti konfigūracijos aplanko."
 
 #. State beside a server in Settings: the application can reach it.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
@@ -6955,16 +6935,13 @@ msgstr ""
 #. In the same two places, after "Try Anyway" did not work. %s is the saved
 #. server's name.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
-#, fuzzy, python-format
-#| msgid ""
-#| "That address is a different server. To sign in to it, add it as a new "
-#| "server instead."
+#, python-format
 msgid ""
 "The server that now answers at the address of %s does not accept the saved "
 "login. To sign in to it, add it as a new server."
 msgstr ""
-"Šis adresas priklauso kitam serveriui. Norėdami prisijungti prie jo, "
-"pridėkite jį kaip naują serverį."
+"Serveris, kuris dabar atsako adresu %s, nepriima išsaugoto prisijungimo. "
+"Norėdami prie jo prisijungti, pridėkite jį kaip naują serverį."
 
 #. Placeholder in the empty field where the name of a new local profile is
 #. typed, in the Users settings. These are this application's own profiles,
@@ -7147,10 +7124,8 @@ msgstr ""
 
 #. Local Address dialog: generic error after Save.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
-#, fuzzy
-#| msgid "Those filters could not be saved."
 msgid "The local address could not be saved."
-msgstr "Šių filtrų nepavyko išsaugoti."
+msgstr "Nepavyko išsaugoti vietinio adreso."
 
 #. Status line after saving a local address that did not respond (e.g. typed while away from home).
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
