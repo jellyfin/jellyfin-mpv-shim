@@ -232,6 +232,7 @@ PLAYER_CALLBACKS = [
     "on_nav_command",
     "on_load_start",
     "on_load_error",
+    "on_start_ended",
     "on_decorations_changed",
     "on_syncplay_change",
 ]

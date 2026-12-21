@@ -187,6 +187,9 @@ CONTRACT = [
 
 # Playback tier: a real mpv, so once per backend under xvfb.
 PER_BACKEND = [
+    # #887: the tuner a channel holds is released by the channel cast over
+    # it. Needs JMS_E2E_SERVER_ONE_TUNER; the release gate must not skip it.
+    "tests.e2e.test_live_tv_one_tuner",
     "tests.e2e.test_playback_advance",
     "tests.e2e.test_playback_eof",
     "tests.e2e.test_playback_failure",

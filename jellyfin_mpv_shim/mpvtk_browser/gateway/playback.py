@@ -12,6 +12,19 @@ from .base import GatewayCore
 log = logging.getLogger("mpvtk_browser.gateway.playback")
 
 
+def deps_player():
+    from ...player import playerManager
+    return playerManager
+
+
+def _nothing_started():
+    # No start was made, so none will end the click's spinner.
+    try:
+        deps_player().nothing_started()
+    except Exception:
+        log.error("mpvtk could not end the spinner", exc_info=True)
+
+
 class PlaybackMixin(GatewayCore):
     def on_browse_enter(self, page=True):
         """The answer, and ``page``, are `set_browse_window`'s."""
@@ -169,14 +182,27 @@ class PlaybackMixin(GatewayCore):
             return None
 
     def cancel_load(self):
-        """Abandon a playback start still in flight. Takes no player lock, so
-        it is safe from the loop thread while the load holds one."""
+        """The loading screen's Cancel: a Stop like any other. It cancels
+        the start in flight, or stops the film the start became a moment
+        ago, which would otherwise play under the library. Takes no player
+        lock, so it is safe from the loop thread while the load holds one."""
         from ...player import playerManager
         try:
-            return playerManager.cancel_load()
+            # Queued as a plain task, never `_act`: this screen enters the
+            # library at once, which ends the HUD session, and `_act`'s
+            # deferral drops what an ended session queued. The keyboard's
+            # Stop does the same (`_on_kb_stop`).
+            return playerManager.request_stop(
+                lambda: playerManager.put_task(playerManager.stop_to_browser))
         except Exception:
             log.error("could not cancel the load", exc_info=True)
             return False
+
+    def start_serial(self):
+        """How many playback starts the player has begun; read at a click,
+        so a start that ends can tell whether that spinner is its own."""
+        from ...player import playerManager
+        return playerManager._start_serial
 
     def retry_playback(self, force_transcode=False):
         """Re-attempt the start that just failed, optionally forcing the
@@ -247,12 +273,16 @@ class PlaybackMixin(GatewayCore):
                     and syncManager.is_complete(first, ANY_SERVER)):
                 log.warning("mpvtk play: no connected client for %s and no "
                             "local copy of %s", server_uuid, first)
+                _nothing_started()
                 return
+        started = False
         try:
-            start_playback(
+            started = start_playback(
                 client, list(item_ids), start_index=start_index,
                 offset_ticks=offset_ticks, aid=aid, sid=sid, srcid=srcid,
                 explicit_tracks=(aid is not None or sid is not None),
                 pause_stills=pause_stills)
         except Exception:
             log.error("mpvtk browser failed to start playback", exc_info=True)
+        if not started:
+            _nothing_started()

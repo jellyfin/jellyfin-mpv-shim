@@ -767,6 +767,9 @@ class EndOfQueueTest(unittest.TestCase):
             def set_played(self):
                 pass
 
+            def stream_release(self):
+                return self.terminate_transcode
+
             def terminate_transcode(self):
                 self.terminated = True
 

@@ -586,6 +586,9 @@ class OfflineVideo(Video):
     def terminate_transcode(self):
         pass  # nothing to tear down for a local file
 
+    def stream_release(self):
+        return self.terminate_transcode
+
     def get_intro(self, media_source_id):
         """Media segments cached beside the file at download time.
 

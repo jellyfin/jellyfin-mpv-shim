@@ -74,9 +74,15 @@ def _pm(profiles):
     pm._mpv_alive = True
     pm.should_send_timeline = False
     pm.start_time = 0.0
-    pm._load_cancelled = False
     pm._start_in_progress = False
     pm._track_memory = None
+    pm.on_start_ended = None
+    pm.on_playstate = None     # the stopped push a start that ends makes
+    # A cancelled start asks whether to leave a SyncPlay group.
+    pm.syncplay = type("S", (), {"is_enabled": lambda _s: False})()
+    # A cancelled start releases what its negotiation opened, on the
+    # reporter's FIFO.
+    pm._reporter = NS(submit=lambda fn, name: fn())
     pm.menu = NS(profile_manager=profiles)
     pm.seen = []
     pm._play_media = lambda video, url, *a, **kw: pm.seen.append(
@@ -95,6 +101,8 @@ def _video():
         aid=None, sid=None,
         get_playback_url=lambda: "https://s.invalid/Videos/1/stream",
         resolve_tracks_for_negotiation=lambda: None,
+        terminate_transcode=lambda: None,
+        stream_release=lambda: (lambda: None),
     )
 
 
@@ -189,7 +197,7 @@ class ASlowLookupDoesNotHoldTheStartTest(unittest.TestCase):
         profiles = _Profiles()
 
         def cancel_meanwhile(item, client=None):
-            pm._load_cancelled = True
+            pm.cancel_load()
 
         profiles.warm_library_scope = cancel_meanwhile
         pm = _pm(profiles)

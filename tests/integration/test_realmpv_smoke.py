@@ -230,6 +230,9 @@ class RealVideo:
     def set_played(self, value=True):
         self.played.append(value)
 
+    def stream_release(self):
+        return self.terminate_transcode
+
     def terminate_transcode(self):
         pass
 

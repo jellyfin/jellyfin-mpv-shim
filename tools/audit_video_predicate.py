@@ -62,7 +62,6 @@ DECLARED = {
     ("player.py", "update"): "playback; the item being polled",
     ("player.py", "watched_skip"): "playback; acts on the current item",
     ("player.py", "unwatched_quit"): "playback; acts on the current item",
-    ("player.py", "get_video_attr"): "playback; reads the current item",
     ("player.py", "playback_started"): (
         "playback; a start that failed owes no stop_cmd. Audio counts"),
     ("player.py", "_maybe_save_volume"): (

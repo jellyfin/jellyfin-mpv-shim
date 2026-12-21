@@ -375,8 +375,8 @@ def _sharp_darwin_icon(icon_cls):
     """
     import io
 
-    import AppKit
-    import Foundation
+    import AppKit  # type: ignore[import-not-found]
+    import Foundation  # type: ignore[import-not-found]
 
     class SharpIcon(icon_cls):
         def _assert_image(self):

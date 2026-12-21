@@ -97,7 +97,9 @@ class _Window:
             time.sleep(0.005)
 
         def finish(succeed):
-            if succeed:
+            if succeed == "fail":
+                self.pm._load_failed.set()      # mpv refused the file
+            elif succeed:
                 self.pm._player.fire_property("duration", 100.0)
             else:
                 self.pm.cancel_load()
@@ -234,16 +236,33 @@ class AStartOverAPageTest(unittest.TestCase):
         win.picture()
         for _round in range(3):
             finish = win.loading()
-            win.pm._start_in_progress = True      # play() sets it
             self.assertIsNone(win.pm.set_browse_window(True))
             del told[:]
             finish(False)
-            win.pm._start_in_progress = False
             deadline = time.monotonic() + 5
             while not told and time.monotonic() < deadline:
                 time.sleep(0.005)
             self.assertEqual([True], told[-1:], "nobody was told")
             self.assertIs(True, win.pm.set_browse_window(True))
+            win.pm.show_picture("/x.invalid/page.png")
+
+    def test_a_failed_one_says_so_too(self):
+        """do-not-fix F70: the start failed rather than being cancelled, and
+        nobody had asked for the window while it ran."""
+        win = _Window(self)
+        told = []
+        win.pm._notify_load_error = lambda *a, **k: None
+        win.pm.on_playstate = lambda p: told.append(bool(p.get("stopped")))
+        win.picture()
+        for _round in range(3):
+            finish = win.loading()
+            del told[:]
+            finish("fail")
+            deadline = time.monotonic() + 5
+            while not told and time.monotonic() < deadline:
+                time.sleep(0.005)
+            self.assertEqual([True], told[-1:], "nobody was told")
+            win.pm.set_browse_window(True)
             win.pm.show_picture("/x.invalid/page.png")
 
     def test_the_page_is_not_lost_before_the_start_is_loading(self):

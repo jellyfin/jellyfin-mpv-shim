@@ -863,6 +863,8 @@ class TheReportingPathsActuallyCallItTest(unittest.TestCase):
         pm.syncplay.is_enabled.return_value = False
         video = mock.Mock()
         video.client = mock.Mock() if online else None
+        # A bare Mock answers these with a truthy Mock: "already reported".
+        video.stop_reported = video.stream_released = False
         video.is_photo = False
         video.playback_info = {"PlaySessionId": "s"}
         video.item_id = "ep1"
@@ -1061,7 +1063,7 @@ class StreamingSomethingYouAlsoHoldTest(unittest.TestCase):
         # the line under test.
         video = mock.Mock(spec=["client", "is_photo", "playback_info",
                                 "item_id", "is_transcode",
-                                "terminate_transcode"])
+                                "terminate_transcode", "stream_release"])
         video.client = mock.Mock()
         video.is_photo = False
         video.is_transcode = False
@@ -2116,6 +2118,7 @@ class ExplicitMarksLandAfterTheStopReportTest(unittest.TestCase):
         video = mock.Mock()
         video.client = mock.Mock()
         video.client.jellyfin = jf
+        video.stop_reported = video.stream_released = False
         video.is_photo = False
         video.playback_info = {"PlaySessionId": "s"}
         video.item_id = "ep1"

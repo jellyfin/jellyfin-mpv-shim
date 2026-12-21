@@ -932,7 +932,7 @@ class PhotoPauseRuleTest(unittest.TestCase):
 
         from jellyfin_mpv_shim.player import PlayerManager
 
-        source = inspect.getsource(PlayerManager._play_media)
+        source = inspect.getsource(PlayerManager._load_and_commit)
         self.assertIn(
             "self.set_paused(hold_still, False)", source,
             "the initial unpause in _play_media no longer consults the "
@@ -1087,9 +1087,9 @@ class PhotoDisplayDurationTest(unittest.TestCase):
 
         from jellyfin_mpv_shim import player as player_mod
 
-        src = inspect.getsource(player_mod.PlayerManager._play_media)
+        src = inspect.getsource(player_mod.PlayerManager._load_and_commit)
         self.assertLess(src.index("image_display_duration"),
-                        src.index("self._player.play(self.url)"))
+                        src.index("self._load_url(self.url, offset)"))
 
     def test_the_setting_is_typed_and_documented(self):
         """settings_base only coerces the types in object_types, so an

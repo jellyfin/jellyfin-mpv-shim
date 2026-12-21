@@ -147,7 +147,6 @@ def _play(source, streams, alive=True, header='MediaBrowser Token="%s"' % TOKEN,
     pm._mpv_alive = alive
     pm.should_send_timeline = False
     pm.start_time = 0.0
-    pm._load_cancelled = False
     pm._start_in_progress = False
     pm._track_memory = None
     pm.menu = None
