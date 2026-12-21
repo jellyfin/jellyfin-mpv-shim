@@ -151,6 +151,7 @@ class ComicPage(Page):
         leaves the comic behind the library grid (``docs/readers.md`` §5.2);
         and the extracted pages are files, which nothing else will delete.
         """
+        super().close()
         self.route.pop("_showing", None)
         # The error described a page of the archive we are about to give up,
         # and the re-open on the way back in is `_error`-guarded. Keeping it

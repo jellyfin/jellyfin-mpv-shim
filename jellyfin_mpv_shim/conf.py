@@ -796,6 +796,10 @@ class Settings(SettingsBase):
     #: of the caption, which is part of `StripStore._tile_key`, so a flipped
     #: value misses the cache on its own.
     clock_12h: bool = False
+    #: Lines of an item's description shown before Show more; 0 is no
+    #: limit. 6 is jellyfin-web's detail clamp on a wide window
+    #: (librarybrowser.scss). Read at render, so it applies live.
+    overview_max_lines: int = 6
     #: Left-click on the video toggles pause (#669).
     #:
     #: On -- the default, and what this client has always done -- the

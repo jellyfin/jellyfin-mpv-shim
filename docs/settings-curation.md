@@ -105,6 +105,7 @@ picked was the wrong one or whether the control does nothing.
 | `poster_scale` (Cover Size) | `apply_cover_size()` |
 | `ui_text_scale`, `ui_text_min` | toolkit type scale **and** `apply_cover_size()` |
 | `logo_legibility_*` | `apply_logo_legibility()` → `StripStore.retag()` |
+| `overview_max_lines` | read at render, so the next frame draws it |
 | `clock_12h` | nothing — the air time is *in* the tile's cache key, so the row recomposites by itself; see below |
 | `theme` | colours only — see below |
 | `reader_font_size`, `reader_theme`, `reader_justify` | re-read every frame by the reader |

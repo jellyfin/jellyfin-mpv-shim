@@ -177,6 +177,8 @@ for you when one changes.
   stay visible. Default: `true`
 - `logo_legibility_library` - The same for libraries drawing **Logo** artwork. Default: `false`
   - Also on the library's **View** menu.
+- `overview_max_lines` - Lines of a description shown before a **Show more** button, on every
+  page that has one. `0` shows it in full. Default: `6`
 - `clock_12h` - Show times as `8:30 PM` instead of `20:30`. Default: `false`
 
 ### Reading

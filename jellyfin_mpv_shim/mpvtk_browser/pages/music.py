@@ -114,8 +114,9 @@ class MusicPage(Page):
             # arriving from a caller rather than from the scale.
             avail = (self.ctx.art.tiles.body_w(width) if pad is None
                      else chrome.body_width(width, pad))
-            out.append(chrome.overview_paragraph(overview, 15,
-                                        max(120, avail - indent)))
+            out.extend(chrome.overview_paragraph(
+                overview, 15, max(120, avail - indent), self.route,
+                self.ctx.invalidate))
         return out
 
 
