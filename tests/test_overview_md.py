@@ -612,7 +612,7 @@ class OneDrawerTest(unittest.TestCase):
         import pathlib
         root = pathlib.Path(md.__file__).parents[1]
         callers = sorted(
-            str(p.relative_to(root)) for p in root.rglob("*.py")
+            p.relative_to(root).as_posix() for p in root.rglob("*.py")
             if "overview_md.block(" in p.read_text(encoding="utf-8"))
         self.assertEqual(["components/chrome.py"], callers)
 
