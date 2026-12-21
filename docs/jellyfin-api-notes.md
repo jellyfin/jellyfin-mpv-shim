@@ -931,3 +931,20 @@ jellyfin/jellyfin#18198 (open). `SyncPlayManager._seed_group_from_playback`
 sends the queue itself when the first queue after our own create is empty
 (then a Pause if we were paused: `SetNewQueue` always resumes, where the
 seed keeps `ResumePlaying = !IsPaused`), and `tests/e2e/test_syncplay_playback.py` covers both versions.
+
+## 17. A token is revoked per account and device, not per device
+
+Signing in revokes the token the **same account** last got on that device id, and nothing else.
+Measured 2026-12-19 on 12.2.0 and 10.11.11 with `AuthenticateByName` and a fresh device id:
+account X signs in, account Y signs in on the same id, and X's token still answers `/Users/Me`
+with 200 (Y's too). X signing in again is what makes X's first token 401, and Y's stays good.
+One account on two device ids keeps both (`docs/rulings-log.md` R4).
+
+So a profile holding two accounts for one server has **two live tokens**; neither is "the dead
+one". `tests/_fake_jellyfin.py` `FakeJellyfin.issue` revokes the same way.
+
+**The session is another matter, and the versions differ.** Same probe, `GET /Sessions?DeviceId=`
+with each token: on **10.11** the device has one session, and Y signing in takes it, so X's token
+works but X has no session (no casting to it, no remote control). On **12.2** each account gets a
+session of its own on the device id. That is why each local profile carries its own device id
+(`docs/architecture.md` section 7).

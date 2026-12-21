@@ -171,6 +171,7 @@ class FinalizeLoginOwnerTest(unittest.TestCase):
         cm = _bare_client_manager()
         with mock.patch("jellyfin_mpv_shim.clients.userManager") as um:
             um.active_id = "user-a"
+            um.find_dormant.return_value = None     # nothing set aside
             self.assertTrue(cm._finalize_login(_fake_authed_client(), "alice",
                                                Attempt("user-a")))
             um.append_credentials_for.assert_not_called()
@@ -184,6 +185,7 @@ class FinalizeLoginOwnerTest(unittest.TestCase):
         with mock.patch("jellyfin_mpv_shim.clients.userManager") as um:
             um.active_id = "user-b"  # switched away mid-login
             um.append_credentials_for.return_value = True
+            um.find_dormant.return_value = None     # nothing set aside
             self.assertTrue(cm._finalize_login(_fake_authed_client(), "alice",
                                                Attempt("user-a")))
             um.append_credentials_for.assert_called_once()

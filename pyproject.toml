@@ -17,12 +17,14 @@ classifiers = [
 dynamic = ["version"]
 dependencies = [
     "python-mpv>=1.0.8",
-    # >=1.20.2: get_play_info sends stream index 0, which is the first
+    # >=1.21.0: `tls_verify` honours auth.tls_server_ca without a client
+    # certificate (clients.client_factory sets it on its own).
+    # 1.20.2: get_play_info sends stream index 0, which is the first
     # sidecar track (docs/jellyfin-api-notes.md section 11). 1.20.1 stopped a
     # retried download appending to its partial first attempt. 1.19.0 brought
     # `discovery`, whose import is still guarded: a build that pins its own
     # wheel (the Flathub manifest) can be older than this line says.
-    "jellyfin-apiclient-python>=1.20.2",
+    "jellyfin-apiclient-python>=1.21.0",
     # >=1.5.0 for MPV.command_async (docs/track-selection.md section 7);
     # 1.4.0 brought MPV(discard_output=...), see mpv_options.build_mpv_options.
     "python-mpv-jsonipc>=1.5.0",

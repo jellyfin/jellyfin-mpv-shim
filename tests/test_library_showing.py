@@ -248,6 +248,103 @@ class NavBackKeyTest(unittest.TestCase):
         self.assertIsNone(Settings.kb_nav_back)
 
 
+class PadBackTest(unittest.TestCase):
+    """#880, the owner's picks: pad Back over a film with nothing open stops
+    to the library; in the library it only goes back, never leaving
+    fullscreen; music and audiobooks keep the browser's Back. Keyboard ESC
+    is unchanged (#762, R37).
+
+    The renderer's input is ACTIVE in each of these unless a case says
+    otherwise: inactive, a library-root press never reaches the keypress
+    branch it must avoid, and passes without testing anything."""
+
+    def _pm(self, video, input_active=True, nav_back=False):
+        pm = _pm(video)
+        pm.mpvtk_active = True
+        pm.fullscreen_disable = False
+        pm.menu = types.SimpleNamespace(is_menu_shown=False,
+                                        menu_action=lambda a: None)
+        pm._player = _RecordingPlayer()
+        pm.tasks = []
+        pm.put_task = lambda fn, *a: pm.tasks.append(fn.__name__)
+        pm.nav = []
+        pm.on_nav_back = lambda: pm.nav.append(1) or nav_back
+        pm._mpvtk_userdata = lambda prop: input_active
+        return pm
+
+    FILM = _video(MediaType="Video", Type="Movie")
+
+    def test_over_a_film_it_stops_to_the_library(self):
+        for active in (True, False):
+            with self.subTest(input_active=active):
+                pm = self._pm(self.FILM, input_active=active)
+                pm.menu_action("padback")
+                self.assertEqual(["stop_to_browser"], pm.tasks)
+                self.assertEqual([], pm._player.commands,
+                                 "it wrote to the player (fullscreen, ESC)")
+                self.assertFalse(pm.fullscreen_disable)
+
+    def test_music_and_audiobooks_never_stop(self):
+        for kind in ("Audio", "AudioBook"):
+            pm = self._pm(_video(MediaType="Audio", Type=kind))
+            for _ in range(3):
+                pm.menu_action("padback")
+            self.assertEqual([], pm.tasks, kind)
+            self.assertEqual([1, 1, 1], pm.nav, "the browser's Back, each time")
+            self.assertEqual([], pm._player.commands)
+
+    def test_at_the_library_root_it_only_goes_back(self):
+        pm = self._pm(None)
+        for _ in range(3):
+            pm.menu_action("padback")
+        self.assertEqual([1, 1, 1], pm.nav)
+        self.assertEqual([], pm._player.commands,
+                         "pad Back at the root sent ESC or left fullscreen")
+        self.assertEqual([], pm.tasks)
+
+    def test_the_osd_menu_takes_it_as_back(self):
+        pm = self._pm(self.FILM)
+        actions = []
+        pm.menu = types.SimpleNamespace(is_menu_shown=True,
+                                        menu_action=actions.append)
+        pm.menu_action("padback")
+        self.assertEqual(["back"], actions)
+        self.assertEqual([], pm.tasks)
+
+    def test_the_remotes_back_at_the_root_is_still_esc(self):
+        """The owner's root pick was for the pad: the phone's Back there is
+        still ESC, fullscreen fallback and all."""
+        pm = self._pm(None)
+        pm.menu_action("back")
+        self.assertEqual([("keypress", "ESC")], pm._player.commands)
+
+    def test_the_remotes_back_over_a_hidden_hud_stops(self):
+        pm = self._pm(self.FILM, input_active=False)
+        pm.menu_action("back")
+        self.assertEqual(["stop_to_browser"], pm.tasks)
+
+    def test_the_remotes_back_over_a_shown_hud_is_its_esc(self):
+        pm = self._pm(self.FILM, input_active=True)
+        pm.menu_action("back")
+        self.assertEqual([("keypress", "ESC")], pm._player.commands)
+        self.assertEqual([], pm.tasks)
+
+    def test_kb_nav_back_over_a_film_shares_the_ladder(self):
+        pm = self._pm(self.FILM, input_active=False)
+        pm._on_nav_back_key()
+        self.assertEqual(["stop_to_browser"], pm.tasks)
+        pm = self._pm(self.FILM, input_active=True)
+        pm._on_nav_back_key()
+        self.assertEqual([("keypress", "ESC")], pm._player.commands)
+
+    def test_keyboard_esc_over_a_film_still_never_stops(self):
+        """R37: ESC leaves fullscreen and that is all."""
+        pm = self._pm(self.FILM, input_active=False)
+        pm._on_menu_esc()
+        self.assertIn(("set", "fullscreen", "no"), pm._player.commands)
+        self.assertEqual([], pm.tasks)
+
+
 class NavCommandTest(unittest.TestCase):
     def _command(self, video, action):
         calls = []

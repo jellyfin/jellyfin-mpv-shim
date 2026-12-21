@@ -2045,8 +2045,10 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         """
         if self.menu.is_menu_shown:
             self.menu.menu_action("back")
-        else:
-            self._nav_back()
+        elif not self._nav_back() and self._video_on_screen():
+            # Over a film: the remote's Back ladder -- ESC to a shown HUD,
+            # stop to the library from a hidden one (#880).
+            self.menu_action("back")
 
     def _on_menu_ok(self):
         """ENTER: confirm the OSD menu, and nothing else.
@@ -6344,7 +6346,7 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
     #: be opening a library page behind a film nobody asked to leave.
     _NAV_COMMANDS_WHILE_PLAYING = ("home",)
 
-    _MENU_ALIAS = {"settings": "home"}
+    _MENU_ALIAS = {"settings": "home", "padback": "back"}
 
     def _nav_command(self, action):
         handler = self.on_nav_command
@@ -6433,7 +6435,7 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         """True while the playback HUD is attached but hidden: remote
         Move*/Select should reach the renderer's summon bindings (the
         first press shows the HUD) instead of acting as seek keys.
-        Back keeps its stop-to-browser meaning while hidden."""
+        Back stops to the browser while hidden (`menu_action`)."""
         return self._mpvtk_userdata("user-data/mpvtk/hud")
 
     def menu_action(self, action):
@@ -6457,6 +6459,16 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
             return
         if self.menu.is_menu_shown:
             self.menu.menu_action(self._MENU_ALIAS.get(action, action))
+        elif action == "padback":
+            # The pad's Back where no layer of the renderer's own holds ESC
+            # (`renderer.lua`, the mpvtk-gamepad handler). Never re-issued
+            # as ESC, so it never leaves fullscreen (owner, #880): over a
+            # film it stops to the library, otherwise it is the library's
+            # back -- which music and audiobooks keep.
+            if self._video_on_screen():
+                self._on_kb_stop()
+            else:
+                self._nav_back()
         elif action in self._NAV_COMMANDS and self._nav_command(action):
             pass    # the in-window UI has its own home / settings pages
         elif ((action in self._NAV_KEYPRESS or action == "ok")
@@ -6485,14 +6497,19 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
             # message, NOT keypresses — the idle renderer only grabs
             # the configured wake key, so a keypress would fall through
             # to mpv defaults. Select also toggles pause/play (and
-            # accepts a showing skip button). Back keeps its
-            # stop-to-browser meaning while hidden.
+            # accepts a showing skip button). Back is the branch below.
             try:
                 self.script_message(
                     "mpvtk-hud-summon",
                     "select" if action == "ok" else "nav")
             except Exception:
                 log.debug("hud summon failed", exc_info=True)
+        elif (action == "back" and self.mpvtk_active
+              and self._video_on_screen()):
+            # Over a film with nothing of ours open (an open layer makes
+            # input active, and Back is then its ESC, above): stop to the
+            # library, as the HUD's back arrow does (#880).
+            self._on_kb_stop()
         else:
             # No in-window UI (CLI / Tk / mid-playback): "settings" keeps its
             # historical meaning of opening the OSD menu, which is the only

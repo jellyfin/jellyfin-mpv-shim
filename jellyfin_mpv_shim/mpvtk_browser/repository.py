@@ -27,6 +27,7 @@ from ..constants import (offline_playlist_id, split_offline_playlist_id,
                          USER_APP_NAME, CLIENT_VERSION, USER_AGENT,
                          OFFLINE_SERVER_UUID)
 from ..i18n import _
+from ..utils import apply_server_tls
 from ..sync.db import (NO_ACTOR, STORE_DIR, SyncDB, STATUS_COMPLETE,
                        filing_state, playlist_art_dir, season_art_dir,
                        series_art_dir)
@@ -115,7 +116,9 @@ GRID_FIELDS = "PrimaryImageAspectRatio,MediaSourceCount,CanDelete"
 BOOKS_GRID_FIELDS = GRID_FIELDS + ",Overview"
 
 # What a library's grid lists, by collection type -- jellyfin-web's default
-# tab for that view (LibraryTab.Movies -> Movie, and so on).
+# tab for that view (LibraryTab.Movies -> Movie, and so on). Music Videos is
+# deliberately absent: web's default tab there is Folders, and a typed query
+# flattens an artist's folder into its videos (#877).
 #
 # Naming the type is a performance fix as much as a parity one. Without it the
 # query is answered with the library's own folders too, and the server builds
@@ -124,17 +127,16 @@ BOOKS_GRID_FIELDS = GRID_FIELDS + ",Overview"
 # of it. The recursion is what keeps the *contents* the same afterwards --
 # films inside those folders are still listed, just as films.
 #
-# Absent means "list this folder exactly as it is": Home Videos, photos and
-# mixed libraries are browsed BY folder, and flattening them would destroy
-# the only structure they have. Web does the same (its Folders tab passes
-# recursive: false and no type filter). Only a library ROOT carries a
+# Absent means "list this folder exactly as it is": Home Videos, Music
+# Videos, photos and mixed libraries are browsed BY folder, and flattening
+# them would destroy the only structure they have. Web does the same (its
+# Folders tab passes recursive: false). Only a library ROOT carries a
 # collection type -- a folder inside one has none, see MpvtkBrowser.open_item
 # -- so this can never flatten a folder the user opened.
 LIBRARY_ITEM_TYPES = {
     "movies": "Movie",
     "tvshows": "Series",
     "music": "MusicAlbum",
-    "musicvideos": "MusicVideo",
     "boxsets": "BoxSet",
 }
 
@@ -383,7 +385,7 @@ CHANNEL_LISTING = 1000
 class ServerConn:
     """A single browse-only connection to one Jellyfin server."""
 
-    def __init__(self, info: dict, device_id: str, player_name: str, verify_ssl: bool):
+    def __init__(self, info: dict, device_id: str, player_name: str):
         self.uuid = info["uuid"]
         self.name = info.get("name") or info.get("address")
         self.address = info["address"].rstrip("/")
@@ -393,7 +395,8 @@ class ServerConn:
         client = JellyfinClient(allow_multiple_clients=True)
         client.config.app(USER_APP_NAME, CLIENT_VERSION, player_name, device_id)
         client.config.data["http.user_agent"] = USER_AGENT
-        client.config.auth(self.address, self.user_id, self.token, verify_ssl)
+        client.config.auth(self.address, self.user_id, self.token)
+        apply_server_tls(client.config.data)
         # We already hold a valid token, so skip authenticate() and just bring up
         # the HTTP session. Browse-only: no websocket, no capability registration.
         client.logged_in = True
@@ -518,7 +521,7 @@ class LibrarySource:
     #: honest question is not which source this is but what it can do.
     supported_filters = SUPPORTED_FILTERS
 
-    def __init__(self, servers, device_id: str, player_name: str, verify_ssl: bool):
+    def __init__(self, servers, device_id: str, player_name: str):
         self._conns = {}
         self._order = []
         # uuid -> (layout, latest_excludes). Two small requests that every home
@@ -539,7 +542,7 @@ class LibrarySource:
         self._has_live_tv: dict[str, bool] = {}
         for info in servers:
             try:
-                conn = ServerConn(info, device_id, player_name, verify_ssl)
+                conn = ServerConn(info, device_id, player_name)
             except Exception:
                 log.error("Failed to connect browse client for %s", info.get("name"),
                           exc_info=True)

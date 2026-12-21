@@ -119,5 +119,88 @@ class AfterTryAnywayTest(_SignInCase):
         self.assertEqual([], self.srv.seen)
 
 
+class AnotherPersonReplacesTheLoginTest(_SignInCase):
+    """Another account signing in replaces the profile's login under a fresh
+    uuid (owner, 2026-12-19). The catalog attributes by account, (ServerId,
+    UserId): through alice, bob, then alice again, the download stays filed
+    as alice's request, no watched state lands on bob, and her unsent mark is
+    sent as her and never as bob. Listing is not per account: the copy is on
+    the machine and the offline library shows it to whoever is signed in to
+    that server (docs/offline-sync.md, the shared-machine rules)."""
+
+    def setUp(self):
+        super().setUp()
+        patcher = mock.patch.object(users, "userManager", self.um)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.sync = sync_manager.SyncManager()
+        self.sync.root = tmp.name
+        self.sync.db = SyncDB(os.path.join(tmp.name, "c.db"),
+                              actor_for=self.um.actor_for,
+                              merged_logins=self.um.merged_logins)
+        self.addCleanup(self.sync.db.close)
+        self.sync.get_clients = lambda: self.cm.clients
+        self.sync.get_client = self.cm.clients.get
+        self.sync._notify_change = lambda: None
+        self.sync.credential_client = self.cm.credential_client
+        self.assertTrue(self.cm.connect_client(self.cm.credentials[0]))
+        self.ask_for("held", "SRV")
+        path = os.path.join(tmp.name, "held.mkv")
+        with open(path, "wb") as f:
+            f.write(b"0" * 100)
+        self.sync.db.update("held", status="complete", file_path=path,
+                            downloaded_bytes=100)
+
+    def ask_for(self, item, server):
+        uuid = self.cm.credentials[0]["uuid"]
+        dto = dict(pl_item(item), ServerId=server)
+        self.sync.get_client = lambda _uuid: FakeClient(_Items(dto))
+        try:
+            return self.sync.enqueue(uuid, item, "Movie")
+        finally:
+            self.sync.get_client = self.cm.clients.get
+
+    def sent_as(self):
+        """Whose token every request naming the item went out with."""
+        return {self.srv.tokens.get(token, ("?",))[0]
+                for _door, path, token in self.srv.seen if "held" in path}
+
+    def check_still_alices(self, step):
+        row = self.sync.db.get("held")
+        self.assertEqual(("SRV", "id-alice"), (row["requested_server_id"],
+                                               row["requested_user_id"]),
+                         step)
+        self.assertFalse(self.sync.db.userdata("held", actor=("SRV", "id-bob"))
+                         .get("played"), step)
+        source = OfflineLibrarySource(
+            self.sync.db.path, actor_on=self.um.actor_on,
+            server_name=self.um.server_name_for)
+        self.assertIsNotNone(source.get_item("offline", "held"), step)
+
+    def test_alices_download_and_mark_stay_hers(self):
+        self.sync.db.upsert_playstate("held", actor=("SRV", "id-alice"),
+                                      played=True, deliberate=True)
+        self.check_still_alices("alice")
+        uuids = [self.cm.credentials[0]["uuid"]]
+        for who in ("bob", "alice"):
+            self.srv.seen.clear()
+            new, reason = self.cm.reauthenticate(uuids[-1], who, "pw")
+            self.assertIsNone(reason)
+            uuids.append(new)
+            self.wait(lambda: list(self.cm.clients) == [new], "connected")
+            self.sync._sync_playstate()
+            self.check_still_alices(who)
+            if who == "bob":
+                self.assertEqual(set(), self.sent_as(), "sent as bob")
+                self.assertEqual(1, len(self.sync.db.list_playstate()),
+                                 "alice's mark is still owed")
+            else:
+                self.assertEqual({"id-alice"}, self.sent_as())
+                self.assertEqual([], self.sync.db.list_playstate())
+        self.assertEqual(3, len(set(uuids)))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -244,7 +244,7 @@ class ReauthenticationKeepsTheIdentityTest(unittest.TestCase):
         mgr.credentials = [{"uuid": "keep-me", "Id": "s1",
                             "address": "http://h:8096", "username": "izzie"}]
         mgr.saved = []
-        mgr.save_credentials = lambda: mgr.saved.append(
+        mgr.save_credentials = lambda waking=None, forget_dormant=False: mgr.saved.append(
             [dict(c) for c in mgr.credentials])
         mgr.connect_client = lambda server, do_retries=True: True
         mgr.disconnected = []
@@ -517,7 +517,7 @@ class RecoveryController(FakeController):
     reauth_reason = None
 
     def reauthenticate(self, uuid, username, password, address=None,
-                       attempt=None):
+                       attempt=None, route=None):
         self.sign_ins.finish(attempt)
         self.reauthed.append((uuid, username, password, address))
         if self.reauth_reason:
@@ -1526,7 +1526,7 @@ class ALateLocalityAnswerKnowsItIsLateTest(unittest.TestCase):
         mgr._switch_lock = threading.RLock()
         mgr.credentials = [{"uuid": "u1"}]
         mgr.usernames = {}
-        mgr.save_credentials = lambda: None
+        mgr.save_credentials = lambda waking=None, forget_dormant=False: None
         # Through the real `_disconnect_client`, which touches the client it
         # removes -- a bare sentinel would take the teardown down an error
         # path and never reach the state this is about.
@@ -1752,7 +1752,7 @@ class AVerdictDoesNotOutliveItsProfileTest(unittest.TestCase):
         mgr.sign_ins = SignInSlot()
         mgr.clients = {}
         mgr.usernames = {}
-        mgr.save_credentials = lambda: None
+        mgr.save_credentials = lambda waking=None, forget_dormant=False: None
         # The connect is the subject of other tests; here what matters is the
         # state the switch leaves *before* one lands, which is the window the
         # Servers tab draws in.
@@ -1841,14 +1841,14 @@ class TheCliSignsBackInWithoutChangingTheIdentityTest(unittest.TestCase):
 
     def test_a_wrong_password_leaves_the_saved_login_alone(self):
         mgr = self._manager(token=False)
-        self.assertFalse(mgr._update_account("http://h:8096", "izzie", "typo"))
+        self.assertFalse(mgr._update_account("http://h:8096", "izzie", "typo")[0])
         self.assertEqual([c["uuid"] for c in mgr.credentials], ["keep-me"],
                          "a mistyped password deleted the working credential")
         self.assertEqual(mgr.credentials[0].get("address"), "http://h:8096")
 
     def test_a_successful_update_keeps_the_uuid(self):
         mgr = self._manager()
-        self.assertTrue(mgr._update_account("http://h:8096", "izzie", "pw"))
+        self.assertTrue(mgr._update_account("http://h:8096", "izzie", "pw")[0])
         self.assertEqual([c["uuid"] for c in mgr.credentials], ["keep-me"],
                          "the CLI re-login orphaned every download from this "
                          "server")
@@ -1859,7 +1859,7 @@ class TheCliSignsBackInWithoutChangingTheIdentityTest(unittest.TestCase):
         refuse is never handed the user's credentials."""
         mgr = self._manager()
         self.auth.server_id = "s2"
-        self.assertFalse(mgr._update_account("http://h:8096", "izzie", "pw"))
+        self.assertFalse(mgr._update_account("http://h:8096", "izzie", "pw")[0])
         self.assertEqual(self.auth.logged_in, [])
         self.assertEqual([c.get("Id") for c in mgr.credentials], ["s1"])
 
@@ -1868,7 +1868,7 @@ class TheCliSignsBackInWithoutChangingTheIdentityTest(unittest.TestCase):
         credential itself, so this branch is the defensive one -- and it has to
         stay False, or an account nobody has would be reported as updated."""
         mgr = self._manager()
-        self.assertFalse(mgr._update_account("http://elsewhere", "izzie", "pw"))
+        self.assertFalse(mgr._update_account("http://elsewhere", "izzie", "pw")[0])
 
 
 class AClientWeDoNotKeepIsStoppedTest(unittest.TestCase):
@@ -1961,7 +1961,7 @@ class AClientWeDoNotKeepIsStoppedTest(unittest.TestCase):
         mgr.usernames = {}
         mgr.credentials = [{"uuid": "keep-me", "Id": "s1",
                             "address": "http://h:8096", "username": "izzie"}]
-        mgr.save_credentials = lambda: None
+        mgr.save_credentials = lambda waking=None, forget_dormant=False: None
         mgr.setup_client = lambda client, server, do_retries=True: None
         mgr._spawn = lambda target, name, args=(): None
         mgr.client_factory = Client
@@ -1972,6 +1972,7 @@ class AClientWeDoNotKeepIsStoppedTest(unittest.TestCase):
         um = mock.patch.object(clients, "userManager")
         self.um = um.start()
         self.um.active_id = "local"
+        self.um.find_dormant.return_value = None      # nothing set aside
         self.addCleanup(um.stop)
         return mgr
 

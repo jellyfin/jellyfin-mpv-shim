@@ -483,6 +483,63 @@ class TheBackButtonDuringMusicTest(_MusicMixin, _InputCase):
         self.assertEqual(0, self.app.quit(timeout=30))
 
 
+PAD_BACK = "GAMEPAD_ACTION_RIGHT"
+
+
+class ThePadBackLeavesAFilmTest(_InputCase):
+    """#880 (R43): pad Back over a film peels the HUD first, then stops to the
+    library; keyboard ESC over a film still never stops it. The first run of
+    this was also the probe of whether a synthetic `keypress` of a gamepad
+    key name fires the renderer's binding on this mpv."""
+
+    CONF = {"hud_hide_secs": 1.5}
+
+    def still_playing(self):
+        was = self.time_pos()
+        self.assertTrue(_e2e.wait_for(lambda: self.time_pos() > was + 1,
+                                      timeout=10), "the film stopped")
+        self.assertFalse(self.app.prop("idle-active"))
+
+    def back_in_the_library(self, what):
+        self.app.wait_for(lambda f: self.app.prop("idle-active") is True
+                          and _app.shown(f, "nav-settings"),
+                          timeout=30, what=what)
+
+    def test_back_hides_the_bar_then_leaves(self):
+        self.open_film()
+        self.play()
+        self.playing_for()
+        self.app.key("ESC")
+        self.still_playing()
+
+        self.app.summon_hud()
+        self.app.key(PAD_BACK)
+        self.app.wait_for(lambda f: not f.get("phud_shown"), timeout=5,
+                          what="pad Back to hide the bar")
+        self.still_playing()
+        self.app.key(PAD_BACK)
+        self.back_in_the_library("pad Back to leave the film")
+        self.assertEqual(0, self.app.quit(timeout=30))
+
+
+class ThePadBackDuringMusicTest(_MusicMixin, _InputCase):
+    """The invariant: music keeps the browser's Back, and pad Back never
+    stops it."""
+
+    def test_it_goes_back_and_the_music_plays_on(self):
+        self.play_album()
+        self.assertTrue(_app.shown(self.app.frame(), "album-play"))
+        self.app.key(PAD_BACK)
+        self.app.wait_for(lambda f: not _app.shown(f, "album-play")
+                          and _app.shown(f, "nav-settings"), timeout=10,
+                          what="pad Back to leave the album page")
+        for _ in range(2):
+            self.app.key(PAD_BACK)
+        self.assertTrue(_app.shown(self.app.frame(), "np-stop"),
+                        "pad Back stopped the music")
+        self.assertEqual(0, self.app.quit(timeout=30))
+
+
 class TheImeFollowsTheTextBoxTest(unittest.TestCase):
     """#798: mpv >= 0.40 keeps the input method off its window unless
     `input-ime` is on, so CJK text could not be typed at all. A focused box

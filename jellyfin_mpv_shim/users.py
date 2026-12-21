@@ -80,7 +80,7 @@ def _twins(credentials):
 def _fold(twins):
     """One login out of several for one account. The first keeps its uuid;
     whatever can only be had once comes from the most recently used."""
-    from .clients import merge_addresses
+    from .clients import merge_addresses, needs_consent
 
     newest_last = list(twins)
     if all(c.get("DateLastAccessed") for c in twins):
@@ -104,6 +104,12 @@ def _fold(twins):
             if cred.get(key) is not None:
                 out[key] = cred[key]
     out["address"], out["local_address"] = address, local
+    # Signing in over the home address is a yes (docs/auth-headers.md
+    # section 5); 3.3.0 saved no answer on either twin.
+    if local in signed_in_at and not any(
+            c.get("allow_insecure_local") is not None for c in twins) \
+            and needs_consent(out):
+        out["allow_insecure_local"] = True
     tokens = []
     for cred in reversed(newest_last):
         for token in (cred.get("AccessToken"),
@@ -388,6 +394,7 @@ class UserManager:
                 # and the allow-list in conf.json is about those logins.
                 self._adopt_legacy_auto_download()
                 self._merge_twins()
+                self._set_aside_dormant()
                 self.save()
                 return
             # Repair a dangling active pointer.
@@ -396,6 +403,7 @@ class UserManager:
             self._loaded = True
             adopted = self._adopt_legacy_auto_download()
             merged = self._merge_twins()
+            merged = self._set_aside_dormant() or merged
             if recovered or adopted or merged:
                 # Put the recovered registry back where it belongs, so the
                 # next launch is an ordinary one rather than another restore.
@@ -428,6 +436,76 @@ class UserManager:
             changed = True
         return changed
 
+    def _set_aside_dormant(self):
+        """Leave one person's login per server on each profile.
+
+        v3.3.0 could save two people's logins for one server on a profile;
+        3.4.0 keeps one login per server there (owner, 2026-12-19). The
+        newest stays; each other is set aside in ``dormant``, where nothing
+        connects, syncs, lists or replaces it -- it is deleted with its
+        profile, and signing in as that person again swaps it back
+        (`_swap_dormant`). Owner, 2026-12-20: "Once a profile is marked
+        "dormant", it should be inert to all other functions except delete
+        and an eventual re-home function." Its downloads and unsent marks
+        are filed by (ServerId, UserId), not by login, and stay. Returns
+        whether anything changed."""
+        changed = False
+        for u in self.users:
+            creds = u["credentials"]
+            keep, by_server = [], {}
+            for cred in creds:
+                if cred.get("Id") and cred.get("UserId"):
+                    by_server.setdefault(cred["Id"], []).append(cred)
+            newest = {}
+            for server_id, group in by_server.items():
+                # Last used, by the rule `_fold` picks by: a twin merge has
+                # already moved a login to its first place.
+                if all(c.get("DateLastAccessed") for c in group):
+                    group = sorted(group, key=lambda c: c["DateLastAccessed"])
+                newest[server_id] = group[-1]
+            for cred in creds:
+                kept = newest.get(cred.get("Id"))
+                if (kept is not None and kept is not cred
+                        and cred.get("UserId")
+                        and cred["UserId"] != kept["UserId"]):
+                    asleep = u.setdefault("dormant", [])
+                    if not any(c.get("uuid") == cred.get("uuid")
+                               for c in asleep):
+                        asleep.append(cred)
+                    log.info("Set aside login %s: another account's login "
+                             "for that server is the newer one on this "
+                             "profile.", cred.get("uuid"))
+                    changed = True
+                else:
+                    keep.append(cred)
+            u["credentials"] = keep
+        return changed
+
+    def find_dormant(self, user_id, server_id, account_id):
+        """A copy of ``user_id``'s dormant login for that account on that
+        server, or None."""
+        with self._lock:
+            u = self.get(user_id)
+            for cred in (u or {}).get("dormant") or []:
+                if (cred.get("Id") == server_id
+                        and cred.get("UserId") == account_id):
+                    return dict(cred)
+            return None
+
+    @staticmethod
+    def _swap_dormant(u, waking):
+        """``waking`` = (uuid, sleepers): take that uuid out of the dormant
+        list and put ``sleepers`` (cleaned credentials) in it. Only ever in
+        the same write as the login list: a crash between two saves loses
+        a login or keeps it in both."""
+        if not waking:
+            return
+        woken_uuid, sleepers = waking
+        gone = {woken_uuid} | {c.get("uuid") for c in sleepers}
+        u["dormant"] = [c for c in u.get("dormant") or []
+                        if c.get("uuid") not in gone
+                        ] + [dict(c) for c in sleepers]
+
     def merged_logins(self):
         """Every folded uuid -> the uuid it was folded into, all profiles."""
         with self._lock:
@@ -457,6 +535,8 @@ class UserManager:
             # good: the catalog applies it on every open, so one restored
             # from its .bak is remapped too.
             "merged_logins": dict(u.get("merged_logins") or {}),
+            # Logins set aside, inert (`_set_aside_dormant`).
+            "dormant": list(u.get("dormant") or []),
         }
 
     @staticmethod
@@ -727,15 +807,24 @@ class UserManager:
         with self._lock:
             return self.credentials_of(self.active_id)
 
-    def set_active_credentials(self, credentials):
+    def set_active_credentials(self, credentials, waking=None,
+                               forget_dormant=False):
         """Replace the active user's stored credentials (already cleaned of
-        volatile runtime keys by the caller) and persist. Returns whether
-        that reached the disk."""
+        volatile runtime keys by the caller) and persist. ``waking``: see
+        `_swap_dormant`; ``forget_dormant``: delete the set-aside logins
+        too -- True for all of them, or a server Id for that server's.
+        Returns whether that reached the disk."""
         with self._lock:
             u = self.active_user
             if u is None:
                 return False
             u["credentials"] = [dict(c) for c in credentials]
+            self._swap_dormant(u, waking)
+            if forget_dormant is True:
+                u["dormant"] = []
+            elif forget_dormant:
+                u["dormant"] = [c for c in u.get("dormant") or []
+                                if c.get("Id") != forget_dormant]
         return self.save()
 
     # -- last browsed server ----------------------------------------------
@@ -949,13 +1038,15 @@ class UserManager:
                         "the config.", exc_info=True)
         return True
 
-    def append_credentials_for(self, user_id, credential):
+    def append_credentials_for(self, user_id, credential, dropping=(),
+                               waking=None):
         """File one (cleaned) credential under a specific user, **replacing
         any entry that already carries the same uuid**.
 
         Used when a login finishes after the initiating user was switched
         away: the server must land under the user who added it, not whoever
-        is active by then. Returns whether the user still exists.
+        is active by then. ``dropping``: uuids removed in the same write;
+        ``waking``: see `_swap_dormant`. Returns whether the user still exists.
 
         Replacing rather than appending because two credentials under one
         uuid is never a valid state, however it is reached -- the switcher
@@ -970,12 +1061,16 @@ class UserManager:
             if u is None:
                 return False
             uuid_ = credential.get("uuid")
+            if dropping:
+                u["credentials"] = [c for c in u["credentials"]
+                                    if c.get("uuid") not in dropping]
             for index, existing in enumerate(u["credentials"]):
                 if uuid_ and existing.get("uuid") == uuid_:
                     u["credentials"][index] = dict(credential)
                     break
             else:
                 u["credentials"].append(dict(credential))
+            self._swap_dormant(u, waking)
         self.save()
         return True
 

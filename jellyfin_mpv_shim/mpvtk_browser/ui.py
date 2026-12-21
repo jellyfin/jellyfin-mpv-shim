@@ -316,14 +316,12 @@ class UserInterface:
         thumb_dir, thumb_mb = disk_cache()
         thumbs = ThumbnailStore(
             thumb_dir,
-            verify_ssl=not settings.ignore_ssl_cert,
             max_mem_mb=settings.library_image_cache_mb,
             max_disk_mb=thumb_mb,
         )
         # Open immediately on an empty source (spinner); populate on connect.
         source = LibrarySource([], clientManager.device_id,
-                               settings.player_name,
-                               not settings.ignore_ssl_cert)
+                               settings.player_name)
         browser = MpvtkBrowser(app, source, strips=strips, thumbs=thumbs,
                                controller=PlayerGateway())
         self._browser = browser
@@ -671,8 +669,7 @@ class UserInterface:
             self._browser.show_login()
             return
         source = LibrarySource(servers, clientManager.device_id,
-                               settings.player_name,
-                               not settings.ignore_ssl_cert)
+                               settings.player_name)
         self._browser.set_source(source)
 
     def stop(self):

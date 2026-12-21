@@ -203,6 +203,40 @@ the machine.
 **This is not a security feature.** It stops casual use, not anyone with access to the config
 file or the tray menu.
 
+### Signing in from the command line
+
+With `enable_gui` off, the app signs in from the terminal. With nothing saved it asks for a
+server, username and password. To sign in without a prompt:
+
+- `jellyfin-mpv-shim add --server URL --username NAME --password PASS` signs in to one more
+  server and asks nothing else. Without `add`, the flags are only used when no saved server
+  connected.
+- `jellyfin-mpv-shim add --quick-connect --server URL` does the same with Quick Connect, and
+  prints a code to enter in another Jellyfin app.
+- `clear` removes every saved login first. It does so **before** the new password is tried, so a
+  typo leaves nothing saved, and left in a service file it makes a new login on every start.
+  Use it once by hand, not in a script.
+- `stop` shuts down the copy already running.
+- `--read-stdin` reads the answers the prompt asks for (server URL, username, password, then
+  `n` for "add another") one per line from a pipe or file. Without it, input that is not a
+  terminal is never read.
+
+`--password` is visible to other users in `ps`, so prefer Quick Connect or the prompt.
+
+When saved servers don't answer at startup, the app does not wait at a prompt without a
+terminal: it carries on and retries them every `health_check_interval` seconds. At a terminal
+it asks for a server for 60 seconds, then does the same.
+
+Recipes:
+
+- **The server moved** (new address, same server): `add --server NEW-URL --username NAME
+  --password PASS` updates the saved login.
+- **The server was reinstalled:** the log names its new id. `--accept-server ID` lets the saved
+  login go to it, if that server still accepts it. If the log says the server does not know the
+  saved login, sign in again with `add --server URL --username NAME --password PASS`.
+- **Use the http home address of an https server:** signing in at that address, `add --server
+  http://192.168.1.10:8096 --username NAME --password PASS`, allows it.
+
 ### Shader packs and SVP
 
 The bundled [shader pack](https://github.com/iwalton3/default-shader-pack) offers upscaling and

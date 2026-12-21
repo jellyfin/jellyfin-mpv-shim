@@ -688,6 +688,8 @@ def _arrange_slider(ctx, el, x, y, w, h, sc, path):
         node["pv"] = True
     if el.always_adjust:
         node["aadj"] = True
+    if el.step_schedule:
+        node["sched"] = el.step_schedule
     _reg(ctx, node["id"], "change", el.on_change)
     _reg(ctx, node["id"], "commit", el.on_commit)
     _reg(ctx, node["id"], "cancel", el.on_cancel)

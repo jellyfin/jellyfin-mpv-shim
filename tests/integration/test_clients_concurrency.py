@@ -497,7 +497,7 @@ class RemovedServerTombstoneTest(unittest.TestCase):
             return c
 
         cm = make_manager(factory)
-        cm.save_credentials = lambda: None  # keep the real cred.json untouched
+        cm.save_credentials = lambda waking=None, forget_dormant=False: None  # keep the real cred.json untouched
         srv = server()
         cm.credentials = [srv]
         cm.remove_client(srv["uuid"])

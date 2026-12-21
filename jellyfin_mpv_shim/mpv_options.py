@@ -659,8 +659,8 @@ def build_mpv_options(osc_style, scripts, ext_mpv, browser_wants_window):
         mpv_options["tls_cert_file"] = settings.tls_client_cert
         mpv_options["tls_key_file"] = settings.tls_client_key
 
-        if settings.tls_server_ca:
-            mpv_options["tls_ca_file"] = settings.tls_server_ca
+    if settings.tls_server_ca:
+        mpv_options["tls_ca_file"] = settings.tls_server_ca
 
     # Audio-only files (music) are controlled from the browser's now-playing
     # bar, not an mpv window: don't decode embedded cover art into a video

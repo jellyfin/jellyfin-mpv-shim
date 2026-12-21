@@ -136,6 +136,25 @@ class PickerWidthTest(unittest.TestCase):
         # page, and it is closed almost all of the time.
         self.assertEqual(self._row().children[1].w, 300)
 
+    def test_a_long_version_name_opens_wide_but_not_unreasonably(self):
+        """#891: a version name is the user's own label, and at 640 the
+        reporter's were cut. The owner's bound: wider, but no 1000px
+        drop-downs. Laid out on a 1600-wide window, so the window is not
+        what stops it."""
+        from jellyfin_mpv_shim.mpvtk.layout import layout
+        from jellyfin_mpv_shim.mpvtk_browser.pages.detail import DetailPage
+
+        name = ("Director's Cut - 2160p HDR10 Dolby Vision - TrueHD Atmos "
+                "7.1 - Remux from the 2019 UHD Blu-ray, region B release")
+        name = (name * 2)[:120]
+        row = DetailPage._picker_row("Version", "dt-ver", [name, "Theatrical"],
+                                     0, lambda i, v: None)
+        nodes, _h = layout(row, 1600, 900)
+        dd = next(n for n in nodes if n.get("id") == "dt-ver")
+        self.assertGreater(dd["pw"], 640, "the open list is cut where it was")
+        self.assertLessEqual(dd["pw"], 840)
+        self.assertLessEqual(dd["x"] + dd["pw"], 1600)
+
     def test_every_picker_gets_it(self):
         """Version, Audio and Subtitle all carry text from outside, so the
         allowance belongs to the shared row builder rather than to one."""

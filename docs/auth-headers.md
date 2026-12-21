@@ -158,7 +158,8 @@ route is tried only if:
   merely reports the home one.
   The browser asks when it has room (`DialogsMixin._ask_home_address`). The box in the Local Address
   dialog is the same answer, and only if it was changed. The command line has nobody to ask, so it
-  never probes and never uses such an address unless the GUI got a yes.
+  never probes and never uses such an address unless the GUI got a yes or a login was signed in over
+  it, merged ones included (`users._fold`).
 
 **The saved address has to say who it is as well**, https included (owner, 2026-12-13).
 `_authenticate_routes` asks it for its `Id`, with no token, before every connect, and

@@ -28,7 +28,7 @@ from ..conf import settings
 from ..conffile import confdir
 from ..constants import APP_NAME, OFFLINE_SERVER_UUID
 from ..i18n import _
-from ..utils import answering_server, get_profile
+from ..utils import answering_server, get_profile, server_tls
 from .auto import AutoDownloader
 from .db import (ANY_SERVER, NO_ACTOR, STORE_DIR, SyncDB, STATUS_PENDING,
                  STATUS_DOWNLOADING, STATUS_COMPLETE, STATUS_ERROR,
@@ -4242,7 +4242,7 @@ class SyncManager:
 
     def _stream_request(self, url, tmp, item_id, name, expected,
                         resume, stopping=None, headers=None, on_headers=None):
-        verify = not settings.ignore_ssl_cert
+        verify, cert = server_tls()
         # Range and Authorization both, not one or the other: this used to
         # build the dict from scratch here, which is why the resume header
         # arrived and the credentials did not.
@@ -4250,7 +4250,7 @@ class SyncManager:
         if resume:
             headers["Range"] = "bytes=%d-" % resume
         with requests.get(url, stream=True, headers=headers, verify=verify,
-                          timeout=(10, 60)) as resp:
+                          cert=cert, timeout=(10, 60)) as resp:
             if resume and resp.status_code == 200:
                 resume = 0  # server ignored Range; restart cleanly
             resp.raise_for_status()
@@ -4305,14 +4305,14 @@ class SyncManager:
         except Exception:
             return
 
-        verify = not settings.ignore_ssl_cert
+        verify, cert = server_tls()
         tp_dir = os.path.join(item_dir, "trickplay", str(width))
         os.makedirs(tp_dir, exist_ok=True)
         for i in range(tiles):
             url = api.trickplay_tile_url(item_id, width, i, source.get("Id"),
                                          include_apikey=False)
             try:
-                resp = requests.get(url, timeout=(10, 30), verify=verify,
+                resp = requests.get(url, timeout=(10, 30), verify=verify, cert=cert,
                                     headers=self._headers_for(client, url))
                 resp.raise_for_status()
                 _write_art(os.path.join(tp_dir, "%d.jpg" % i), resp.content)
@@ -4381,7 +4381,7 @@ class SyncManager:
         if have_poster and have_backdrop:
             return
         api = client.jellyfin
-        verify = not settings.ignore_ssl_cert
+        verify, cert = server_tls()
         os.makedirs(series_dir, exist_ok=True)
         jobs = []
         if not have_poster:
@@ -4392,7 +4392,7 @@ class SyncManager:
                                                include_apikey=False)))
         for path, url in jobs:
             try:
-                resp = requests.get(url, timeout=(10, 30), verify=verify,
+                resp = requests.get(url, timeout=(10, 30), verify=verify, cert=cert,
                                     headers=self._headers_for(client, url))
                 resp.raise_for_status()
                 _write_art(path, resp.content)
@@ -4417,9 +4417,10 @@ class SyncManager:
         os.makedirs(pl_dir, exist_ok=True)
         url = client.jellyfin.artwork(playlist_id, "Primary", 600,
                                       include_apikey=False)
+        verify, cert = server_tls()
         try:
             resp = requests.get(url, timeout=(10, 30),
-                                verify=not settings.ignore_ssl_cert,
+                                verify=verify, cert=cert,
                                 headers=self._headers_for(client, url))
             resp.raise_for_status()
             _write_art(poster, resp.content)
@@ -4455,11 +4456,11 @@ class SyncManager:
         if _art_present(poster):
             return
         os.makedirs(season_dir, exist_ok=True)
-        verify = not settings.ignore_ssl_cert
+        verify, cert = server_tls()
         url = client.jellyfin.artwork(season_id, "Primary", 600,
                                       include_apikey=False)
         try:
-            resp = requests.get(url, timeout=(10, 30), verify=verify,
+            resp = requests.get(url, timeout=(10, 30), verify=verify, cert=cert,
                                 headers=self._headers_for(client, url))
             resp.raise_for_status()
             _write_art(poster, resp.content)
@@ -4479,10 +4480,10 @@ class SyncManager:
         if "Thumb" in tags:
             jobs.append(("thumb.jpg", api.artwork(item["Id"], "Thumb", 600,
                                                   include_apikey=False)))
-        verify = not settings.ignore_ssl_cert
+        verify, cert = server_tls()
         for name, url in jobs:
             try:
-                resp = requests.get(url, timeout=(10, 30), verify=verify,
+                resp = requests.get(url, timeout=(10, 30), verify=verify, cert=cert,
                                     headers=self._headers_for(client, url))
                 resp.raise_for_status()
                 _write_art(os.path.join(item_dir, name), resp.content)
@@ -4498,7 +4499,7 @@ class SyncManager:
         the downloaded original file and need no sidecar.
         """
         server = client.config.data.get("auth.server", "").rstrip("/")
-        verify = not settings.ignore_ssl_cert
+        verify, cert = server_tls()
         media_source_id = source.get("Id") or item_id
         subs_dir = os.path.join(item_dir, "subs")
         for stream in source.get("MediaStreams") or []:
@@ -4535,7 +4536,7 @@ class SyncManager:
             # handed our access token to whatever host the path named.
             try:
                 os.makedirs(subs_dir, exist_ok=True)
-                resp = requests.get(url, timeout=(10, 30), verify=verify,
+                resp = requests.get(url, timeout=(10, 30), verify=verify, cert=cert,
                                     headers=self._headers_for(client, url))
                 resp.raise_for_status()
                 with open(os.path.join(subs_dir, "%s.%s" % (index, fmt)), "wb") as fh:

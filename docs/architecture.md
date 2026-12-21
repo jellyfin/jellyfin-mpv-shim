@@ -492,9 +492,16 @@ send that key (this, a Jellyfin remote's Select, the keyboard) and one reader ho
 it, because a remap that moves one leaves the others pressing a key nothing listens
 for — #717 and `tests/test_ui_select_key.py`.
 
-Back is ESC (it already steps out exactly one layer — page, dialog, menu,
-playback — and a second implementation of that ladder would drift from it; the
-mouse's back button is routed the same way for the same reason). Play/pause is SPACE
+Back is its own kind (`gamepad.BACK`, #880). Where a layer of the renderer's own holds ESC —
+a menu or dialog, the shown playback HUD, a focused text box — the renderer presses ESC and
+that layer is peeled. Anywhere else it sends the player the pad-only verb `padback`, which is
+never re-issued as ESC and so never leaves fullscreen: over a film it stops to the library, as
+the HUD's back arrow does; in the library, music and audiobooks included, it is the browser's
+back and nothing more (`docs/rulings-log.md` R43). The cost: in the library every pad Back goes
+through the gateway's `_act`, which defers while the player lock is busy, so during a playback
+start it can land after a later d-pad press. The Jellyfin remote's Back stops a film too when
+nothing of ours holds input, and `kb_nav_back` shares that ladder; keyboard ESC is unchanged
+(R37). Play/pause is SPACE
 rather than `cycle pause`, so it lands on the shim's claim of that key: in a SyncPlay
 group a local pause is not a pause, it is a desync the group then corrects.
 
@@ -713,9 +720,18 @@ press and carried to the write. It records the profile.
   or the answer never arrives, the login stays signed out.
 - A sign-in presents the device of **its own** profile (`_client_for`), whoever is active by then: on
   the active one's it signs that profile out.
-- Signing in as another person on the "Sign In Again" form makes a login of its own. The saved one
-  stays, with its downloads. A saved login whose `UserId` was blanked by a refused token is not
-  another person.
+- **One login per server on a profile** (owner, 2026-12-19). Signing in as another person, on any
+  path (Sign In Again, Add Server, Quick Connect, the command line), replaces the login there: the
+  new one gets a fresh uuid, the old one is removed as `remove_client` removes one, and one log line
+  names it. Not a twin merge (`merged_logins`): the catalog attributes downloads and unsent marks
+  by `(ServerId, UserId)`, so they stay the other person's (`tests/test_changed_server_downloads.py`).
+  A saved login whose `UserId` was blanked by a refused token is not another person.
+- **A profile v3.3.0 left with two people's logins on one server** keeps the newest; the others
+  are set aside at load in the profile's `dormant` list (`users._set_aside_dormant`), where
+  nothing connects, syncs, lists or replaces them. Owner, 2026-12-20: inert "to all other
+  functions except delete and an eventual re-home function"; they go with their profile.
+  Signing in as a set-aside person swaps: their login wakes under its own uuid and the active
+  one is set aside, nothing deleted. A third person replaces the active login only.
 - The address that counts is the one **dialled**: the apiclient reports where it ended up.
 
 `tests/test_sign_ins.py` and `tests/test_sign_in_form.py` pin this.

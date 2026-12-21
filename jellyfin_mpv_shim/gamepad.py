@@ -44,6 +44,14 @@ SEEK = "seek"
 #: player's settings menu over a video, and only that ladder knows which.
 NAV = "nav"
 
+#: Back. The renderer sends the third field (ESC) as a keypress wherever a
+#: layer of its own holds ESC -- a menu or dialog, the shown playback HUD, a
+#: focused text box -- and peels that layer. Anywhere else it hands the
+#: player the pad-only verb ``padback``, which never becomes ESC and so never
+#: leaves fullscreen: over a film it stops to the library, otherwise it is
+#: the library's back (owner, #880; docs/architecture.md section 5).
+BACK = "back"
+
 #: How often a held control may fire, in seconds between events, and **0
 #: means it does not auto-repeat at all**.
 #:
@@ -82,12 +90,10 @@ DEFAULT_BINDS = (
     # substituted by `bindings()` -- it is whatever activates the focused
     # control, which the user may remap (`ui_select_key`), and the three
     # things that synthesize it have to agree or two of them stop working.
-    # ESC is a literal because it already steps out exactly one layer --
-    # page, dialog, menu, playback -- and a second implementation of that
-    # ladder would drift from it. The mouse's back button is routed the
-    # same way for the same reason.
+    # Back is its own kind (BACK, above): an open layer's ESC, else the
+    # player's `padback`.
     (CONFIRM_BUTTON, KEY, SELECT, NO_REPEAT),
-    (BACK_BUTTON, KEY, "ESC", NO_REPEAT),
+    (BACK_BUTTON, BACK, "ESC", NO_REPEAT),
 
     # Play/pause. SPACE rather than `cycle pause`, so it lands on the shim's
     # claim of that key: in a SyncPlay group a local pause is not a pause,

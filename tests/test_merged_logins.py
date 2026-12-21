@@ -125,6 +125,36 @@ class TheMostRecentlyUsedTest(unittest.TestCase):
                                       kept["local_address"]))
 
 
+class SignedInAtHomeIsConsentTest(unittest.TestCase):
+    """A login signed in over the http home address is a yes to using it
+    (docs/auth-headers.md section 5), merged ones included: 3.3.0 twins carry
+    no answer, so without this the command line lost its home route."""
+
+    def test_an_http_home_twin_is_a_yes(self):
+        from jellyfin_mpv_shim.clients import local_route_allowed
+        for order in itertools.permutations(
+                (_login("a", 10, address=LAN), _login("b", 20, address=WAN))):
+            (kept,), _m = merge_twin_credentials(order)
+            self.assertEqual((WAN, LAN, True),
+                             (kept["address"], kept["local_address"],
+                              kept.get("allow_insecure_local")))
+            self.assertTrue(local_route_allowed(kept))
+
+    def test_a_twin_that_answered_keeps_its_answer(self):
+        for order in itertools.permutations(
+                (_login("a", 10, address=LAN),
+                 _login("b", 20, address=WAN, allow_insecure_local=False))):
+            (kept,), _m = merge_twin_credentials(order)
+            self.assertIs(False, kept["allow_insecure_local"])
+
+    def test_a_home_address_nobody_signed_in_at_is_still_asked(self):
+        (kept,), _m = merge_twin_credentials(
+            [_login("a", 10, local_address=LAN),
+             _login("b", 20, address=WAN2)])
+        self.assertEqual(LAN, kept["local_address"])
+        self.assertNotIn("allow_insecure_local", kept)
+
+
 class ALoginThatLostItsUserIdTest(unittest.TestCase):
     """The apiclient blanks `UserId` together with a token the server
     refused, and v3.3.0 could save that. Signing in to the dead one would

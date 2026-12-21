@@ -346,7 +346,14 @@ def main():
     single.on_activate = getattr(
         user_interface, "on_second_launch",
         getattr(user_interface, "activate", lambda: None))
-    user_interface.login_servers()
+    exit_status = 0
+    try:
+        user_interface.login_servers()
+    except SystemExit as exc:
+        # The command line has no server and nobody to ask. Out through the
+        # shutdown below: the timeline and action threads already run.
+        exit_status = exc.code if isinstance(exc.code, int) else 1
+        halt.set()
 
     if not load_success:
         log.error("Your configuration file is not valid JSON! It has been ignored!")
@@ -438,7 +445,7 @@ def main():
         # quit, and nothing came back. Whatever has to happen last goes
         # through `set_final_action` above, which also covers the exit this
         # line never reaches.
-        exit_watchdog.finish()
+        exit_watchdog.finish(exit_status)
 
 
 if __name__ == "__main__":
