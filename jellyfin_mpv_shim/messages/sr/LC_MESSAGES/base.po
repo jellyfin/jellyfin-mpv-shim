@@ -7,8 +7,9 @@ msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-12-21 00:05-0500\n"
-"PO-Revision-Date: 2026-12-22 08:29+0000\n"
-"Last-Translator: nenadsuperzmaj <nenadsuperzmaj@gmail.com>\n"
+"PO-Revision-Date: 2026-12-23 12:29+0000\n"
+"Last-Translator: Jellyfin Translate user 23877 <user-"
+"23877@users.noreply.translate.jellyfin.org>\n"
 "Language-Team: Serbian <https://translate.jellyfin.org/projects/jellyfin/"
 "jellyfin-mpv-shim/sr/>\n"
 "Language: sr\n"
@@ -170,10 +171,8 @@ msgstr "Додати други сервер?"
 #. Shown on the sign-in page and in the Local Address dialog: they cannot be used until the sign-in that is already running has finished.
 #: jellyfin_mpv_shim/clients.py jellyfin_mpv_shim/mpvtk_browser/auth.py
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
-#, fuzzy
-#| msgid "A move is already in progress."
 msgid "Another sign-in is still in progress."
-msgstr "Померање је већ у току."
+msgstr "Друга пријава је још у току."
 
 #. Printed in the terminal when the Jellyfin server could not be reached.
 #: jellyfin_mpv_shim/clients.py
@@ -3194,6 +3193,12 @@ msgid ""
 "assume the original audio is Japanese; if yours is not, choose Custom and "
 "write the rules yourself."
 msgstr ""
+"„Преведено“ задржава оригинални звук и додаје потпуне титлове на вашем "
+"језику. „Дублирано“ даје предност звуку на вашем језику, са титловима за "
+"натписе и песме, а тамо где нема синхронизације користи титлове. Опције само "
+"за серије код филмова остављају оно што сервер изабере. Опције „Преведено“ "
+"претпостављају да је оригинални звук јапански; ако није, изаберите „"
+"Прилагођено“ и сами напишите правила."
 
 #. Explanation shown under the "Language" setting (Settings > General >
 #. This Device).
@@ -3203,6 +3208,9 @@ msgid ""
 "far; the rest stays in English. Translations are contributed at "
 "translate.jellyfin.org."
 msgstr ""
+"Процент показује колики је део ове апликације до сада преведен на тај језик; "
+"остатак остаје на енглеском. Преводима се може допринети на "
+"translate.jellyfin.org."
 
 #. Explanation shown under the "Tell Me About Updates" setting (Settings >
 #. General > This Device).
@@ -3212,6 +3220,9 @@ msgid ""
 "announces updates and \"flatpak update\" installs them, and leaves it on "
 "everywhere else."
 msgstr ""
+"„Аутоматски“ ово искључује унутар Flatpak-а, где радна површина већ "
+"обавештава о ажурирањима, а „flatpak update“ их инсталира, и оставља "
+"укључено свуда другде."
 
 #. Explanation shown under the "Game Controller" setting (Settings >
 #. General > Input).
@@ -3246,6 +3257,8 @@ msgid ""
 "For touch screens: dragging a list, a popup or a dialog scrolls it instead "
 "of clicking."
 msgstr ""
+"За екране осетљиве на додир: превлачење листе, искачућег прозора или "
+"дијалога помера садржај уместо да кликне."
 
 #. Explanation shown under the "Block Player Keybinds While Browsing"
 #. setting (Settings > General > Input).
@@ -3283,6 +3296,10 @@ msgid ""
 "instead of going on the next check. Running out of storage still removes "
 "watched downloads before the time is up."
 msgstr ""
+"Период одлагања након што нешто одгледате: остаје преузето оволико дуго да "
+"бисте могли поново да га погледате или да би неко други у кући стигао да га "
+"одгледа, уместо да се уклони при следећој провери. Ако понестане простора, "
+"одгледана преузимања се ипак уклањају пре истека тог времена."
 
 #. Explanation shown under the "Top Up When Fewer Than (episodes)" setting
 #. (Settings > Browse > Download Tuning).
@@ -3395,6 +3412,12 @@ msgid ""
 "and server disk space on a large file. Subtitles in their own file are not "
 "affected."
 msgstr ""
+"Када се видео транскодира, приказује његове уграђене Blu-ray или DVD титлове "
+"(PGS, VobSub) као засебан запис уместо да их утискује у слику, па остају "
+"оштри и могу да се мењају без поновног покретања. Приказивање једног титла "
+"захтева да сервер прво издвоји све титлове из датотеке, што код великих "
+"датотека троши време и простор на диску сервера. Ово не утиче на титлове у "
+"засебним датотекама."
 
 #. Explanation shown under the "Network Buffer" setting (Settings >
 #. Playback > Playback).
@@ -3542,6 +3565,9 @@ msgid ""
 "preference heuristics are built around English naming conventions, your "
 "mileage may vary. Use a language code such as eng."
 msgstr ""
+"Језик за синхронизовани звук или за титлове уз оригинални звук. Имајте у "
+"виду да су правила за избор прилагођена енглеским називима, па резултати "
+"могу да варирају. Користите ознаку језика као што је eng."
 
 #. Explanation shown under the "Load All Seek Previews at Once" setting
 #. (Settings > Playback > Player Controls).
@@ -3625,6 +3651,9 @@ msgid ""
 "widgets play, pause and skip, and shows what is playing with its cover "
 "(MPRIS, Linux only)."
 msgstr ""
+"Омогућава да медијски тастери на тастатури, дугмад на слушалицама, закључани "
+"екран и медијски виџети на радној површини пуштају, паузирају и прескачу, и "
+"приказује шта се репродукује заједно са омотом (MPRIS, само Linux)."
 
 #. Explanation shown under the "Audio Output Device" setting (Settings >
 #. Playback > Audio).
@@ -3674,6 +3703,9 @@ msgid ""
 "favorites and the rest), saved to your account on the server. Off, filters "
 "only last until you leave the library."
 msgstr ""
+"Поново отвара сваку библиотеку са филтерима који су последњи пут коришћени "
+"(жанр, нерепродуковано, омиљено и остали), сачуваним на вашем налогу на "
+"серверу. Када је искључено, филтери важе само док не напустите библиотеку."
 
 #. Explanation shown under the "Make Live TV logos more legible" setting
 #. (Settings > Browse > Library Browser).
@@ -3769,6 +3801,8 @@ msgid ""
 "Long descriptions are cut to this many lines, with a Show more button to "
 "expand them. 0 always shows the whole description."
 msgstr ""
+"Дугачки описи се скраћују на овај број редова, уз дугме „Прикажи више“ за "
+"проширење. 0 увек приказује цео опис."
 
 #. Explanation shown under the "Shading Behind the Player Controls" setting
 #. (Settings > Playback > Player Controls).
@@ -3805,6 +3839,8 @@ msgstr ""
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Raise it if a nudged or vibrating mouse keeps bringing the controls up."
 msgstr ""
+"Повећајте ову вредност ако случајно померање или вибрирање миша стално "
+"приказује контроле."
 
 #. Explanation shown under the "Shrink the Player Controls on a Narrow
 #. Window" setting (Settings > Playback > Player Controls).
@@ -3828,6 +3864,9 @@ msgid ""
 "finish their work in that time. An external MPV that the app started is "
 "ended by force after it."
 msgstr ""
+"Колико дуго MPV сме да се гаси када се апликација затвори. Ваше MPV скрипте "
+"за то време могу да заврше свој посао. Спољни MPV који је апликација "
+"покренула након тога се принудно затвара."
 
 #. Explanation shown under the "Mouse Back/Forward Buttons Skip Chapters"
 #. setting (Settings > Playback > Player Controls).
@@ -3944,6 +3983,9 @@ msgid ""
 "How surround is mixed to two channels. The others are the ones a Jellyfin "
 "server offers, so you can match yours. Nightmode Dialogue favours speech."
 msgstr ""
+"Како се вишеканални звук своди на два канала. Остале опције су оне које нуди "
+"Jellyfin сервер, па можете да изаберете исту као на свом. „Дијалози за ноћни "
+"режим“ истичу говор."
 
 #. Explanation shown under the "Night Mode (Auto Volume Adj)" setting
 #. (Settings > Playback > Audio).
@@ -3962,10 +4004,8 @@ msgstr ""
 #. right before it): until the user grants access, the app uses its default
 #. download folder instead of the saved one.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
-#, fuzzy
-#| msgid "Move the downloads back to the default folder?"
 msgid "Until then, downloads go to the app's own folder."
-msgstr "Померите преузимања назад у подразумевану фасциклу?"
+msgstr "До тада се преузимања чувају у сопственој фасцикли апликације."
 
 # seeded from jellyfin-web: HeaderStatus
 #. Heading of the first section of the library filter panel, above the
@@ -4248,10 +4288,8 @@ msgstr "У реду"
 #. Error in the Download modal for a special feature (an extra belonging to a
 #. film or show). They can only be played from the server.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
-#, fuzzy
-#| msgid "%s has not been downloaded."
 msgid "Special features cannot be downloaded."
-msgstr "%s није преузет."
+msgstr "Додатни садржај не може да се преузме."
 
 #. Error shown in the Download modal when the server could not be asked
 #. which episodes are still missing.
@@ -4517,16 +4555,12 @@ msgstr ""
 #. a software package name and the parenthesis holds a shell command; leave
 #. both untranslated.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
-#, fuzzy, python-format
-#| msgid ""
-#| "Install the \"%(package)s\" package (for example \"apt install "
-#| "%(package)s\"), or use MPV 0.41 or newer."
+#, python-format
 msgid ""
 "Install the \"%(package)s\" package (for example \"apt install "
 "%(package)s\")."
 msgstr ""
-"Инсталирајте пакет \"%(package)s\" (на пример \"apt install %(package)s\"), "
-"или користите MPV 0.41 или новији."
+"Инсталирајте пакет \"%(package)s\" (на пример \"apt install %(package)s\")."
 
 #. Follows the clipboard message above, naming the MPV version that gained
 #. clipboard support.
@@ -4542,7 +4576,7 @@ msgstr "Меморијска таблица"
 #. Title of a question asked once per server: the server can also be reached at its address on the home network, but without encryption.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 msgid "Use your home address?"
-msgstr ""
+msgstr "Желите ли да користите кућну адресу?"
 
 #. The question under "Use your home address?". %(name)s is the server's name, %(address)s an http address. "Local Address" is the button of that name in Settings > Servers.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
@@ -4553,24 +4587,26 @@ msgid ""
 "a device could pose as your server and receive your sign-in. You can change "
 "this later under Local Address, in Settings."
 msgstr ""
+"%(name)s се јавља и на %(address)s. Та веза није шифрована: ваша пријава и "
+"оно што гледате могу да се прочитају на тој мрежи. На другој мрежи неки "
+"уређај би могао да се представи као ваш сервер и прими вашу пријаву. Ово "
+"касније можете да промените под „Локална адреса“, у подешавањима."
 
 #. Button that answers "Use your home address?" with no: keep using only the server's encrypted (https) address.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 msgid "Stay Encrypted"
-msgstr ""
+msgstr "Остани на шифрованој вези"
 
 #. Button that answers "Use your home address?" with yes: allow the unencrypted connection.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
-#, fuzzy
-#| msgid "Yellow"
 msgid "Allow"
-msgstr "Жута"
+msgstr "Дозволи"
 
 #. Extra line under a warning about an unencrypted address. Tailscale is the name of a VPN product. "If", because other networks use the same numbers.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 msgid ""
 "If this is a Tailscale address, Tailscale already encrypts the connection."
-msgstr ""
+msgstr "Ако је ово Tailscale адреса, Tailscale већ шифрује везу."
 
 #. Default title of the yes/no dialog, used when the caller supplied none.
 #. A noun naming the dialog, not an instruction to the reader. Split from
@@ -4805,18 +4841,15 @@ msgstr "Преузимање"
 #. "Queued": it was queued by another profile whose saved login no longer
 #. works, so it waits for that person to sign in. %s is the profile's name.
 #: jellyfin_mpv_shim/mpvtk_browser/downloads.py
-#, fuzzy, python-format
-#| msgid "Waiting for approval…"
+#, python-format
 msgid "Waiting for %s to sign in…"
-msgstr "Чекам дозволу…"
+msgstr "Чекам да се %s пријави…"
 
 #. Same status as "Waiting for %s to sign in…", when no profile on this
 #. computer holds the login that queued the download any more.
 #: jellyfin_mpv_shim/mpvtk_browser/downloads.py
-#, fuzzy
-#| msgid "Waiting for approval…"
 msgid "Waiting for its profile to sign in…"
-msgstr "Чекам дозволу…"
+msgstr "Чекам да се пријави одговарајући профил…"
 
 #. State of a download waiting for its turn.
 #: jellyfin_mpv_shim/mpvtk_browser/downloads.py
@@ -5025,14 +5058,14 @@ msgstr "Информације о репродукцији"
 #. the edges (no black bars). Shown with a tick when chosen.
 #: jellyfin_mpv_shim/mpvtk_browser/hud.py
 msgid "Zoom to fill (crop)"
-msgstr ""
+msgstr "Увећај да попуни (исеци)"
 
 #. Playback controls, gear menu, Aspect Ratio submenu: a row that stretches the
 #. video to the window's exact shape, distorting it rather than cropping it
 #. (no black bars). Shown with a tick when chosen.
 #: jellyfin_mpv_shim/mpvtk_browser/hud.py
 msgid "Stretch to fill"
-msgstr ""
+msgstr "Развуци да попуни"
 
 #. Means "nothing chosen, and the feature is off". The first entry of the
 #. SyncPlay list on the playback controls, and of the video-profile list.
@@ -5230,7 +5263,7 @@ msgstr "Цео екран"
 #. has already ended, so there is no queue left to jump within.
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
 msgid "Playback has stopped, so this queue is gone."
-msgstr ""
+msgstr "Репродукција је заустављена, па овај ред више не постоји."
 
 #. Status message when adding items to the play queue failed.
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
@@ -5319,15 +5352,14 @@ msgstr "Подешавања снимања нису могла да се сач
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
 #, python-format
 msgid "The server is refreshing %s."
-msgstr ""
+msgstr "Сервер освежава %s."
 
 #. A one-line status message: the server refused the refresh request. %s is
 #. the name of the film, show or album.
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
-#, fuzzy, python-format
-#| msgid "%s could not be deleted."
+#, python-format
 msgid "%s could not be refreshed."
-msgstr "%s није могао да се обрише."
+msgstr "Није могуће освежити %s."
 
 # seeded from jellyfin-web: ConfirmDeleteItem
 #. Warning in the dialog that deletes media from the server. This removes
@@ -5992,16 +6024,14 @@ msgstr "Зумирај"
 #: jellyfin_mpv_shim/mpvtk_browser/pages/detail.py
 #, python-brace-format
 msgid "More from {0}"
-msgstr ""
+msgstr "Још из: {0}"
 
 # seeded from jellyfin-web: Series
 #. Stands in for {0} in "More from {0}" when the season has no name:
 #. the season the episode on screen belongs to.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/detail.py
-#, fuzzy
-#| msgid "This Series"
 msgid "This Season"
-msgstr "Ова серија"
+msgstr "Ова сезона"
 
 # seeded from jellyfin-web: HeaderMoreLikeThis
 #. Heading of the row of items similar to the one being viewed. Jellyfin
@@ -6135,23 +6165,21 @@ msgstr "Датум додавања епизоде"
 #. the oldest releases first. The other Release Date option is newest first.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/grid.py
 msgid "Oldest Released"
-msgstr ""
+msgstr "Најстарије објављено"
 
 #. Shown in place of the grid when a library's filters match nothing. The
 #. filters may have been chosen on an earlier visit and remembered, so this
 #. says the library is not empty, only filtered.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/grid.py
 msgid "No items match these filters."
-msgstr ""
+msgstr "Ниједна ставка не одговара овим филтерима."
 
 # seeded from jellyfin-web: Filters
 #. Button under "No items match these filters." on an empty library grid.
 #. Removes every filter set on the library. An imperative verb phrase.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/grid.py
-#, fuzzy
-#| msgid "Filters"
 msgid "Clear Filters"
-msgstr "Филтери"
+msgstr "Поништи филтере"
 
 #. Button above a library grid that opens the View settings modal. A noun:
 #. how this library is displayed.
@@ -6170,10 +6198,8 @@ msgstr "Мреже"
 #. episodes with no date.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/grid.py
 #: jellyfin_mpv_shim/mpvtk_browser/pages/upcoming.py
-#, fuzzy
-#| msgid "Upcoming Kids"
 msgid "Upcoming"
-msgstr "Наступајући дечији програми"
+msgstr "Предстојеће"
 
 #. Button above a library grid, and the title of the page it opens, listing
 #. groups of related items. Also a row heading on the Favorites page.
@@ -6221,19 +6247,15 @@ msgstr "Промешај"
 #. server refused to remember which sort order the user picked. The sort
 #. itself has already been applied; only remembering it failed.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/grid.py
-#, fuzzy
-#| msgid "That user could not be added."
 msgid "That sort could not be saved."
-msgstr "Тај корисник није могао бити додатан."
+msgstr "Тај редослед није могао да се сачува."
 
 #. A one-line status message at the bottom of the library screen, after the
 #. server refused to remember which filters the user picked. The filters
 #. themselves have already been applied; only remembering them failed.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/grid.py
-#, fuzzy
-#| msgid "Those items could not be removed."
 msgid "Those filters could not be saved."
-msgstr "Те ставке нису могле бити уклоњене."
+msgstr "Ти филтери нису могли да се сачувају."
 
 # seeded from jellyfin-web: Sort
 #. Label beside the dropdown that orders a library grid. A verb.
@@ -6331,8 +6353,6 @@ msgstr "Раније"
 #. different sense from the update banner's "Later", which postpones a
 #. notice.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
-#, fuzzy
-#| msgid "Later"
 msgctxt "guide navigation"
 msgid "Later"
 msgstr "Касније"
@@ -6872,10 +6892,8 @@ msgstr "Сезоне"
 #. Shown on a TV library's Upcoming screen when the server lists no episodes
 #. that have yet to air.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/upcoming.py
-#, fuzzy
-#| msgid "Upcoming Episodes"
 msgid "No upcoming episodes."
-msgstr "Предстојеће епизоде"
+msgstr "Нема предстојећих епизода."
 
 #. Status message when fetching the next batch of a long list failed.
 #: jellyfin_mpv_shim/mpvtk_browser/pagination.py
@@ -6952,7 +6970,7 @@ msgstr "ТВ емисије"
 #. the sense of "has no parent server", not "damaged".
 #: jellyfin_mpv_shim/mpvtk_browser/repository.py
 msgid "Orphaned Items"
-msgstr ""
+msgstr "Ставке без сервера"
 
 # seeded from jellyfin-web: Playlists
 #. Name of the offline library holding downloaded playlists.
@@ -6970,7 +6988,7 @@ msgstr "Листе"
 #: jellyfin_mpv_shim/mpvtk_browser/repository.py
 #, python-format
 msgid "%(name)s (%(server)s)"
-msgstr ""
+msgstr "%(name)s (%(server)s)"
 
 #. Heading of the offline home-screen row listing films on this device.
 #: jellyfin_mpv_shim/mpvtk_browser/repository.py
@@ -7053,7 +7071,7 @@ msgstr "Избришите праћене преузимања у %s?"
 #. that language and is not translated.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/general.py
 msgid "Use the system language"
-msgstr ""
+msgstr "Користи језик система"
 
 # seeded from jellyfin-web: ShowAdvancedSettings
 #. Checkbox at the top of Settings that reveals the rows not sorted into a
@@ -7381,10 +7399,8 @@ msgstr "Копирано %d редака из лога."
 #. Settings, a short status line after the "Open Config Folder" button did
 #. not manage to open the folder in the system file manager.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/logs.py
-#, fuzzy
-#| msgid "Could not open that link."
 msgid "Could not open the config folder."
-msgstr "Није могуће отворити тај линк."
+msgstr "Није могуће отворити фасциклу са подешавањима."
 
 #. State beside a server in Settings: the application can reach it.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
@@ -7396,13 +7412,13 @@ msgstr "Повезано"
 #. other states are "Connected", "Offline" and "Different server".
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "Signed out"
-msgstr ""
+msgstr "Одјављено"
 
 #. One-word status in the Servers list, like "Connected" and "Offline":
 #. something answers at this server's address, but it is not this server.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "Different server"
-msgstr ""
+msgstr "Други сервер"
 
 #. State beside a server in Settings: the application cannot reach it.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
@@ -7419,20 +7435,20 @@ msgid ""
 "sent to another server unless you choose to. If you reinstalled the server, "
 "you can try anyway."
 msgstr ""
+"На адреси сервера %s сада се јавља други сервер. Ваша сачувана пријава се не "
+"шаље другом серверу осим ако то не изаберете. Ако сте поново инсталирали "
+"сервер, можете ипак да покушате."
 
 #. In the same two places, after "Try Anyway" did not work. %s is the saved
 #. server's name.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
-#, fuzzy, python-format
-#| msgid ""
-#| "That address is a different server. To sign in to it, add it as a new "
-#| "server instead."
+#, python-format
 msgid ""
 "The server that now answers at the address of %s does not accept the saved "
 "login. To sign in to it, add it as a new server."
 msgstr ""
-"Та адреса је на другом серверу. Да се пријавите на њу, додајте је као нови "
-"сервер."
+"Сервер који се сада јавља на адреси сервера %s не прихвата сачувану пријаву. "
+"Да бисте се пријавили на њега, додајте га као нови сервер."
 
 #. Placeholder in the empty field where the name of a new local profile is
 #. typed, in the Users settings. These are this application's own profiles,
@@ -7517,7 +7533,7 @@ msgstr "aktivan"
 #. Settings > Servers: a button on each server row, and the title of the dialog it opens. The server's address on the home network, tried before its usual one.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "Local Address"
-msgstr ""
+msgstr "Локална адреса"
 
 #. Question in the dialog that forgets a server. %s is the server's name.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
@@ -7534,7 +7550,7 @@ msgstr "Уклоните сервер"
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 #, python-format
 msgid "Local: %s"
-msgstr ""
+msgstr "Локално: %s"
 
 #. Checkbox beside a server in Settings, letting that server's new episodes
 #. be fetched automatically.
@@ -7547,21 +7563,19 @@ msgstr "Аутоматско преузимање"
 #. was already connecting to it.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "Already reconnecting."
-msgstr ""
+msgstr "Поновно повезивање је већ у току."
 
 #. Status message after a manual retry succeeded. %s is the server's name.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
-#, fuzzy, python-format
-#| msgid "Connected"
+#, python-format
 msgid "Connected to %s."
-msgstr "Повезано"
+msgstr "Повезано са сервером %s."
 
 #. Status message while a manual retry is running. %s is the server's name.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
-#, fuzzy, python-format
-#| msgid "Connecting…"
+#, python-format
 msgid "Connecting to %s…"
-msgstr "Повезивање…"
+msgstr "Повезивање са сервером %s…"
 
 #. Body of the dialog shown when a server could not be reached. %s is the
 #. server's name. This is the version for a server that IS reachable and
@@ -7572,6 +7586,8 @@ msgid ""
 "%s answered, but it no longer accepts the saved login. Signing in again "
 "keeps its downloads and settings."
 msgstr ""
+"%s се јавља, али више не прихвата сачувану пријаву. Ако се поново пријавите, "
+"преузимања и подешавања остају сачувана."
 
 #. Body of the same dialog, for a server that did not respond at all. %s is
 #. the server's name.
@@ -7581,13 +7597,14 @@ msgid ""
 "%s did not answer. It may be switched off, or this machine may not be able "
 "to reach it right now."
 msgstr ""
+"%s се не јавља. Можда је искључен или овај рачунар тренутно не може да му "
+"приступи."
 
 #. Title of that dialog. %s is the server's name.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
-#, fuzzy, python-format
-#| msgid "Could not connect to the server."
+#, python-format
 msgid "Couldn't connect to %s"
-msgstr "Није могуће повезати се са сервером."
+msgstr "Није могуће повезати се са сервером %s"
 
 #. Local Address dialog: explanation. %s is the server's usual (often internet) address.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
@@ -7597,11 +7614,14 @@ msgid ""
 "not go out to the internet and back. Leave it empty to always use the "
 "address above."
 msgstr ""
+"Пробава се пре адресе %s кад год се јави као овај сервер, па репродукција "
+"код куће не иде преко интернета и назад. Оставите празно да би се увек "
+"користила горња адреса."
 
 #. Local Address dialog: checkbox label. Consent to use a plain http address on the home network when the server's usual address is https.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "Allow an unencrypted connection on my local network"
-msgstr ""
+msgstr "Дозволи нешифровану везу у мојој локалној мрежи"
 
 #. Local Address dialog: the note under the unencrypted-connection checkbox.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
@@ -7611,23 +7631,25 @@ msgid ""
 "network. On another network, a device could pose as your server and receive "
 "your sign-in."
 msgstr ""
+"Само за http адресу, и то само ако је нумеричка. Та веза није шифрована: "
+"ваша пријава и оно што гледате могу да се прочитају на тој мрежи. На другој "
+"мрежи неки уређај би могао да се представи као ваш сервер и прими вашу "
+"пријаву."
 
 #. Local Address dialog: error when the address typed belongs to another Jellyfin server.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "That address answered as a different server."
-msgstr ""
+msgstr "На тој адреси се јавио други сервер."
 
 #. Local Address dialog: generic error after Save.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
-#, fuzzy
-#| msgid "Those items could not be removed."
 msgid "The local address could not be saved."
-msgstr "Те ставке нису могле бити уклоњене."
+msgstr "Локална адреса није могла да се сачува."
 
 #. Status line after saving a local address that did not respond (e.g. typed while away from home).
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "Saved. It is not answering right now, and will be used when it does."
-msgstr ""
+msgstr "Сачувано. Тренутно се не јавља, а користиће се када се јави."
 
 #. Status message when forgetting a server failed.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
@@ -7771,7 +7793,7 @@ msgstr "Тражи"
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
 #, python-format
 msgid "%s (needs reconnect)"
-msgstr ""
+msgstr "%s (потребно је поновно повезивање)"
 
 #. Tooltip of the window button that hides the window to the taskbar.
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
@@ -7807,11 +7829,9 @@ msgstr "Почетна"
 #. downloaded to this computer, without a server. A place to go, not the
 #. state of a server (compare the Settings status word "Offline").
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
-#, fuzzy
-#| msgid "Offline"
 msgctxt "server switcher entry"
 msgid "Offline"
-msgstr "Неактиван"
+msgstr "Ван мреже"
 
 #. Tooltip of the navigation bar's dropdown that switches between Jellyfin
 #. servers.
@@ -7859,7 +7879,7 @@ msgstr "Касније"
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
 #, python-format
 msgid "Update available: %s — run “flatpak update”"
-msgstr ""
+msgstr "Доступно ажурирање: %s — покрените „flatpak update“"
 
 #. Banner announcing a newer release of this application. %s is the version
 #. number.
@@ -7872,14 +7892,12 @@ msgstr "Доступно ажурирање: %s"
 #. means it opens something else.
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
 msgid "Details…"
-msgstr ""
+msgstr "Детаљи…"
 
 #. Button on the update banner that puts the notice off for now, so it
 #. returns next time. "Not now", not a direction in time. Two other buttons
 #. use the same English word in other senses and carry their own contexts.
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
-#, fuzzy
-#| msgid "Later"
 msgctxt "update banner"
 msgid "Later"
 msgstr "Касније"
@@ -7888,27 +7906,25 @@ msgstr "Касније"
 #. imperative verb.
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
 msgid "Ignore"
-msgstr ""
+msgstr "Занемари"
 
 #. Tooltip of the update banner's Ignore button.
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
 msgid "Do not mention this version again"
-msgstr ""
+msgstr "Не помињи више ову верзију"
 
 #. Banner across the top of the library after something the user asked
 #. for failed because the server could not be reached. Followed by the
 #. "Retry" and "Go Offline" buttons.
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
 msgid "The server isn't answering."
-msgstr ""
+msgstr "Сервер се не јавља."
 
 #. Button on the "server isn't answering" banner: browse only what is
 #. downloaded to this computer instead.
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
-#, fuzzy
-#| msgid "Offline"
 msgid "Go Offline"
-msgstr "Неактиван"
+msgstr "Настави ван мреже"
 
 #. Banner shown when no server could be reached and only downloaded items
 #. are listed.
@@ -7994,7 +8010,7 @@ msgstr ""
 #. "Could not play this item: <title> — "; "it" is that item.
 #: jellyfin_mpv_shim/player.py
 msgid "The server stopped sending it partway through."
-msgstr ""
+msgstr "Сервер је прекинуо слање пре краја."
 
 #. Shown over the video when playback reaches the end of a downloaded
 #. episode and the one after it is not on this device.
@@ -8057,6 +8073,10 @@ msgid ""
 "sandbox discards it. Keep them in the app's own folder, or grant the app "
 "access to the folder with Flatseal or `flatpak override --filesystem`."
 msgstr ""
+"Преузимања у тој фасцикли била би изгубљена када се апликација затвори: "
+"Flatpak изоловано окружење је брише. Чувајте их у сопственој фасцикли "
+"апликације или дозволите апликацији приступ фасцикли помоћу Flatseal-а или "
+"`flatpak override --filesystem`."
 
 #. Shown in the Downloads settings when the user presses the button that
 #. moves the download folder, and the move is refused. The saved logins
@@ -8065,7 +8085,7 @@ msgstr ""
 #. accounts the user has signed in to their Jellyfin servers with.
 #: jellyfin_mpv_shim/sync/manager.py
 msgid "Downloads are unavailable: the saved logins could not be read."
-msgstr ""
+msgstr "Преузимања нису доступна: сачуване пријаве нису могле да се прочитају."
 
 #. Error when the folder chosen for downloads is the one already in use.
 #: jellyfin_mpv_shim/sync/manager.py
@@ -8124,6 +8144,8 @@ msgid ""
 "This app isn't allowed to write to that folder. Pick one you own, or change "
 "its permissions, and try again."
 msgstr ""
+"Ова апликација нема дозволу за писање у ту фасциклу. Изаберите неку своју "
+"фасциклу или промените дозволе, па покушајте поново."
 
 #. Error when the download folder was changed while a transfer is still
 #. ending.
@@ -8150,6 +8172,8 @@ msgid ""
 "This app wasn't allowed to write to that folder. The downloads were left in "
 "place; check the folder's permissions and try again."
 msgstr ""
+"Ова апликација није имала дозволу за писање у ту фасциклу. Преузимања су "
+"остала на месту; проверите дозволе фасцикле и покушајте поново."
 
 #. Error when relocating the downloads did not finish, saying nothing was
 #. lost.
