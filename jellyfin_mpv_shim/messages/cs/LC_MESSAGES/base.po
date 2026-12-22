@@ -7,7 +7,7 @@ msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-12-21 00:05-0500\n"
-"PO-Revision-Date: 2026-12-16 10:29+0000\n"
+"PO-Revision-Date: 2026-12-23 12:29+0000\n"
 "Last-Translator: Helak <adamhavra@seznam.cz>\n"
 "Language-Team: Czech <https://translate.jellyfin.org/projects/jellyfin/"
 "jellyfin-mpv-shim/cs/>\n"
@@ -170,7 +170,7 @@ msgstr "Přidat další server?"
 #: jellyfin_mpv_shim/clients.py jellyfin_mpv_shim/mpvtk_browser/auth.py
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "Another sign-in is still in progress."
-msgstr ""
+msgstr "Právě probíhá další přihlášení."
 
 #. Printed in the terminal when the Jellyfin server could not be reached.
 #: jellyfin_mpv_shim/clients.py
@@ -1063,7 +1063,7 @@ msgstr "Připojuji se…"
 #. Error on the sign-in page: the sign-in was given up on after 30 seconds.
 #: jellyfin_mpv_shim/mpvtk_browser/auth.py
 msgid "The server took too long to answer."
-msgstr ""
+msgstr "Server odpověděl s příliš velkým zpožděním."
 
 #. Heading above the list of servers already signed in to, on the sign-in
 #. page.
@@ -1210,7 +1210,7 @@ msgstr "Pracovat offline"
 #: jellyfin_mpv_shim/mpvtk_browser/auth.py
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "Try Anyway"
-msgstr ""
+msgstr "Zkusit to stejně"
 
 #. Shown when Work Offline was pressed but nothing has been downloaded to
 #. this device.
@@ -1262,19 +1262,15 @@ msgstr "Vyberte si v Jellyfinu svá média a přehrajte je zde."
 #. series, season, album, book or TV programme), shown once the full description is open; collapses it back to a few
 #. lines.
 #: jellyfin_mpv_shim/mpvtk_browser/components/chrome.py
-#, fuzzy
-#| msgid "Subtitle Size: {0}"
 msgid "Show less"
-msgstr "Velikost titulků: {0}"
+msgstr "Zobrazit méně"
 
 #. Small text button under an item's description on its page (a film,
 #. series, season, album, book or TV programme), shown when a long description has been cut to a few lines; opens the
 #. rest of it.
 #: jellyfin_mpv_shim/mpvtk_browser/components/chrome.py
-#, fuzzy
-#| msgid "Show Console"
 msgid "Show more"
-msgstr "Zobrazit konzoli"
+msgstr "Zobrazit více"
 
 # seeded from jellyfin-web: HeaderCastAndCrew
 #. Heading over the actors and film-makers on an item's page. Jellyfin Web
@@ -1369,11 +1365,9 @@ msgstr "Web"
 #. what kind of extra it is. Jellyfin Web uses the same word. A short
 #. promotional film about the making of the film.
 #: jellyfin_mpv_shim/mpvtk_browser/components/labels.py
-#, fuzzy
-#| msgid "Features"
 msgctxt "kind of special feature"
 msgid "Featurette"
-msgstr "Funkce"
+msgstr "Představení filmu"
 
 #. Caption under a special feature's tile on a film's or show's page, naming
 #. what kind of extra it is. Jellyfin Web uses the same word. Footage of the
@@ -1381,51 +1375,43 @@ msgstr "Funkce"
 #: jellyfin_mpv_shim/mpvtk_browser/components/labels.py
 msgctxt "kind of special feature"
 msgid "Behind the Scenes"
-msgstr ""
+msgstr "Záběry ze zákulisí"
 
 # seeded from jellyfin-web: DeleteUser
 #. Caption under a special feature's tile on a film's or show's page, naming
 #. what kind of extra it is. Jellyfin Web uses the same word. A scene cut
 #. from the finished film.
 #: jellyfin_mpv_shim/mpvtk_browser/components/labels.py
-#, fuzzy
-#| msgid "Delete User"
 msgctxt "kind of special feature"
 msgid "Deleted Scene"
-msgstr "Odstranit uživatele"
+msgstr "Vymazaná scéna"
 
 # seeded from jellyfin-web: MediaInfoInterlaced
 #. Caption under a special feature's tile on a film's or show's page, naming
 #. what kind of extra it is. Jellyfin Web uses the same word. An interview
 #. with the cast or crew.
 #: jellyfin_mpv_shim/mpvtk_browser/components/labels.py
-#, fuzzy
-#| msgid "Interlaced"
 msgctxt "kind of special feature"
 msgid "Interview"
-msgstr "Prokládané"
+msgstr "Rozhovor"
 
 # seeded from jellyfin-web: HeaderScenes
 #. Caption under a special feature's tile on a film's or show's page, naming
 #. what kind of extra it is. Jellyfin Web uses the same word. A scene from
 #. the film itself.
 #: jellyfin_mpv_shim/mpvtk_browser/components/labels.py
-#, fuzzy
-#| msgid "Scenes"
 msgctxt "kind of special feature"
 msgid "Scene"
-msgstr "Scény"
+msgstr "Scéna"
 
 # seeded from jellyfin-web: MediaInfoSampleRate
 #. Caption under a special feature's tile on a film's or show's page, naming
 #. what kind of extra it is. Jellyfin Web uses the same word. A short sample
 #. of the video.
 #: jellyfin_mpv_shim/mpvtk_browser/components/labels.py
-#, fuzzy
-#| msgid "Sample rate"
 msgctxt "kind of special feature"
 msgid "Sample"
-msgstr "Vzorkovací frekvence"
+msgstr "Ukázka"
 
 #. Caption under a special feature's tile on a film's or show's page, naming
 #. what kind of extra it is. Jellyfin Web uses the same word. A short
@@ -2150,7 +2136,7 @@ msgstr "Pouze v rozlišení vyšším než 1080p"
 #. range; keep the abbreviation.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Only for SDR video"
-msgstr ""
+msgstr "Pouze pro video v SDR"
 
 #. Choice in the "Hardware Decoding" dropdown (Settings > Playback >
 #. Playback); stored as "auto".
@@ -2299,7 +2285,7 @@ msgstr "MPV UI"
 #. Player Controls); stored as "custom".
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Custom OSC"
-msgstr ""
+msgstr "Vlastní OSC"
 
 #. Choice in the "Player Controls Style" dropdown (Settings > Playback >
 #. Player Controls); stored as "none".
@@ -2479,24 +2465,20 @@ msgstr "Panel za ovládáním"
 #. Choice in the "Shading Behind the Player Controls" dropdown (Settings >
 #. Playback > Player Controls); stored as "none".
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
-#, fuzzy
-#| msgid "None (Disabled)"
 msgid "None (shadowed text)"
-msgstr "Žádný (vypnuto)"
+msgstr "Žádné (zašedlý text)"
 
 #. Choice in the "When the Player Controls Hide" dropdown (Settings >
 #. Playback > Player Controls); stored as "hover".
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Hide unless hovered"
-msgstr ""
+msgstr "Skrýt, pokud není kurzor nad prvkem"
 
 #. Choice in the "When the Player Controls Hide" dropdown (Settings >
 #. Playback > Player Controls); stored as "always".
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
-#, fuzzy
-#| msgid "Always Skip Credits"
 msgid "Always hide"
-msgstr "Vždy přeskočit závěrečné titulky"
+msgstr "Vždy skrýt"
 
 #. Choice in the "When the Player Controls Hide" dropdown (Settings >
 #. Playback > Player Controls); stored as "paused".
@@ -2549,10 +2531,8 @@ msgstr "Střední"
 #. Choice in the "Cover Size" dropdown (Settings > Browse > Theme); stored
 #. as "1.7".
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
-#, fuzzy
-#| msgid "Large"
 msgid "Extra Large"
-msgstr "Velký"
+msgstr "Extra velké"
 
 #. Choice in the "Graphics API for Shaders" dropdown (Settings > Playback >
 #. Video Enhancement); stored as "auto".
@@ -2582,34 +2562,32 @@ msgstr "kompatibilita"
 #. A choice in the "audio_downmix" (Stereo Downmix) dropdown, Settings > Playback >
 #. Audio: let the MPV player mix surround to stereo itself. "MPV" is a name.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
-#, fuzzy
-#| msgid "MPV default"
 msgid "MPV (default)"
-msgstr "Výchozí nastavení MPV"
+msgstr "MPV (výchozí)"
 
 #. A choice in the "audio_downmix" (Stereo Downmix) dropdown: a named downmix
 #. algorithm the Jellyfin server also offers. A proper name; normally untranslated.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Dave750"
-msgstr ""
+msgstr "Dave750"
 
 #. A choice in the "audio_downmix" (Stereo Downmix) dropdown: the Jellyfin
 #. server's downmix that keeps speech loud. Translate as Jellyfin does.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Nightmode Dialogue"
-msgstr ""
+msgstr "Dialog v nočním režimu"
 
 #. A choice in the "audio_downmix" (Stereo Downmix) dropdown: the downmix
 #. defined by the standard RFC 7845. Normally untranslated.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "RFC 7845"
-msgstr ""
+msgstr "RFC 7845"
 
 #. A choice in the "audio_downmix" (Stereo Downmix) dropdown: the Dolby AC-4
 #. downmix coefficients. Normally untranslated.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "AC-4"
-msgstr ""
+msgstr "AC-4"
 
 #. Choice in the "Audio Output Mode" dropdown (Settings > Playback >
 #. Audio); stored as "auto".
@@ -2627,7 +2605,7 @@ msgstr "Vynutit Stereo"
 #. Audio); stored as "optical".
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Optical Surround"
-msgstr ""
+msgstr "Optický prostorový zvuk"
 
 #. Choice in the "Audio Output Mode" dropdown (Settings > Playback >
 #. Audio); stored as "hdmi".
@@ -2681,9 +2659,8 @@ msgstr "Informujte mě o aktualizacích"
 #. Label of the checkbox for the "input_gamepad" setting (Settings >
 #. General > Input).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
-#, fuzzy
 msgid "Game Controller"
-msgstr "Počet přehrání"
+msgstr "Herní ovladač"
 
 #. Label of the checkbox for the "gamepad_swap_confirm" setting (Settings >
 #. General > Input).
@@ -2725,49 +2702,44 @@ msgstr "Zobrazovat náhledy epizod na stránkách s podrobnostmi"
 #. Label of the dropdown for the "hwdec" setting (Settings > Playback >
 #. Playback).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
-#, fuzzy
 msgid "Hardware Decoding"
-msgstr "Zrušit nahrávání"
+msgstr "Hardwarové dekódování"
 
 #. Label of the checkbox for the "deinterlace_auto" setting (Settings >
 #. Playback > Video Enhancement).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Deinterlace Automatically"
-msgstr ""
+msgstr "Automaticky odstranit prokládání"
 
 #. Label of the dropdown for the "motion_interpolation" setting (Settings >
 #. Playback > Video Enhancement).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Motion Interpolation"
-msgstr ""
+msgstr "Interpolace pohybu"
 
 #. Label of the dropdown for the "deband" setting (Settings > Playback >
 #. Video Enhancement).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
-#, fuzzy
-#| msgid " (Transcode)"
 msgid "Debanding"
-msgstr " (Překódovat)"
+msgstr "Odstranění pásků"
 
 #. Label of the dropdown for the "tone_mapping" setting (Settings >
 #. Playback > Video Enhancement).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "HDR Tone Mapping"
-msgstr ""
+msgstr "HDR tónové mapování"
 
 #. Label of the dropdown for the "render_quality" setting (Settings >
 #. Playback > Video Enhancement).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
-#, fuzzy
-#| msgid "Change Video Quality"
 msgid "Rendering Quality"
-msgstr "Změnit kvalitu videa"
+msgstr "Kvalita vykreslení"
 
 #. Label of the dropdown for the "network_buffer" setting (Settings >
 #. Playback > Playback).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Network Buffer"
-msgstr ""
+msgstr "Síťová vyrovnávací paměť"
 
 #. Label of the checkbox for the "auto_download_enable" setting (Settings >
 #. Browse > Downloads).
@@ -2791,134 +2763,128 @@ msgstr "Další na řadě"
 #. (Settings > Browse > Downloads).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Episodes to Keep Ahead (0 = off)"
-msgstr ""
+msgstr "Počet epizod k předběžnému stažení (0 = vypnuto)"
 
 #. Label of the number field for the "auto_download_max_gb" setting
 #. (Settings > Browse > Downloads).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Storage Limit for Automatic Downloads (GB)"
-msgstr ""
+msgstr "Limit úložného prostoru pro automatické stahování (GB)"
 
 #. Label of the checkbox for the "auto_download_delete_watched" setting
 #. (Settings > Browse > Downloads).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
-#, fuzzy
-#| msgid "Remove Server"
 msgid "Delete Automatic Downloads Once Watched"
-msgstr "Vzdálený server"
+msgstr "Odstranit automaticky stažené soubory po zhlédnutí"
 
 #. Settings label, Browse tab, Downloads group. A number of hours an
 #. automatically downloaded episode is kept after you finish watching it,
 #. before it is deleted to save space.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Keep Watched Downloads For (hours, 0 = delete right away)"
-msgstr ""
+msgstr "Uchovat shlédnuté stažené po dobu (hodin, 0 = okamžitě smazat)"
 
 #. Label of the number field for the "auto_download_keep_days" setting
 #. (Settings > Browse > Downloads).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Delete Unwatched After (days, 0 = never)"
-msgstr ""
+msgstr "Odstranit neshlednuté po (dnech, 0 = nikdy)"
 
 #. Label of the number field for the "auto_download_interval_mins" setting
 #. (Settings > Browse > Downloads).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Check Every (minutes)"
-msgstr ""
+msgstr "Zkontrolovat každých (minut)"
 
 #. Label of the number field for the "auto_download_lookahead_min" setting
 #. (Settings > Browse > Download Tuning).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Top Up When Fewer Than (episodes)"
-msgstr ""
+msgstr "Doplnit, když zbývá méně než (počet epizod)"
 
 #. Label of the number field for the "auto_download_lookahead_max" setting
 #. (Settings > Browse > Download Tuning).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Top Up To (episodes)"
-msgstr ""
+msgstr "Doplnit na (počet epizod)"
 
 #. Label of the number field for the "auto_download_max_per_pass" setting
 #. (Settings > Browse > Download Tuning).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Maximum Downloads per Check"
-msgstr ""
+msgstr "Maximální počet stažení na jednu kontrolu"
 
 #. Label of the checkbox for the "close_to_tray" setting (Settings >
 #. General > Window).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Close to Tray (keep running)"
-msgstr ""
+msgstr "Zavřít do lišty (běží dále)"
 
 #. Label of the checkbox for the "allow_background" setting (Settings >
 #. General > Window).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Keep Running in Background"
-msgstr ""
+msgstr "Nechat běžet na pozadí"
 
 #. Label of the checkbox for the "remember_window_size" setting (Settings >
 #. General > Window).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Remember Window Size"
-msgstr ""
+msgstr "Zapamatovat velikost okna"
 
 #. Label of the dropdown for the "window_controls" setting (Settings >
 #. General > Window).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Window Buttons in the Top Bar"
-msgstr ""
+msgstr "Tlačítka oken v horní liště"
 
 #. Label of the checkbox for the "window_controls_fullscreen" setting
 #. (Settings > General > Window).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Keep Window Buttons in Full Screen"
-msgstr ""
+msgstr "Zachovat tlačítka oken v režimu celé obrazovky"
 
 #. Label of the checkbox for the "hide_title_bar" setting (Settings >
 #. General > Window).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Hide the Desktop Title Bar"
-msgstr ""
+msgstr "Skrýt záhlaví pracovní plochy"
 
 #. Label of the dropdown for the "osc_style" setting (Settings > Playback >
 #. Player Controls).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Player Controls Style"
-msgstr ""
+msgstr "Styl ovládání přehrávače"
 
 #. Label of the checkbox for the "thumbnail_enable" setting (Settings >
 #. Playback > Player Controls).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
-#, fuzzy
-#| msgid "Enable thumbnail previews"
 msgid "Enable Trickplay Thumbnails"
-msgstr "Zobrazit náhledy na časové ose"
+msgstr "Zapnout náhledy s miniaturami"
 
 #. Label of the checkbox for the "trickplay_fast_mode" setting (Settings >
 #. Playback > Player Controls).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Load All Seek Previews at Once"
-msgstr ""
+msgstr "Načíst všechny náhledy vyhledávání najednou"
 
 #. Label of the checkbox for the "discord_presence" setting (Settings >
 #. General > This Device).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Show What You're Watching in Discord"
-msgstr ""
+msgstr "Zobrazí, co právě sledujete na Discordu"
 
 #. Label of the checkbox for the "mpris" setting (Settings > General > This
 #. Device). Turns on control by the desktop's media keys and media widgets.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
-#, fuzzy
-#| msgid "Ask to Skip Intros"
 msgid "Desktop Media Controls"
-msgstr "Zeptat se, zda přeskočit intro"
+msgstr "Ovládací prvky médií na ploše"
 
 #. Label of the dropdown for the "ui_scale" setting (Settings > Browse >
 #. Theme).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Interface Scale"
-msgstr ""
+msgstr "Měřítko rozhraní"
 
 # seeded from jellyfin-web: LabelTextSize
 #. Label of the dropdown for the "ui_text_scale" setting (Settings > Browse
@@ -2931,265 +2897,258 @@ msgstr "Velikost textu"
 #. Theme).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Minimum Text Size"
-msgstr ""
+msgstr "Minimální velikost textu"
 
 #. Label of the dropdown for the "poster_scale" setting (Settings > Browse
 #. > Theme).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 msgid "Cover Size"
-msgstr ""
+msgstr "Velikost obálky"
 
 #. Label of the checkbox for the "backdrop_full_width" setting (Settings >
 #. Browse > Library Browser).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Full-Width Backdrops"
-msgstr ""
+msgstr "Pozadí v plné šířce"
 
 #. Label of the checkbox for the "clock_12h" setting (Settings > Browse >
 #. Library Browser).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "12-Hour Clock"
-msgstr ""
+msgstr "12hodinové hodiny"
 
 #. Label of the number field for the "overview_max_lines" setting
 #. (Settings > Browse > Library Browser): how many lines of an item's
 #. description show before the rest is hidden.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Description Lines"
-msgstr ""
+msgstr "Popis řádků"
 
 #. Label of the dropdown for the "grid_fill" setting (Settings > Browse >
 #. Library Browser).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Grid Spacing"
-msgstr ""
+msgstr "Rozteč mřížky"
 
 #. Label of the checkbox for the "remember_filters" setting (Settings >
 #. Browse > Library Browser).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Remember Library Filters"
-msgstr ""
+msgstr "Zapamatovat si filtry knihovny"
 
 #. Label of the checkbox for the "logo_legibility_live_tv" setting
 #. (Settings > Browse > Library Browser).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Make Live TV logos more legible"
-msgstr ""
+msgstr "Zlepšit čitelnost log v živém televizním vysílání"
 
 #. Label of the checkbox for the "logo_legibility_library" setting
 #. (Settings > Browse > Library Browser).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Make library logos more legible"
-msgstr ""
+msgstr "Zlepšit čitelnost log knihoven"
 
 # seeded from jellyfin-web: LabelType
 #. Label of the number field for the "reader_font_size" setting (Settings >
 #. Browse > Reading).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
-#, fuzzy
 msgid "Type Size"
-msgstr "Typ"
+msgstr "Velikost písma"
 
 #. Label of the dropdown for the "reader_theme" setting (Settings > Browse
 #. > Reading).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Page Colour"
-msgstr ""
+msgstr "Barva stránky"
 
 #. Label of the checkbox for the "reader_justify" setting (Settings >
 #. Browse > Reading).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Justify Text"
-msgstr ""
+msgstr "Zarovnat text"
 
 #. Label of the dropdown for the "comic_fit" setting (Settings > Browse >
 #. Reading).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Comic Reading Mode"
-msgstr ""
+msgstr "Režim čtení komiksů"
 
 #. Label of the checkbox for the "headless" setting (under Advanced on the
 #. General tab of Settings).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Cast-target mode (no library browsing)"
-msgstr ""
+msgstr "Režim „Cast-target“ (bez procházení knihoven)"
 
 #. Label of the checkbox for the "display_mirror_summon" setting (Settings
 #. > General > Window).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Casting Opens the Library Browser"
-msgstr ""
+msgstr "Funkce „Casting“ otevře prohlížeč knihovny"
 
 #. Label of the checkbox for the "browser_fullscreen" setting (Settings >
 #. General > Window).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Fullscreen Library Browser"
-msgstr ""
+msgstr "Prohlížeč knihovny na celou obrazovku"
 
 #. Label of the checkbox for the "browse_block_keys" setting (Settings >
 #. General > Input).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Block Player Keybinds While Browsing"
-msgstr ""
+msgstr "Zablokovat klávesové zkratky přehrávače při procházení webu"
 
 #. Settings > General > This Device: checkbox label. Turns on scrolling lists by dragging them, for touch screens.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Drag to Scroll"
-msgstr ""
+msgstr "Táhnout pro posun"
 
 #. Label of the checkbox for the "hud_grab_keys" setting (Settings >
 #. Playback > Player Controls).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Always Bind Arrow Keys to Player Controls"
-msgstr ""
+msgstr "Vždy přiřadit šipky k ovládání přehrávače"
 
 #. Label of the text field for the "hud_wake_key" setting (Settings >
 #. Playback > Player Controls).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Player Controls Activation Key"
-msgstr ""
+msgstr "Aktivační klíč pro ovládání přehrávače"
 
 # seeded from jellyfin-web: SelectAll
 #. Label of the text field for the "ui_select_key" setting (under Advanced
 #. on the General tab of Settings).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
-#, fuzzy
-#| msgid "Select All"
 msgid "Select Key"
-msgstr "Vybrat vše"
+msgstr "Vybrat klávesu"
 
 #. Label of the dropdown for the "hud_scrim" setting (Settings > Playback >
 #. Player Controls).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Shading Behind the Player Controls"
-msgstr ""
+msgstr "Stínování za ovládacími prvky přehrávače"
 
 #. Label of the dropdown for the "hud_autohide" setting (Settings >
 #. Playback > Player Controls).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "When the Player Controls Hide"
-msgstr ""
+msgstr "Kdy se ovládací prvky přehrávače skryjí"
 
 #. Label of the number field for the "hud_hide_secs" setting (Settings >
 #. Playback > Player Controls).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Hide the Player Controls After (seconds)"
-msgstr ""
+msgstr "Skrýt ovládací prvky přehrávače po (sekundách)"
 
 #. Label of the number field for the "mpv_quit_wait_secs" setting (Settings >
 #. General, among the advanced settings): how long the video player, MPV, gets
 #. to shut down when the app closes. MPV is a product name.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Time for MPV to Quit (seconds)"
-msgstr ""
+msgstr "Doba, po které se MPV vypne (v sekundách)"
 
 #. Label of the number field for the "hud_wake_deadzone" setting (Settings >
 #. Playback > Player Controls): how many pixels the mouse must move before the
 #. hidden playback controls appear.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Mouse Movement to Show the Player Controls (pixels)"
-msgstr ""
+msgstr "Pohyb myši pro zobrazení ovládacích prvků přehrávače (pixelů)"
 
 #. Label of the checkbox for the "hud_auto_scale" setting (Settings >
 #. Playback > Player Controls).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Shrink the Player Controls on a Narrow Window"
-msgstr ""
+msgstr "Zmenšit ovládací prvky přehrávače v úzkém okně"
 
 #. Label of the checkbox for the "mouse_chapter_nav" setting (Settings >
 #. Playback > Player Controls).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Mouse Back/Forward Buttons Skip Chapters"
-msgstr ""
+msgstr "Tlačítka „Zpět“ a „Vpřed“ na myši přeskočí kapitoly"
 
 #. Label of the dropdown for the "audio_mode" setting (Settings > Playback
 #. > Audio).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Audio Output Mode"
-msgstr ""
+msgstr "Režim zvukového výstupu"
 
 #. Label of the text field for the "audio_device" setting (Settings >
 #. Playback > Audio).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Audio Output Device"
-msgstr ""
+msgstr "Zvukové výstupní zařízení"
 
 #. Label of the checkbox for the "audio_exclusive" setting (Settings >
 #. Playback > Audio).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Take the Device Exclusively"
-msgstr ""
+msgstr "Používat zařízení výhradně"
 
 #. Label of a dropdown in Settings > Playback > Audio, shown only with "Force
 #. Stereo": how surround sound is mixed down to two channels.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Stereo Downmix"
-msgstr ""
+msgstr "Stereofonní downmix"
 
 #. Label of the checkbox for the "shader_pack_enable" setting (Settings >
 #. Playback > Video Enhancement).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
-#, fuzzy
-#| msgid "Video Playback Profiles"
 msgid "Enable Video Playback Profiles"
-msgstr "Profily přehrávání videa"
+msgstr "Povolit profily přehrávání videa"
 
 #. Label of the dropdown for the "shader_pack_subtype" setting (Settings >
 #. Playback > Video Enhancement).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
-#, fuzzy
-#| msgid "New Group"
 msgid "Profile Group"
-msgstr "Nová skupina"
+msgstr "Skupina profilů"
 
 #. Label of the checkbox for the "shader_pack_remember" setting (Settings >
 #. Playback > Video Enhancement).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Remember Last Used Profile"
-msgstr ""
+msgstr "Zapamatovat naposledy použitý profil"
 
 #. Label of the dropdown for the "shader_pack_gpu_api" setting (Settings >
 #. Playback > Video Enhancement).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Graphics API for Shaders"
-msgstr ""
+msgstr "Grafické rozhraní API pro shadery"
 
 #. Label of the checkbox for the "audio_passthrough_ac3" setting (Settings
 #. > Playback > Audio).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Pass Through AC3"
-msgstr ""
+msgstr "Průchozí AC3"
 
 #. Label of the checkbox for the "audio_passthrough_dts" setting (Settings
 #. > Playback > Audio).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Pass Through DTS"
-msgstr ""
+msgstr "Propuštění zvuku DTS"
 
 #. Label of the checkbox for the "audio_passthrough_eac3" setting (Settings
 #. > Playback > Audio).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Pass Through E-AC3"
-msgstr ""
+msgstr "Propuštění zvuku E-AC3"
 
 #. Label of the checkbox for the "audio_passthrough_dts_hd" setting
 #. (Settings > Playback > Audio).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Pass Through DTS-HD"
-msgstr ""
+msgstr "Propuštění zvuku DTS-HD"
 
 #. Label of the checkbox for the "audio_passthrough_truehd" setting
 #. (Settings > Playback > Audio).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Pass Through TrueHD"
-msgstr ""
+msgstr "Propuštění zvuku TrueHD"
 
 #. Label of the checkbox for the "audio_optical_encode_ac3" setting
 #. (Settings > Playback > Audio).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Re-encode Others to AC3"
-msgstr ""
+msgstr "Přeenkódovat ostatní do formátu AC3"
 
 #. Explanation shown under the "Close to Tray (keep running)" setting
 #. (Settings > General > Window). Explanation shown under the "Keep Running
@@ -3200,6 +3159,10 @@ msgid ""
 "setup: the app waits out of the way, plays fullscreen when something casts "
 "to it, and goes back to waiting when the video ends or you press Q."
 msgstr ""
+"S nastavením „Spustit minimalizované“ a „Celá obrazovka“ se jedná o klasické "
+"nastavení pro přenos obsahu: aplikace čeká v pozadí, spustí přehrávání na "
+"celé obrazovce, jakmile do ní něco přenesete, a po skončení videa nebo po "
+"stisknutí klávesy Q se vrátí do režimu čekání."
 
 #. Explanation shown under the "Language Filter" list of language codes
 #. (Settings > Playback > Subtitles & Languages). The "two switches below it"
@@ -3212,6 +3175,10 @@ msgid ""
 "which one is picked automatically; the preset above is what does that. "
 "\"und\" means untagged, so removing it hides untagged tracks as well."
 msgstr ""
+"Tento seznam sám o sobě nic nedělá – zapněte jeden ze dvou přepínačů pod "
+"ním. Mění to, které stopy vám nabídnou zvuková a titulková menu, nikoli to, "
+"která se vybere automaticky; to zajišťuje výše uvedená předvolba. „und“ "
+"znamená „bez štítku“, takže jeho odstraněním skryjete i stopy bez štítku."
 
 #. Explanation shown under the track-preset dropdown (Settings > Playback >
 #. Subtitles & Languages). "Subbed", "Dubbed", "shows only" and "Custom" are
@@ -3227,6 +3194,12 @@ msgid ""
 "assume the original audio is Japanese; if yours is not, choose Custom and "
 "write the rules yourself."
 msgstr ""
+"„S titulky“ zachovává původní zvuk a přidává kompletní titulky ve vašem "
+"jazyce. „Dabované“ upřednostňuje zvuk ve vašem jazyce s titulky k znakové "
+"řeči a písním a v případě, že dabing není k dispozici, přepne na verzi s "
+"titulky. Dvojice „pouze seriály“ ponechává filmy tak, jak je vybere server. "
+"Předvolby pro titulky předpokládají, že původní zvuk je v japonštině; pokud "
+"tomu tak není, vyberte možnost „Vlastní“ a pravidla si nastavte sami."
 
 #. Explanation shown under the "Language" setting (Settings > General >
 #. This Device).
@@ -3236,6 +3209,9 @@ msgid ""
 "far; the rest stays in English. Translations are contributed at "
 "translate.jellyfin.org."
 msgstr ""
+"Toto procento udává, jak velká část této aplikace byla v daném jazyce dosud "
+"přeložena; zbytek zůstává v angličtině. Překlady lze přispívat na stránkách "
+"translate.jellyfin.org."
 
 #. Explanation shown under the "Tell Me About Updates" setting (Settings >
 #. General > This Device).
@@ -3245,6 +3221,9 @@ msgid ""
 "announces updates and \"flatpak update\" installs them, and leaves it on "
 "everywhere else."
 msgstr ""
+"Volba „Automaticky“ tuto funkci vypne v rámci Flatpaku, kde o aktualizacích "
+"informuje přímo vaše pracovní prostředí a příkaz „flatpak update“ je "
+"nainstaluje, zatímco jinde ji ponechá zapnutou."
 
 #. Explanation shown under the "Game Controller" setting (Settings >
 #. General > Input).
@@ -3256,6 +3235,13 @@ msgid ""
 "with SDL2 gamepad support; if yours lacks it this setting is ignored and the "
 "log says so. Any button can be reassigned in your input.conf."
 msgstr ""
+"Pohybujte se pomocí směrového křížku nebo levého joysticku, zaměřujte pomocí "
+"pravého joysticku, ramenními tlačítky listujte a tlačítkem Start otevřete "
+"nabídku. Ovladač nerozlišuje aktivní okno, takže se k této aplikaci dostane "
+"i v případě, že je v popředí jiné okno. Vyžaduje verzi programu mpv s "
+"podporou gamepadů v rámci SDL2; pokud vaše verze tuto podporu postrádá, bude "
+"toto nastavení ignorováno a v protokolu se o tom objeví příslušná zpráva. "
+"Jakékoli tlačítko lze přenastavit v souboru input.conf."
 
 #. Explanation shown under the "Swap Confirm and Back Buttons" setting
 #. (Settings > General > Input).
@@ -3264,6 +3250,8 @@ msgid ""
 "Turn this on for a controller whose A button is on the right rather than at "
 "the bottom (Switch Pro, most 8BitDo pads)."
 msgstr ""
+"Tuto funkci zapněte u ovladače, u kterého je tlačítko A umístěno vpravo "
+"namísto dole (Switch Pro, většina ovladačů 8BitDo)."
 
 #. Settings > General > This Device: the note under the "Drag to Scroll" checkbox.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
@@ -3271,6 +3259,8 @@ msgid ""
 "For touch screens: dragging a list, a popup or a dialog scrolls it instead "
 "of clicking."
 msgstr ""
+"U dotykových obrazovek: přetažením seznamu, vyskakovacího okna nebo "
+"dialogového okna se obsah posouvá, aniž by bylo nutné klikat."
 
 #. Explanation shown under the "Block Player Keybinds While Browsing"
 #. setting (Settings > General > Input).
@@ -3281,6 +3271,10 @@ msgid ""
 "no video for them to act on. Turn it off to use your own MPV key bindings "
 "there."
 msgstr ""
+"Zabrání tomu, aby se v knihovně – kde není žádné video, na které by mohly "
+"působit – spouštěly vlastní zkratky programu MPV – úpravy obrazu, snímky "
+"obrazovky, přepínání titulků a zvuku. Chcete-li v knihovně používat vlastní "
+"klávesové zkratky programu MPV, tuto funkci vypněte."
 
 #. Explanation shown under the "Select Key" setting (under Advanced on the
 #. General tab of Settings).
@@ -3290,6 +3284,10 @@ msgid ""
 "controls. An mpv key name; changing it hands Enter back to MPV. The game "
 "controller's Confirm button and a phone's Select follow it."
 msgstr ""
+"Aktivuje vše, co je zvýrazněno, a to jak v knihovně, tak na ovládacích "
+"prvcích přehrávače. Jedná se o název klávesy v programu mpv; jeho změnou se "
+"klávesa Enter vrátí zpět do programu MPV. Následuje tlačítko „Potvrdit“ na "
+"herním ovladači a tlačítko „Select“ na telefonu."
 
 #. Help text under the setting above. "Grace period" and "rewatch" are
 #. also the words people search the settings box for, so keep whatever the
@@ -3301,6 +3299,11 @@ msgid ""
 "instead of going on the next check. Running out of storage still removes "
 "watched downloads before the time is up."
 msgstr ""
+"Odkladná lhůta po dokončení sledování: stažený obsah zůstane k dispozici po "
+"tuto dobu, takže si jej můžete znovu přehrát nebo ho může dohnat někdo jiný "
+"z domácnosti, místo aby se okamžitě přesunul do další kontroly. Pokud dojde "
+"k vyčerpání úložného prostoru, budou stažené a již zhlédnuté soubory "
+"odstraněny ještě před uplynutím této lhůty."
 
 #. Explanation shown under the "Top Up When Fewer Than (episodes)" setting
 #. (Settings > Browse > Download Tuning).
@@ -3310,6 +3313,9 @@ msgid ""
 "of the first two together: episodes are then fetched in one batch when a "
 "series runs low, instead of one at a time."
 msgstr ""
+"Nechte tato pole prázdná, pokud stahování příliš často probouzí vaše disky. "
+"Nastavte první dvě pole společně: epizody se pak budou stahovat najednou, až "
+"se zásoba daného seriálu vyčerpá, místo toho, aby se stahovaly po jedné."
 
 #. Explanation shown under the "Show Episode Thumbnails on Detail Pages"
 #. setting (Settings > Browse > Library Browser).
@@ -3317,6 +3323,7 @@ msgstr ""
 msgid ""
 "An episode's thumbnail is a frame of an episode you may not have watched yet."
 msgstr ""
+"Miniatura epizody je snímek z epizody, kterou jste možná ještě neviděli."
 
 #. Explanation shown under the "Left Click Pauses Playback" setting
 #. (Settings > Playback > Player Controls).
@@ -3326,6 +3333,10 @@ msgid ""
 "window, and the right button does whatever your MPV config gives it. Double "
 "click is full screen either way."
 msgstr ""
+"Vypnutím této volby se místo toho použije vlastní chování myši v programu "
+"MPV: přetažením videa přesunete okno a pravé tlačítko provede akci, kterou "
+"mu přiřadila vaše konfigurace MPV. Dvojitým kliknutím se v obou případech "
+"přepne na celou obrazovku."
 
 #. Explanation shown under the "Deinterlace Automatically" setting
 #. (Settings > Playback > Video Enhancement).
@@ -3338,6 +3349,13 @@ msgid ""
 "player's settings menu, which lasts until you return to the library. Needs "
 "MPV 0.38 or newer."
 msgstr ""
+"Odprokládání videa, u kterého soubor uvádí, že je prokládané. Ve výchozím "
+"nastavení je tato funkce vypnutá, stejně jako v samotném MPV: tento parametr "
+"není spolehlivý v žádném směru a odprokládání progresivního videa zjemňuje "
+"obraz, který byl původně v pořádku. Chcete-li tuto funkci vynutit u "
+"prokládaného videa, u kterého to není výslovně uvedeno, použijte v nabídce "
+"nastavení přehrávače možnost „Deinterlace“; nastavení zůstane aktivní, dokud "
+"se nevrátíte do knihovny. Vyžaduje MPV 0.38 nebo novější."
 
 #. Explanation shown under the "Debanding" setting (Settings > Playback >
 #. Video Enhancement).
@@ -3351,6 +3369,14 @@ msgid ""
 "if you set the deband options in mpv.conf yourself — Off writes nothing at "
 "all, so your values are left alone."
 msgstr ""
+"Vyhlazuje hrubé přechody, které se objevují v gradientových oblastech – na "
+"obloze, v tmavých scénách nebo při prolínání. Nejvíce z toho těží animované "
+"filmy a anime, protože většinu obrazu tvoří rovnoměrné gradienty; u hraných "
+"filmů to nemá velký vliv, i když silné nastavení může zmírnit skutečně jemné "
+"detaily. Tato funkce zatěžuje GPU bez ohledu na obsah, což je dobré vědět u "
+"slabších nebo starších počítačů. Nechte tuto volbu vypnutou (Off), pokud si "
+"sami nastavujete možnosti odstraňování pruhů v souboru mpv.conf — volba Off "
+"nic nezapisuje, takže vaše hodnoty zůstanou beze změny."
 
 #. Explanation shown under the "HDR Tone Mapping" setting (Settings >
 #. Playback > Video Enhancement).
@@ -3362,6 +3388,11 @@ msgid ""
 "is the reference curve, and Clip is what to try if highlights look grey "
 "rather than bright."
 msgstr ""
+"Jak se video ve formátu HDR přizpůsobuje displeji SDR. Při přenosu HDR "
+"signálu na HDR displej nemá toto nastavení žádný vliv, protože nedochází k "
+"žádné změně tónového mapování. Nechte nastavení na „Automaticky“, pokud vám "
+"HDR filmy nepřipadají v pořádku; BT.2390 je referenční křivka a možnost „Clip"
+"“ vyzkoušejte, pokud světlé oblasti vypadají spíše šedě než jasně."
 
 #. Explanation shown under the "Rendering Quality" setting (Settings >
 #. Playback > Video Enhancement).
@@ -3372,6 +3403,11 @@ msgid ""
 "files and does not use up your shader profile, so it is the thing to try "
 "before the shader pack below."
 msgstr ""
+"Nastavení vysoké kvality využívá stejné možnosti jako vlastní předvolba "
+"vysoké kvality v MPV: lepší upscaling a zpracování HDR, což však klade "
+"určité nároky na grafický procesor. Nevyžaduje žádné soubory shaderů a "
+"nevyčerpává váš profil shaderů, proto je vhodné jej vyzkoušet ještě před "
+"balíčkem shaderů uvedeným níže."
 
 #. Explanation shown under the "Extract Image Subtitles" setting (Settings >
 #. Playback > Transcoding). PGS and VobSub are subtitle format names; keep
@@ -3385,6 +3421,12 @@ msgid ""
 "and server disk space on a large file. Subtitles in their own file are not "
 "affected."
 msgstr ""
+"Při transkódování videa zobrazujte jeho vestavěné titulky ve formátu Blu-ray "
+"nebo DVD (PGS, VobSub) jako samostatnou stopu namísto jejich vypalování do "
+"obrazu, aby zůstaly ostré a bylo možné je přepínat bez nutnosti restartu. "
+"Zobrazení titulků způsobí, že server nejprve extrahuje všechny titulkové "
+"stopy ze souboru, což u velkých souborů zabere čas a zabírá místo na disku "
+"serveru. Titulky v samostatném souboru tím nejsou ovlivněny."
 
 #. Explanation shown under the "Network Buffer" setting (Settings >
 #. Playback > Playback).
@@ -3395,6 +3437,11 @@ msgid ""
 "this if playback keeps stopping for buffering. Larger buffers use more "
 "memory and make the first few seconds of a file slower to start."
 msgstr ""
+"O kolik sekund dopředu se má načítat. Výchozí hodnota v MPV je jedna "
+"sekunda, což je málo v případě serveru přístupného přes internet nebo při "
+"pomalém připojení — tuto hodnotu zvyšte, pokud se přehrávání neustále "
+"zastavuje kvůli načítání do vyrovnávací paměti. Větší vyrovnávací paměť "
+"zabírá více paměti a zpomaluje spuštění prvních několika sekund souboru."
 
 #. Explanation shown under the "Motion Interpolation" setting (Settings >
 #. Playback > Video Enhancement).
@@ -3405,6 +3452,10 @@ msgid ""
 "display. May cause dropped frames if your displays have mismatched frame "
 "rates."
 msgstr ""
+"Slučování snímků (slučuje jednotlivé snímky, nejedná se o technologie SVP/"
+"DLSS/framegen). Snižuje trhanost obrazu způsobenou nesouladem snímkové "
+"frekvence mezi obsahem a displejem. Může způsobit vynechávání snímků, pokud "
+"mají vaše displeje nesouladné snímkové frekvence."
 
 #. Explanation shown under the "Hardware Decoding" setting (Settings >
 #. Playback > Playback).
@@ -3417,6 +3468,13 @@ msgid ""
 "another VapourSynth filter. If video stops working, start with --disable-"
 "hwdec and change this back."
 msgstr ""
+"Ve výchozím nastavení je tato funkce vypnutá, protože některé grafické "
+"ovladače s ní neumí správně pracovat. „Pouze nad 1080p“ je opatrný způsob, "
+"jak ji zapnout: většina hardwaru dekóduje rozlišení 1080p softwarově bez "
+"pomoci. Režim \"Kopírovat (pokročilé)\" je pomalejší, ale funguje s "
+"videofiltry, takže jej zvolte, pokud používáte SVP nebo jiný filtr "
+"VapourSynth. Pokud video přestane fungovat, spusťte program s parametrem --"
+"disable-hwdec a poté nastavení vraťte zpět."
 
 #. Explanation shown under the "Enable GUI" setting (under Advanced on the
 #. General tab of Settings).
@@ -3427,6 +3485,11 @@ msgid ""
 "you get MPV's own on-screen controls; use Player Controls Style under "
 "Interface for that."
 msgstr ""
+"Nastavení Vypnuto znamená režim příkazového řádku: žádné okno, žádná ikona v "
+"systémové liště a žádná obrazovka nastavení, takže jediný způsob, jak se "
+"vrátit zpět, je ruční úprava souboru conf.json. Tímto způsobem však "
+"nezískáte vlastní ovládací prvky MPV na obrazovce; k tomu použijte možnost "
+"Styl ovládacích prvků přehrávače v části Rozhraní."
 
 #. Explanation shown under the "Cast-target mode (no library browsing)"
 #. setting (under Advanced on the General tab of Settings).
