@@ -869,6 +869,9 @@ class Settings(SettingsBase):
     tls_server_ca: Optional[str] = None
     language_config: Optional[List[LanguageRule]] = None
 
+    cast_backdrop_enabled: bool = True
+    cast_backdrop_image: Optional[str] = None
+
     def notify_updates_wanted(self):
         """Whether an unasked-for update notice should be raised here.
 
