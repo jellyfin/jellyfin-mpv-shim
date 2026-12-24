@@ -8,7 +8,7 @@ msgstr ""
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-12-21 00:05-0500\n"
 "PO-Revision-Date: 2026-12-25 06:12+0000\n"
-"Last-Translator: Ryan Cox <ryancox9@icloud.com>\n"
+"Last-Translator: Niels van Velzen <git@ndat.nl>\n"
 "Language-Team: Catalan <https://translate.jellyfin.org/projects/jellyfin/"
 "jellyfin-mpv-shim/ca/>\n"
 "Language: ca\n"
@@ -2819,8 +2819,9 @@ msgstr "Botons de la finestra a la barra superior"
 #. Label of the checkbox for the "window_controls_fullscreen" setting
 #. (Settings > General > Window).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
+#, fuzzy
 msgid "Keep Window Buttons in Full Screen"
-msgstr "Mantenir els botons de la finestra en pantalla completa"
+msgstr "Botons de la finestra a la barra superior"
 
 #. Label of the checkbox for the "hide_title_bar" setting (Settings >
 #. General > Window).
@@ -2837,8 +2838,9 @@ msgstr "Estil dels controls del reproductor"
 #. Label of the checkbox for the "thumbnail_enable" setting (Settings >
 #. Playback > Player Controls).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
+#, fuzzy
 msgid "Enable Trickplay Thumbnails"
-msgstr "Activa les miniatures de Trickplay"
+msgstr "Activa la vista prèvia de les miniatures"
 
 #. Label of the checkbox for the "trickplay_fast_mode" setting (Settings >
 #. Playback > Player Controls).
@@ -2855,8 +2857,9 @@ msgstr "Mostra el que esteu mirant a Discord"
 #. Label of the checkbox for the "mpris" setting (Settings > General > This
 #. Device). Turns on control by the desktop's media keys and media widgets.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
+#, fuzzy
 msgid "Desktop Media Controls"
-msgstr "Controls multimèdia de l'escriptori"
+msgstr "Demana saltar les introduccions"
 
 #. Label of the dropdown for the "ui_scale" setting (Settings > Browse >
 #. Theme).
@@ -2911,8 +2914,9 @@ msgstr "Espaiat de la quadrícula"
 #. Label of the checkbox for the "remember_filters" setting (Settings >
 #. Browse > Library Browser).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
+#, fuzzy
 msgid "Remember Library Filters"
-msgstr "Recorda els filtres de la biblioteca"
+msgstr "Recorda el darrer perfil fet servir"
 
 #. Label of the checkbox for the "logo_legibility_live_tv" setting
 #. (Settings > Browse > Library Browser).
@@ -2996,8 +3000,9 @@ msgstr "Tecla d'activació dels controladors de reproducció"
 #. Label of the text field for the "ui_select_key" setting (under Advanced
 #. on the General tab of Settings).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
+#, fuzzy
 msgid "Select Key"
-msgstr "Selecciona la tecla"
+msgstr "Selecciona-ho tot"
 
 #. Label of the dropdown for the "hud_scrim" setting (Settings > Playback >
 #. Player Controls).
@@ -3028,14 +3033,16 @@ msgstr "Temps perquè MPV surti (segons)"
 #. Playback > Player Controls): how many pixels the mouse must move before the
 #. hidden playback controls appear.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
+#, fuzzy
 msgid "Mouse Movement to Show the Player Controls (pixels)"
-msgstr "Moviment del ratolí per mostrar els controls del reproductor (píxels)"
+msgstr "Quan s'amaguen els controladors de reproducció"
 
 #. Label of the checkbox for the "hud_auto_scale" setting (Settings >
 #. Playback > Player Controls).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
+#, fuzzy
 msgid "Shrink the Player Controls on a Narrow Window"
-msgstr "Redueix els controls del reproductor en una finestra estreta"
+msgstr "Quan s'amaguen els controladors de reproducció"
 
 #. Label of the checkbox for the "mouse_chapter_nav" setting (Settings >
 #. Playback > Player Controls).
@@ -3307,15 +3314,15 @@ msgstr ""
 #. Explanation shown under the "Left Click Pauses Playback" setting
 #. (Settings > Playback > Player Controls).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
+#, fuzzy
 msgid ""
 "Off gives MPV's own mouse behaviour instead: drag the video to move the "
 "window, and the right button does whatever your MPV config gives it. Double "
 "click is full screen either way."
 msgstr ""
-"Desactivat, s'utilitza el comportament propi del ratolí de l'MPV: "
-"arrossegueu el vídeo per moure la finestra i el botó dret fa el que li "
-"indiqui la vostra configuració de l'MPV. El doble clic posa la pantalla "
-"completa en tots dos casos."
+"Quan està desactivat es comporta com el ratolí de MPV: arrossega el vídeo "
+"per a moure la finestra, clic dret per a pausar. Doble clic amb qualsevol "
+"botó per a pantalla completa."
 
 #. Explanation shown under the "Deinterlace Automatically" setting
 #. (Settings > Playback > Video Enhancement).
@@ -3588,6 +3595,7 @@ msgstr ""
 #. Explanation shown under the "Player Controls Style" setting (Settings >
 #. Playback > Player Controls).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
+#, fuzzy
 msgid ""
 "MPV keybinds are used by default. Press ENTER to drive the player controls "
 "by keyboard. \"No player controls\" leaves playback bare; the library, the "
@@ -3596,13 +3604,10 @@ msgid ""
 "library a solid background, so the script's idle screen cannot show through "
 "it."
 msgstr ""
-"Per defecte s'utilitzen les dreceres de teclat de l'MPV. Premeu ENTER per "
-"controlar el reproductor amb el teclat. \"Sense controls del reproductor\" "
-"deixa la reproducció sense controls; la biblioteca, les dreceres de teclat i "
-"la tecla de menú continuen funcionant. Trieu \"OSC personalitzat\" si heu "
-"instal·lat el vostre propi script OSC: desactiva l'OSC propi de l'MPV i dona "
-"a la biblioteca un fons sòlid, de manera que la pantalla d'inactivitat de "
-"l'script no es pugui veure a través."
+"Per defecte, s'utilitzen les combinacions de tecles MPV. Pitgeu RETORN per a "
+"controlar el reproductor mitjançant el teclat. \"Sense controls del "
+"reproductor\" deixa la reproducció inútil; la mediateca, les dreceres de "
+"teclat i la tecla de menú encara funcionen."
 
 #. Explanation shown under the "Scroll Wheel Pixels" setting (Settings >
 #. Browse > Library Browser).
@@ -4296,8 +4301,9 @@ msgstr "D'acord"
 #. Error in the Download modal for a special feature (an extra belonging to a
 #. film or show). They can only be played from the server.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
+#, fuzzy
 msgid "Special features cannot be downloaded."
-msgstr "No es poden descarregar els continguts especials."
+msgstr "%s no ha estat descarregat."
 
 #. Error shown in the Download modal when the server could not be asked
 #. which episodes are still missing.
@@ -4606,8 +4612,9 @@ msgstr "Mantingues el xifrat"
 
 #. Button that answers "Use your home address?" with yes: allow the unencrypted connection.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
+#, fuzzy
 msgid "Allow"
-msgstr "Permet"
+msgstr "Groc"
 
 #. Extra line under a warning about an unencrypted address. Tailscale is the name of a VPN product. "If", because other networks use the same numbers.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
@@ -4619,6 +4626,7 @@ msgstr "Si es tracta d'una adreça de Tailscale, Tailscale ja xifra la connexió
 #. A noun naming the dialog, not an instruction to the reader. Split from
 #. the Set PIN dialog's field label of the same English word.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
+#, fuzzy
 msgctxt "dialog heading"
 msgid "Confirm"
 msgstr "Confirma"
@@ -4855,8 +4863,9 @@ msgstr "S'està esperant que %s iniciï la sessió…"
 #. Same status as "Waiting for %s to sign in…", when no profile on this
 #. computer holds the login that queued the download any more.
 #: jellyfin_mpv_shim/mpvtk_browser/downloads.py
+#, fuzzy
 msgid "Waiting for its profile to sign in…"
-msgstr "S'està esperant que el seu perfil iniciï la sessió…"
+msgstr "S'està esperant l'aprovació…"
 
 #. State of a download waiting for its turn.
 #: jellyfin_mpv_shim/mpvtk_browser/downloads.py
@@ -5362,9 +5371,9 @@ msgstr "El servidor està actualitzant %s."
 #. A one-line status message: the server refused the refresh request. %s is
 #. the name of the film, show or album.
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
-#, python-format
+#, fuzzy, python-format
 msgid "%s could not be refreshed."
-msgstr "No s'ha pogut actualitzar %s."
+msgstr "%s no s'ha pogut eliminar."
 
 # seeded from jellyfin-web: ConfirmDeleteItem
 #. Warning in the dialog that deletes media from the server. This removes
@@ -6018,8 +6027,9 @@ msgstr "Més de {0}"
 #. Stands in for {0} in "More from {0}" when the season has no name:
 #. the season the episode on screen belongs to.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/detail.py
+#, fuzzy
 msgid "This Season"
-msgstr "Aquesta temporada"
+msgstr "Aquesta sèrie"
 
 # seeded from jellyfin-web: HeaderMoreLikeThis
 #. Heading of the row of items similar to the one being viewed. Jellyfin
@@ -6165,8 +6175,9 @@ msgstr "Cap element coincideix amb aquests filtres."
 #. Button under "No items match these filters." on an empty library grid.
 #. Removes every filter set on the library. An imperative verb phrase.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/grid.py
+#, fuzzy
 msgid "Clear Filters"
-msgstr "Esborra els filtres"
+msgstr "Filtres"
 
 #. Button above a library grid that opens the View settings modal. A noun:
 #. how this library is displayed.
@@ -6185,8 +6196,9 @@ msgstr "Xarxes"
 #. episodes with no date.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/grid.py
 #: jellyfin_mpv_shim/mpvtk_browser/pages/upcoming.py
+#, fuzzy
 msgid "Upcoming"
-msgstr "Properament"
+msgstr "Propera programació infantil"
 
 #. Button above a library grid, and the title of the page it opens, listing
 #. groups of related items. Also a row heading on the Favorites page.
@@ -6234,15 +6246,17 @@ msgstr "Aleatori"
 #. server refused to remember which sort order the user picked. The sort
 #. itself has already been applied; only remembering it failed.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/grid.py
+#, fuzzy
 msgid "That sort could not be saved."
-msgstr "No s'ha pogut desar aquesta ordenació."
+msgstr "No s'ha pogut afegir l'usuari."
 
 #. A one-line status message at the bottom of the library screen, after the
 #. server refused to remember which filters the user picked. The filters
 #. themselves have already been applied; only remembering them failed.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/grid.py
+#, fuzzy
 msgid "Those filters could not be saved."
-msgstr "No s'han pogut desar aquests filtres."
+msgstr "No s'han pogut donar de baixa aquests elements."
 
 # seeded from jellyfin-web: Sort
 #. Label beside the dropdown that orders a library grid. A verb.
@@ -6588,9 +6602,10 @@ msgstr "Reprodueix la cua"
 #. the start of the list. The beginning of an ordering, not a place on
 #. screen. Split from the subtitle position of the same English word.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/queue_edit.py
+#, fuzzy
 msgctxt "list position"
 msgid "Top"
-msgstr "A dalt"
+msgstr "Superior"
 
 # seeded from jellyfin-web: Up
 #. Button on the queue and playlist editors that moves the selected rows
@@ -6610,9 +6625,10 @@ msgstr "Avall"
 #. the end of the list. The end of an ordering, not a place on screen.
 #. Split from the subtitle position of the same English word.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/queue_edit.py
+#, fuzzy
 msgctxt "list position"
 msgid "Bottom"
-msgstr "A baix"
+msgstr "Inferior"
 
 #. Caption on the queue and playlist editors, counting how many rows are
 #. ticked.
@@ -7634,8 +7650,9 @@ msgstr "Aquesta adreça ha respost com un altre servidor."
 
 #. Local Address dialog: generic error after Save.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
+#, fuzzy
 msgid "The local address could not be saved."
-msgstr "No s'ha pogut desar l'adreça local."
+msgstr "No s'han pogut donar de baixa aquests elements."
 
 #. Status line after saving a local address that did not respond (e.g. typed while away from home).
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
@@ -7819,6 +7836,7 @@ msgstr "Inici"
 #. downloaded to this computer, without a server. A place to go, not the
 #. state of a server (compare the Settings status word "Offline").
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
+#, fuzzy
 msgctxt "server switcher entry"
 msgid "Offline"
 msgstr "Fora de línia"
@@ -7888,6 +7906,7 @@ msgstr "Detalls…"
 #. returns next time. "Not now", not a direction in time. Two other buttons
 #. use the same English word in other senses and carry their own contexts.
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
+#, fuzzy
 msgctxt "update banner"
 msgid "Later"
 msgstr "Més tard"
@@ -7913,8 +7932,9 @@ msgstr "El servidor no respon."
 #. Button on the "server isn't answering" banner: browse only what is
 #. downloaded to this computer instead.
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
+#, fuzzy
 msgid "Go Offline"
-msgstr "Posa't fora de línia"
+msgstr "Fora de línia"
 
 #. Banner shown when no server could be reached and only downloaded items
 #. are listed.
@@ -8097,17 +8117,18 @@ msgstr ""
 #. Error when the folder chosen for downloads sits within the present one,
 #. which the move cannot handle.
 #: jellyfin_mpv_shim/sync/manager.py
+#, fuzzy
 msgid ""
 "That folder is inside the current download folder. Choose one outside it."
-msgstr ""
-"Aquesta carpeta és dins de la carpeta de descàrregues actual. Trieu-ne una "
-"de fora."
+msgstr "Aquest directori ja conté descàrregues. Trieu un directori buit."
 
 #. Error when the folder chosen for downloads could not be opened.
 #: jellyfin_mpv_shim/sync/manager.py
+#, fuzzy
 msgid "Can't read that folder. Check the path and its permissions."
 msgstr ""
-"No es pot llegir aquesta carpeta. Comproveu la ruta i els seus permisos."
+"No s'ha pogut crear aquest directori. Reviseu el camí i els permisos "
+"associats."
 
 #. Error when the folder chosen for downloads already holds this
 #. application's files.
@@ -8324,13 +8345,13 @@ msgstr ""
 #. exists. {0} is the version number and the quoted text a shell command.
 #. Keep the line break.
 #: jellyfin_mpv_shim/update_check.py
-#, python-brace-format
+#, fuzzy, python-brace-format
 msgid ""
 "MPV Shim v{0} Update Available\n"
 "Run \"flatpak update\" to install it."
 msgstr ""
-"Actualització de l'MPV Shim v{0} disponible\n"
-"Executeu \"flatpak update\" per instal·lar-la."
+"Actualització de MPV Shim v{0} disponible\n"
+"Premeu c per a obtenir més informació."
 
 #. Marker beside the local profile used when none is chosen, in the
 #. terminal's user list. Lower case and bracketed, appended after a name.
