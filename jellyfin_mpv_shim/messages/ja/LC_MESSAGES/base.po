@@ -7,8 +7,8 @@ msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-12-21 00:05-0500\n"
-"PO-Revision-Date: 2026-12-10 13:42+0000\n"
-"Last-Translator: Sakura <sakura2026@users.noreply.translate.jellyfin.org>\n"
+"PO-Revision-Date: 2026-12-25 06:04+0000\n"
+"Last-Translator: Ryan Cox <ryancox9@icloud.com>\n"
 "Language-Team: Japanese <https://translate.jellyfin.org/projects/jellyfin/"
 "jellyfin-mpv-shim/ja/>\n"
 "Language: ja\n"
@@ -16,7 +16,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
-"X-Generator: Weblate 2026.11.2\n"
+"X-Generator: Weblate 2026.12.2\n"
 "Generated-By: pygettext.py 1.5\n"
 
 #. Stands in for a book's file format when the server did not say what it
@@ -169,10 +169,8 @@ msgstr "新しいサーバーを追加しますか？"
 #. Shown on the sign-in page and in the Local Address dialog: they cannot be used until the sign-in that is already running has finished.
 #: jellyfin_mpv_shim/clients.py jellyfin_mpv_shim/mpvtk_browser/auth.py
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
-#, fuzzy
-#| msgid "A move is already in progress."
 msgid "Another sign-in is still in progress."
-msgstr "すでに移動を実行中です。"
+msgstr "別のサインインがまだ進行中です。"
 
 #. Printed in the terminal when the Jellyfin server could not be reached.
 #: jellyfin_mpv_shim/clients.py
@@ -1065,10 +1063,8 @@ msgstr "接続中…"
 
 #. Error on the sign-in page: the sign-in was given up on after 30 seconds.
 #: jellyfin_mpv_shim/mpvtk_browser/auth.py
-#, fuzzy
-#| msgid "The server isn't answering."
 msgid "The server took too long to answer."
-msgstr "サーバーは応答しません。"
+msgstr "サーバーからの応答に時間がかかりすぎました。"
 
 #. Heading above the list of servers already signed in to, on the sign-in
 #. page.
@@ -1214,10 +1210,8 @@ msgstr "オフラインで動作"
 #. "Retry", and in the "Couldn't connect to" dialog, in its place.
 #: jellyfin_mpv_shim/mpvtk_browser/auth.py
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
-#, fuzzy
-#| msgid "Try Again"
 msgid "Try Anyway"
-msgstr "再試行"
+msgstr "とにかく試す"
 
 #. Shown when Work Offline was pressed but nothing has been downloaded to
 #. this device.
@@ -1269,19 +1263,15 @@ msgstr "Jellyfin のメディアを選択し、ここで再生します。"
 #. series, season, album, book or TV programme), shown once the full description is open; collapses it back to a few
 #. lines.
 #: jellyfin_mpv_shim/mpvtk_browser/components/chrome.py
-#, fuzzy
-#| msgid "Show titles"
 msgid "Show less"
-msgstr "タイトルを表示"
+msgstr "表示を減らす"
 
 #. Small text button under an item's description on its page (a film,
 #. series, season, album, book or TV programme), shown when a long description has been cut to a few lines; opens the
 #. rest of it.
 #: jellyfin_mpv_shim/mpvtk_browser/components/chrome.py
-#, fuzzy
-#| msgid "Show Console"
 msgid "Show more"
-msgstr "コンソールを表示"
+msgstr "もっと表示"
 
 # seeded from jellyfin-web: HeaderCastAndCrew
 #. Heading over the actors and film-makers on an item's page. Jellyfin Web
@@ -2143,7 +2133,7 @@ msgstr "1080p 超のみ"
 #. range; keep the abbreviation.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Only for SDR video"
-msgstr ""
+msgstr "SDR ビデオのみ"
 
 #. Choice in the "Hardware Decoding" dropdown (Settings > Playback >
 #. Playback); stored as "auto".
@@ -2569,34 +2559,32 @@ msgstr "OpenGL ( 互換 )"
 #. A choice in the "audio_downmix" (Stereo Downmix) dropdown, Settings > Playback >
 #. Audio: let the MPV player mix surround to stereo itself. "MPV" is a name.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
-#, fuzzy
-#| msgid "MPV default"
 msgid "MPV (default)"
-msgstr "MPV デフォルト"
+msgstr "MPV (デフォルト)"
 
 #. A choice in the "audio_downmix" (Stereo Downmix) dropdown: a named downmix
 #. algorithm the Jellyfin server also offers. A proper name; normally untranslated.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Dave750"
-msgstr ""
+msgstr "Dave750"
 
 #. A choice in the "audio_downmix" (Stereo Downmix) dropdown: the Jellyfin
 #. server's downmix that keeps speech loud. Translate as Jellyfin does.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Nightmode Dialogue"
-msgstr ""
+msgstr "ナイトモード ダイアログ"
 
 #. A choice in the "audio_downmix" (Stereo Downmix) dropdown: the downmix
 #. defined by the standard RFC 7845. Normally untranslated.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "RFC 7845"
-msgstr ""
+msgstr "RFC 7845"
 
 #. A choice in the "audio_downmix" (Stereo Downmix) dropdown: the Dolby AC-4
 #. downmix coefficients. Normally untranslated.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "AC-4"
-msgstr ""
+msgstr "AC-4"
 
 #. Choice in the "Audio Output Mode" dropdown (Settings > Playback >
 #. Audio); stored as "auto".
@@ -2932,7 +2920,7 @@ msgstr "12 時間時計"
 #. description show before the rest is hidden.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Description Lines"
-msgstr ""
+msgstr "説明の行数"
 
 #. Label of the dropdown for the "grid_fill" setting (Settings > Browse >
 #. Library Browser).
@@ -3010,7 +2998,7 @@ msgstr "ブラウズ中はプレーヤーのキー割り当てをブロック"
 #. Settings > General > This Device: checkbox label. Turns on scrolling lists by dragging them, for touch screens.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Drag to Scroll"
-msgstr ""
+msgstr "ドラッグでスクロール"
 
 #. Label of the checkbox for the "hud_grab_keys" setting (Settings >
 #. Playback > Player Controls).
@@ -3054,16 +3042,14 @@ msgstr "プレーヤーコントローラーを非表示にする時間 ( 秒 )"
 #. to shut down when the app closes. MPV is a product name.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Time for MPV to Quit (seconds)"
-msgstr ""
+msgstr "MPV の終了待機時間 (秒)"
 
 #. Label of the number field for the "hud_wake_deadzone" setting (Settings >
 #. Playback > Player Controls): how many pixels the mouse must move before the
 #. hidden playback controls appear.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
-#, fuzzy
-#| msgid "When the Player Controls Hide"
 msgid "Mouse Movement to Show the Player Controls (pixels)"
-msgstr "プレーヤーコントローラー非表示時"
+msgstr "プレーヤーコントロールを表示するマウス移動量 (ピクセル)"
 
 #. Label of the checkbox for the "hud_auto_scale" setting (Settings >
 #. Playback > Player Controls).
@@ -3099,7 +3085,7 @@ msgstr "デバイスを独占して利用"
 #. Stereo": how surround sound is mixed down to two channels.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Stereo Downmix"
-msgstr ""
+msgstr "ステレオ ダウンミックス"
 
 #. Label of the checkbox for the "shader_pack_enable" setting (Settings >
 #. Playback > Video Enhancement).
@@ -3269,6 +3255,8 @@ msgid ""
 "For touch screens: dragging a list, a popup or a dialog scrolls it instead "
 "of clicking."
 msgstr ""
+"タッチスクリーン向け: リスト、ポップアップ、ダイアログをドラッグすると、"
+"クリックせずにスクロールします。"
 
 #. Explanation shown under the "Block Player Keybinds While Browsing"
 #. setting (Settings > General > Input).
@@ -3816,6 +3804,8 @@ msgid ""
 "Long descriptions are cut to this many lines, with a Show more button to "
 "expand them. 0 always shows the whole description."
 msgstr ""
+"長い説明はこの行数で切り詰められ、「もっと見る」ボタンで展開できます。0 にす"
+"ると常に説明全体を表示します。"
 
 #. Explanation shown under the "Shading Behind the Player Controls" setting
 #. (Settings > Playback > Player Controls).
@@ -3853,6 +3843,8 @@ msgstr ""
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Raise it if a nudged or vibrating mouse keeps bringing the controls up."
 msgstr ""
+"マウスを少し動かしたり振動させたりするたびにコントロールが表示される場合は、"
+"この値を上げてください。"
 
 #. Explanation shown under the "Shrink the Player Controls on a Narrow
 #. Window" setting (Settings > Playback > Player Controls).
@@ -3876,6 +3868,9 @@ msgid ""
 "finish their work in that time. An external MPV that the app started is "
 "ended by force after it."
 msgstr ""
+"アプリを閉じるときに MPV が終了するまで待つ時間です。独自の MPV スクリプトは"
+"その間に処理を完了できます。アプリが起動した外部の MPV は、この時間を過ぎると"
+"強制終了されます。"
 
 #. Explanation shown under the "Mouse Back/Forward Buttons Skip Chapters"
 #. setting (Settings > Playback > Player Controls).
@@ -3997,6 +3992,9 @@ msgid ""
 "How surround is mixed to two channels. The others are the ones a Jellyfin "
 "server offers, so you can match yours. Nightmode Dialogue favours speech."
 msgstr ""
+"サラウンドを 2 チャンネルにミックスする方法です。その他は Jellyfin サーバーが"
+"提供する方式なので、お使いの環境に合わせられます。ナイトモード ダイアログは音"
+"声を優先します。"
 
 #. Explanation shown under the "Night Mode (Auto Volume Adj)" setting
 #. (Settings > Playback > Audio).
@@ -4015,10 +4013,8 @@ msgstr ""
 #. right before it): until the user grants access, the app uses its default
 #. download folder instead of the saved one.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
-#, fuzzy
-#| msgid "Move the downloads back to the default folder?"
 msgid "Until then, downloads go to the app's own folder."
-msgstr "ダウンロードしたものをデフォルトフォルダーに戻しますか？"
+msgstr "それまでは、ダウンロードはアプリ独自のフォルダーに保存されます。"
 
 # seeded from jellyfin-web: HeaderStatus
 #. Heading of the first section of the library filter panel, above the
@@ -4592,7 +4588,7 @@ msgstr "クリップボード"
 #. Title of a question asked once per server: the server can also be reached at its address on the home network, but without encryption.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 msgid "Use your home address?"
-msgstr ""
+msgstr "自宅のアドレスを使用しますか?"
 
 #. The question under "Use your home address?". %(name)s is the server's name, %(address)s an http address. "Local Address" is the button of that name in Settings > Servers.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
@@ -4603,24 +4599,28 @@ msgid ""
 "a device could pose as your server and receive your sign-in. You can change "
 "this later under Local Address, in Settings."
 msgstr ""
+"%(name)s は %(address)s でも応答します。この接続は暗号化されていないため、"
+"サインイン情報や視聴内容がそのネットワーク上で読み取られる可能性があります。"
+"別のネットワークでは、デバイスがサーバーになりすましてサインイン情報を受け取"
+"る可能性があります。これは後で設定の「ローカル アドレス」から変更できます。"
 
 #. Button that answers "Use your home address?" with no: keep using only the server's encrypted (https) address.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 msgid "Stay Encrypted"
-msgstr ""
+msgstr "暗号化を維持"
 
 #. Button that answers "Use your home address?" with yes: allow the unencrypted connection.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
-#, fuzzy
-#| msgid "Yellow"
 msgid "Allow"
-msgstr "黄色"
+msgstr "許可"
 
 #. Extra line under a warning about an unencrypted address. Tailscale is the name of a VPN product. "If", because other networks use the same numbers.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 msgid ""
 "If this is a Tailscale address, Tailscale already encrypts the connection."
 msgstr ""
+"これが Tailscale のアドレスであれば、Tailscale がすでに接続を暗号化しています"
+"。"
 
 #. Default title of the yes/no dialog, used when the caller supplied none.
 #. A noun naming the dialog, not an instruction to the reader. Split from
@@ -5072,14 +5072,14 @@ msgstr "再生情報"
 #. the edges (no black bars). Shown with a tick when chosen.
 #: jellyfin_mpv_shim/mpvtk_browser/hud.py
 msgid "Zoom to fill (crop)"
-msgstr ""
+msgstr "ズームして埋める (切り抜き)"
 
 #. Playback controls, gear menu, Aspect Ratio submenu: a row that stretches the
 #. video to the window's exact shape, distorting it rather than cropping it
 #. (no black bars). Shown with a tick when chosen.
 #: jellyfin_mpv_shim/mpvtk_browser/hud.py
 msgid "Stretch to fill"
-msgstr ""
+msgstr "引き伸ばして埋める"
 
 #. Means "nothing chosen, and the feature is off". The first entry of the
 #. SyncPlay list on the playback controls, and of the video-profile list.
@@ -6039,16 +6039,14 @@ msgstr "ズームイン"
 #: jellyfin_mpv_shim/mpvtk_browser/pages/detail.py
 #, python-brace-format
 msgid "More from {0}"
-msgstr ""
+msgstr "{0} のその他"
 
 # seeded from jellyfin-web: Series
 #. Stands in for {0} in "More from {0}" when the season has no name:
 #. the season the episode on screen belongs to.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/detail.py
-#, fuzzy
-#| msgid "This Series"
 msgid "This Season"
-msgstr "このシリーズ"
+msgstr "このシーズン"
 
 # seeded from jellyfin-web: HeaderMoreLikeThis
 #. Heading of the row of items similar to the one being viewed. Jellyfin
@@ -6183,7 +6181,7 @@ msgstr "エピソード追加日"
 #. the oldest releases first. The other Release Date option is newest first.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/grid.py
 msgid "Oldest Released"
-msgstr ""
+msgstr "公開日が古い順"
 
 #. Shown in place of the grid when a library's filters match nothing. The
 #. filters may have been chosen on an earlier visit and remembered, so this
@@ -6216,10 +6214,8 @@ msgstr "ネットワーク"
 #. episodes with no date.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/grid.py
 #: jellyfin_mpv_shim/mpvtk_browser/pages/upcoming.py
-#, fuzzy
-#| msgid "Upcoming Kids"
 msgid "Upcoming"
-msgstr "今後の子ども向け"
+msgstr "今後の予定"
 
 #. Button above a library grid, and the title of the page it opens, listing
 #. groups of related items. Also a row heading on the Favorites page.
@@ -6913,10 +6909,8 @@ msgstr "シーズン"
 #. Shown on a TV library's Upcoming screen when the server lists no episodes
 #. that have yet to air.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/upcoming.py
-#, fuzzy
-#| msgid "Upcoming Episodes"
 msgid "No upcoming episodes."
-msgstr "今後のエピソード"
+msgstr "今後のエピソードはありません。"
 
 #. Status message when fetching the next batch of a long list failed.
 #: jellyfin_mpv_shim/mpvtk_browser/pagination.py
@@ -7427,10 +7421,8 @@ msgstr "ログを %d 行コピーしました。"
 #. Settings, a short status line after the "Open Config Folder" button did
 #. not manage to open the folder in the system file manager.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/logs.py
-#, fuzzy
-#| msgid "Could not open that link."
 msgid "Could not open the config folder."
-msgstr "このリンクを開けません。"
+msgstr "設定フォルダーを開けませんでした。"
 
 #. State beside a server in Settings: the application can reach it.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
@@ -7448,7 +7440,7 @@ msgstr "サインアウトしました"
 #. something answers at this server's address, but it is not this server.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "Different server"
-msgstr ""
+msgstr "別のサーバー"
 
 #. State beside a server in Settings: the application cannot reach it.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
@@ -7465,20 +7457,21 @@ msgid ""
 "sent to another server unless you choose to. If you reinstalled the server, "
 "you can try anyway."
 msgstr ""
+"%s のアドレスは現在、別のサーバーとして応答しています。保存されたログイン情報"
+"は、選択しない限り別のサーバーには送信されません。サーバーを再インストールし"
+"た場合は、そのまま試すこともできます。"
 
 #. In the same two places, after "Try Anyway" did not work. %s is the saved
 #. server's name.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
-#, fuzzy, python-format
-#| msgid ""
-#| "That address is a different server. To sign in to it, add it as a new "
-#| "server instead."
+#, python-format
 msgid ""
 "The server that now answers at the address of %s does not accept the saved "
 "login. To sign in to it, add it as a new server."
 msgstr ""
-"そのアドレスは別のサーバーです。そこにサインインするには、新しいサーバーとし"
-"て追加してください。"
+"現在 %s のアドレスで応答しているサーバーは、保存されたログイン情報を受け付け"
+"ません。そのサーバーにサインインするには、新しいサーバーとして追加してくださ"
+"い。"
 
 #. Placeholder in the empty field where the name of a new local profile is
 #. typed, in the Users settings. These are this application's own profiles,
@@ -7563,7 +7556,7 @@ msgstr "利用中"
 #. Settings > Servers: a button on each server row, and the title of the dialog it opens. The server's address on the home network, tried before its usual one.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "Local Address"
-msgstr ""
+msgstr "ローカル アドレス"
 
 #. Question in the dialog that forgets a server. %s is the server's name.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
@@ -7580,7 +7573,7 @@ msgstr "サーバーを削除"
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 #, python-format
 msgid "Local: %s"
-msgstr ""
+msgstr "ローカル: %s"
 
 #. Checkbox beside a server in Settings, letting that server's new episodes
 #. be fetched automatically.
@@ -7644,11 +7637,14 @@ msgid ""
 "not go out to the internet and back. Leave it empty to always use the "
 "address above."
 msgstr ""
+"このサーバーとして応答する場合は %s より先に試されるため、自宅での再生が"
+"インターネットを経由して戻ってくることがなくなります。常に上記のアドレスを使"
+"用するには空欄のままにしてください。"
 
 #. Local Address dialog: checkbox label. Consent to use a plain http address on the home network when the server's usual address is https.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "Allow an unencrypted connection on my local network"
-msgstr ""
+msgstr "ローカル ネットワークでの暗号化されていない接続を許可する"
 
 #. Local Address dialog: the note under the unencrypted-connection checkbox.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
@@ -7658,23 +7654,25 @@ msgid ""
 "network. On another network, a device could pose as your server and receive "
 "your sign-in."
 msgstr ""
+"http アドレスで、かつ数値のアドレスである場合のみ有効です。この接続は暗号化さ"
+"れていないため、サインイン情報や視聴内容がそのネットワーク上で読み取られる可"
+"能性があります。別のネットワークでは、デバイスがサーバーになりすまして"
+"サインイン情報を受け取る可能性があります。"
 
 #. Local Address dialog: error when the address typed belongs to another Jellyfin server.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "That address answered as a different server."
-msgstr ""
+msgstr "そのアドレスは別のサーバーとして応答しました。"
 
 #. Local Address dialog: generic error after Save.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
-#, fuzzy
-#| msgid "Those filters could not be saved."
 msgid "The local address could not be saved."
-msgstr "フィルターを保存できませんでした。"
+msgstr "ローカルアドレスを保存できませんでした。"
 
 #. Status line after saving a local address that did not respond (e.g. typed while away from home).
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "Saved. It is not answering right now, and will be used when it does."
-msgstr ""
+msgstr "保存しました。現在は応答していませんが、応答するようになったら使用されます。"
 
 #. Status message when forgetting a server failed.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
@@ -8097,6 +8095,10 @@ msgid ""
 "sandbox discards it. Keep them in the app's own folder, or grant the app "
 "access to the folder with Flatseal or `flatpak override --filesystem`."
 msgstr ""
+"そのフォルダーに保存されたダウンロードは、アプリを閉じると失われます: "
+"Flatpak のサンドボックスが破棄するためです。アプリ独自のフォルダーに保存する"
+"か、Flatseal または `flatpak override --filesystem` でアプリにそのフォルダー"
+"へのアクセス権を付与してください。"
 
 #. Shown in the Downloads settings when the user presses the button that
 #. moves the download folder, and the move is refused. The saved logins
