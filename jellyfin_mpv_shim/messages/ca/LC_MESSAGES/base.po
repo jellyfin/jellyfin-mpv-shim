@@ -8,7 +8,7 @@ msgstr ""
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-12-21 00:05-0500\n"
 "PO-Revision-Date: 2026-12-25 06:12+0000\n"
-"Last-Translator: Niels van Velzen <git@ndat.nl>\n"
+"Last-Translator: Gargotaire <gargots@gmail.com>\n"
 "Language-Team: Catalan <https://translate.jellyfin.org/projects/jellyfin/"
 "jellyfin-mpv-shim/ca/>\n"
 "Language: ca\n"
@@ -1135,7 +1135,7 @@ msgstr "Connecta"
 #. "Previously added servers".
 #: jellyfin_mpv_shim/mpvtk_browser/auth.py
 msgid "Servers on your network"
-msgstr "Servidors a la teva xarxa"
+msgstr "Servidors a la vostra xarxa"
 
 #. Error on the sign-in page when Quick Connect was pressed with the server
 #. address left empty.
@@ -2555,14 +2555,12 @@ msgstr "Diàleg en modalitat nocturna"
 #. A choice in the "audio_downmix" (Stereo Downmix) dropdown: the downmix
 #. defined by the standard RFC 7845. Normally untranslated.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
-#, fuzzy
 msgid "RFC 7845"
 msgstr "RFC 7845"
 
 #. A choice in the "audio_downmix" (Stereo Downmix) dropdown: the Dolby AC-4
 #. downmix coefficients. Normally untranslated.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
-#, fuzzy
 msgid "AC-4"
 msgstr "AC-4"
 
@@ -2977,12 +2975,12 @@ msgstr "Navegador a pantalla completa de la biblioteca"
 #. General > Input).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Block Player Keybinds While Browsing"
-msgstr "Bloqueja les dreceres del reproductor mentre navegues"
+msgstr "Bloqueja les dreceres del reproductor mentre navegueu"
 
 #. Settings > General > This Device: checkbox label. Turns on scrolling lists by dragging them, for touch screens.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Drag to Scroll"
-msgstr "Arrossega per desplaçar"
+msgstr "Arrossega per a desplaçar"
 
 #. Label of the checkbox for the "hud_grab_keys" setting (Settings >
 #. Playback > Player Controls).
@@ -3260,7 +3258,7 @@ msgstr ""
 "Impedeix que les dreceres pròpies de MPV —ajust de la imatge, captures de "
 "pantalla, canvi de subtítols i d'àudio— actuïn mentre ets a la biblioteca, "
 "on no hi ha cap vídeo sobre el qual actuar. Desactiva-ho per fer servir les "
-"teves pròpies assignacions de tecles de MPV allà."
+"vostres pròpies assignacions de tecles de MPV allà."
 
 #. Explanation shown under the "Select Key" setting (under Advanced on the
 #. General tab of Settings).
@@ -3538,8 +3536,8 @@ msgstr ""
 "Demana a l'escriptori que no posi barra de títol a la finestra del "
 "reproductor, de manera que la barra superior de dalt sigui l'única. Es "
 "combina amb l'ajust de dalt: amb \"Només quan la finestra no té barra de "
-"títol\", els botons apareixen tan bon punt això està activat. Deixa-ho tot "
-"desactivat tret que els vulguis, ja que una finestra sense cap dels dos pot "
+"títol\", els botons apareixen tan bon punt això està activat. Deixeu-ho tot "
+"desactivat tret que els vulgueu, ja que una finestra sense cap dels dos pot "
 "ser incòmoda de moure en alguns escriptoris."
 
 #. Explanation shown under the "Enable Trickplay Thumbnails" setting
@@ -3570,8 +3568,8 @@ msgid ""
 "mileage may vary. Use a language code such as eng."
 msgstr ""
 "L'idioma que s'ha de fer servir per a l'àudio doblat o els subtítols "
-"subtitulats. Tingues en compte que les heurístiques de preferència es basen "
-"en les convencions de nomenclatura angleses, els resultats poden variar. Fes "
+"subtitulats. Tingueu en compte que les heurístiques de preferència es basen "
+"en les convencions de nomenclatura angleses, els resultats poden variar. Feu "
 "servir un codi d'idioma com ara eng."
 
 #. Explanation shown under the "Load All Seek Previews at Once" setting
@@ -3586,10 +3584,10 @@ msgid ""
 "video."
 msgstr ""
 "Les previsualitzacions de cerca normalment s'obtenen uns quants minuts al "
-"voltant d'on estàs cercant, així que desplaçar-se a un lloc nou espera una "
-"mica. Activa-ho per carregar-les totes d'entrada: res no espera mai, però "
-"una pel·lícula llarga pot costar uns quants centenars de MB de memòria. "
-"Activar-ho s'aplica al que estàs veient la propera vegada que cerquis en un "
+"voltant d'on esteu cercant, així que en desplaçar-se a un lloc nou espera "
+"una mica. Activeu-ho per carregar-les totes d'entrada: res no espera mai, "
+"però una pel·lícula llarga pot costar uns quants centenars de MB de memòria. "
+"Activar-ho s'aplica al que esteu veient la propera vegada que cerqueu en un "
 "lloc nou; desactivar-ho s'aplica al següent vídeo."
 
 #. Explanation shown under the "Player Controls Style" setting (Settings >
@@ -3709,8 +3707,8 @@ msgid ""
 "only last until you leave the library."
 msgstr ""
 "Torna a obrir cada biblioteca amb els filtres que tenia l'última vegada "
-"(gènere, no reproduït, preferits i la resta), desats al teu compte al "
-"servidor. Desactivat, els filtres només duren fins que surts de la "
+"(gènere, no reproduït, preferits i la resta), desats al vostre compte al "
+"servidor. Desactivat, els filtres només duren fins que sortiu de la "
 "biblioteca."
 
 #. Explanation shown under the "Make Live TV logos more legible" setting
@@ -3871,9 +3869,9 @@ msgid ""
 "finish their work in that time. An external MPV that the app started is "
 "ended by force after it."
 msgstr ""
-"Quant de temps pot trigar MPV a sortir quan es tanca l'aplicació. Els teus "
-"propis scripts de MPV poden acabar la seva feina en aquest temps. Un MPV "
-"extern que l'aplicació hagi iniciat es finalitza per força després."
+"Quant de temps pot trigar MPV a sortir quan es tanca l'aplicació. Els "
+"vostres propis scripts de MPV poden acabar la seva feina en aquest temps. Un "
+"MPV extern que l'aplicació hagi iniciat es finalitza per força després."
 
 #. Explanation shown under the "Mouse Back/Forward Buttons Skip Chapters"
 #. setting (Settings > Playback > Player Controls).
@@ -3995,7 +3993,7 @@ msgid ""
 "server offers, so you can match yours. Nightmode Dialogue favours speech."
 msgstr ""
 "Com es mescla el so envoltant a dos canals. Les altres són les que ofereix "
-"un servidor Jellyfin, així que pots fer coincidir la teva. Nightmode "
+"un servidor Jellyfin, així que pots fer coincidir la vostra. Nightmode "
 "Dialogue afavoreix la parla."
 
 #. Explanation shown under the "Night Mode (Auto Volume Adj)" setting
@@ -4589,7 +4587,7 @@ msgstr "Porta-retalls"
 #. Title of a question asked once per server: the server can also be reached at its address on the home network, but without encryption.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 msgid "Use your home address?"
-msgstr "Vols fer servir la teva adreça de casa?"
+msgstr "Desitgeu fer servir la vostra adreça de casa?"
 
 #. The question under "Use your home address?". %(name)s is the server's name, %(address)s an http address. "Local Address" is the button of that name in Settings > Servers.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
@@ -4601,9 +4599,10 @@ msgid ""
 "this later under Local Address, in Settings."
 msgstr ""
 "%(name)s també respon a %(address)s. Aquesta connexió no està xifrada: el "
-"teu inici de sessió i el que veus es poden llegir en aquella xarxa. En una "
-"altra xarxa, un dispositiu podria fer-se passar pel teu servidor i rebre el "
-"teu inici de sessió. Ho pots canviar més tard a Adreça local, a Configuració."
+"vostre inici de sessió i el que vieu es poden llegir en aquella xarxa. En "
+"una altra xarxa, un dispositiu podria fer-se passar pel vostre servidor i "
+"rebre el vostre inici de sessió. Ho podeu canviar més tard a Adreça local, a "
+"Configuració."
 
 #. Button that answers "Use your home address?" with no: keep using only the server's encrypted (https) address.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
@@ -4612,9 +4611,8 @@ msgstr "Mantingues el xifrat"
 
 #. Button that answers "Use your home address?" with yes: allow the unencrypted connection.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
-#, fuzzy
 msgid "Allow"
-msgstr "Groc"
+msgstr "Permet"
 
 #. Extra line under a warning about an unencrypted address. Tailscale is the name of a VPN product. "If", because other networks use the same numbers.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
@@ -4626,7 +4624,6 @@ msgstr "Si es tracta d'una adreça de Tailscale, Tailscale ja xifra la connexió
 #. A noun naming the dialog, not an instruction to the reader. Split from
 #. the Set PIN dialog's field label of the same English word.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
-#, fuzzy
 msgctxt "dialog heading"
 msgid "Confirm"
 msgstr "Confirma"
@@ -4641,7 +4638,7 @@ msgid ""
 "shows you a number for — so there is nothing meaningful to set by hand. It "
 "is still read from the server and shown above."
 msgstr ""
-"%s registra la teva posició com una posició de lector de llibres "
+"%s registreu la vostra posició com una posició de lector de llibres "
 "electrònics, per a la qual cap aplicació et mostra un número, de manera que "
 "no hi ha res significatiu per definir manualment. Encara es llegeix des del "
 "servidor i es mostra a sobre."
@@ -4863,9 +4860,8 @@ msgstr "S'està esperant que %s iniciï la sessió…"
 #. Same status as "Waiting for %s to sign in…", when no profile on this
 #. computer holds the login that queued the download any more.
 #: jellyfin_mpv_shim/mpvtk_browser/downloads.py
-#, fuzzy
 msgid "Waiting for its profile to sign in…"
-msgstr "S'està esperant l'aprovació…"
+msgstr "S'està esperant que el seu perfil iniciï sessió…"
 
 #. State of a download waiting for its turn.
 #: jellyfin_mpv_shim/mpvtk_browser/downloads.py
@@ -7442,9 +7438,9 @@ msgid ""
 "sent to another server unless you choose to. If you reinstalled the server, "
 "you can try anyway."
 msgstr ""
-"L'adreça de %s ara respon com un altre servidor. El teu inici de sessió "
-"desat no s'envia a un altre servidor tret que ho triïs. Si has reinstal·lat "
-"el servidor, pots provar-ho igualment."
+"L'adreça de %s ara respon com un altre servidor. El vostre inici de sessió "
+"desat no s'envia a un altre servidor tret que ho trieu. Si heu reinstal·lat "
+"el servidor, podeu provar-ho igualment."
 
 #. In the same two places, after "Try Anyway" did not work. %s is the saved
 #. server's name.
@@ -7622,7 +7618,7 @@ msgid ""
 "address above."
 msgstr ""
 "Es prova abans de %s sempre que respongui com aquest servidor, perquè "
-"reproduir a casa no surti a internet i torni. Deixa-ho buit per fer servir "
+"reproduir a casa no surti a internet i torni. Deixeu-ho buit per fer servir "
 "sempre l'adreça de dalt."
 
 #. Local Address dialog: checkbox label. Consent to use a plain http address on the home network when the server's usual address is https.
@@ -7641,7 +7637,7 @@ msgstr ""
 "Només per a una adreça http, i només si és numèrica. Aquesta connexió no "
 "està xifrada: el teu inici de sessió i el que veus es poden llegir en "
 "aquella xarxa. En una altra xarxa, un dispositiu podria fer-se passar pel "
-"teu servidor i rebre el teu inici de sessió."
+"vostre servidor i rebre el vostre inici de sessió."
 
 #. Local Address dialog: error when the address typed belongs to another Jellyfin server.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
@@ -7836,7 +7832,6 @@ msgstr "Inici"
 #. downloaded to this computer, without a server. A place to go, not the
 #. state of a server (compare the Settings status word "Offline").
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
-#, fuzzy
 msgctxt "server switcher entry"
 msgid "Offline"
 msgstr "Fora de línia"
@@ -7906,7 +7901,6 @@ msgstr "Detalls…"
 #. returns next time. "Not now", not a direction in time. Two other buttons
 #. use the same English word in other senses and carry their own contexts.
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
-#, fuzzy
 msgctxt "update banner"
 msgid "Later"
 msgstr "Més tard"
@@ -7932,9 +7926,8 @@ msgstr "El servidor no respon."
 #. Button on the "server isn't answering" banner: browse only what is
 #. downloaded to this computer instead.
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
-#, fuzzy
 msgid "Go Offline"
-msgstr "Fora de línia"
+msgstr "Ves fora de línia"
 
 #. Banner shown when no server could be reached and only downloaded items
 #. are listed.
@@ -8161,8 +8154,8 @@ msgid ""
 "This app isn't allowed to write to that folder. Pick one you own, or change "
 "its permissions, and try again."
 msgstr ""
-"Aquesta aplicació no té permís per escriure en aquesta carpeta. Tria'n una "
-"de teva, o canvia'n els permisos, i torna-ho a provar."
+"Aquesta aplicació no té permís per escriure en aquesta carpeta. Trieu-ne una "
+"de vostra, o canvieu-ne els permisos, i torneu-ho a provar."
 
 #. Error when the download folder was changed while a transfer is still
 #. ending.
