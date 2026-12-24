@@ -7,8 +7,8 @@ msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-12-21 00:05-0500\n"
-"PO-Revision-Date: 2026-10-06 14:05+0000\n"
-"Last-Translator: Oatavandi <oatavandi@gmail.com>\n"
+"PO-Revision-Date: 2026-12-25 05:59+0000\n"
+"Last-Translator: Ryan Cox <ryancox9@icloud.com>\n"
 "Language-Team: Tamil <https://translate.jellyfin.org/projects/jellyfin/"
 "jellyfin-mpv-shim/ta/>\n"
 "Language: ta\n"
@@ -16,7 +16,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 5.15.1\n"
+"X-Generator: Weblate 2026.12.2\n"
 "Generated-By: pygettext.py 1.5\n"
 
 #. Stands in for a book's file format when the server did not say what it
@@ -169,10 +169,8 @@ msgstr "மற்றொரு சேவையகத்தைச் சேர்�
 #. Shown on the sign-in page and in the Local Address dialog: they cannot be used until the sign-in that is already running has finished.
 #: jellyfin_mpv_shim/clients.py jellyfin_mpv_shim/mpvtk_browser/auth.py
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
-#, fuzzy
-#| msgid "A move is already in progress."
 msgid "Another sign-in is still in progress."
-msgstr "இடமாற்றம் ஏற்கனவே நடைபெற்று வருகிறது."
+msgstr "மற்றொரு உள்நுழைவு இன்னும் நடந்து கொண்டிருக்கிறது."
 
 #. Printed in the terminal when the Jellyfin server could not be reached.
 #: jellyfin_mpv_shim/clients.py
@@ -1065,10 +1063,8 @@ msgstr "இணைக்கிறது…"
 
 #. Error on the sign-in page: the sign-in was given up on after 30 seconds.
 #: jellyfin_mpv_shim/mpvtk_browser/auth.py
-#, fuzzy
-#| msgid "The server isn't answering."
 msgid "The server took too long to answer."
-msgstr "சேவையகம் பதிலளிக்கவில்லை."
+msgstr "சேவையகம் பதிலளிக்க அதிக நேரம் எடுத்தது."
 
 #. Heading above the list of servers already signed in to, on the sign-in
 #. page.
@@ -1214,10 +1210,8 @@ msgstr "ஆஃப்லைனில் வேலை செய்யுங்க�
 #. "Retry", and in the "Couldn't connect to" dialog, in its place.
 #: jellyfin_mpv_shim/mpvtk_browser/auth.py
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
-#, fuzzy
-#| msgid "Try Again"
 msgid "Try Anyway"
-msgstr "மீண்டும் முயற்சிக்கவும்"
+msgstr "எப்படியும் முயற்சிக்கவும்"
 
 #. Shown when Work Offline was pressed but nothing has been downloaded to
 #. this device.
@@ -1269,19 +1263,15 @@ msgstr "Jellyfin-இல் உங்கள் மீடியாவைத் த
 #. series, season, album, book or TV programme), shown once the full description is open; collapses it back to a few
 #. lines.
 #: jellyfin_mpv_shim/mpvtk_browser/components/chrome.py
-#, fuzzy
-#| msgid "Show titles"
 msgid "Show less"
-msgstr "தலைப்புகளைக் காட்டு"
+msgstr "குறைவாகக் காட்டு"
 
 #. Small text button under an item's description on its page (a film,
 #. series, season, album, book or TV programme), shown when a long description has been cut to a few lines; opens the
 #. rest of it.
 #: jellyfin_mpv_shim/mpvtk_browser/components/chrome.py
-#, fuzzy
-#| msgid "Show Console"
 msgid "Show more"
-msgstr "கன்சோலைக் காட்டு"
+msgstr "மேலும் காட்டு"
 
 # seeded from jellyfin-web: HeaderCastAndCrew
 #. Heading over the actors and film-makers on an item's page. Jellyfin Web
@@ -1348,15 +1338,13 @@ msgstr "வட்டுவிலிருந்து நீக்கு"
 #. "more options", not "more of this item"; Jellyfin Web uses the same word.
 #: jellyfin_mpv_shim/mpvtk_browser/components/detail.py
 msgid "More"
-msgstr ""
+msgstr "மேலும்"
 
 #. Heading over the row of a film's or show's extras (featurettes, deleted
 #. scenes, interviews) on its page. Jellyfin Web uses the same words.
 #: jellyfin_mpv_shim/mpvtk_browser/components/detail.py
-#, fuzzy
-#| msgid "Has Special Features"
 msgid "Special Features"
-msgstr "சிறப்பு அம்சங்களைக் கொண்டுள்ளது"
+msgstr "சிறப்பு அம்சங்கள்"
 
 #. Button on an item's page that plays its trailer, or opens it in the web
 #. browser when the server only has a link to one.
@@ -1377,75 +1365,61 @@ msgstr "வலை"
 #. what kind of extra it is. Jellyfin Web uses the same word. A short
 #. promotional film about the making of the film.
 #: jellyfin_mpv_shim/mpvtk_browser/components/labels.py
-#, fuzzy
-#| msgid "Features"
 msgctxt "kind of special feature"
 msgid "Featurette"
-msgstr "அம்சங்கள்"
+msgstr "சிறப்புக் காட்சி"
 
 #. Caption under a special feature's tile on a film's or show's page, naming
 #. what kind of extra it is. Jellyfin Web uses the same word. Footage of the
 #. production.
 #: jellyfin_mpv_shim/mpvtk_browser/components/labels.py
-#, fuzzy
-#| msgid "Panel behind the controls"
 msgctxt "kind of special feature"
 msgid "Behind the Scenes"
-msgstr "கட்டுப்பாடுகளுக்குப் பின்னால் உள்ள பேனல்"
+msgstr "திரைக்குப் பின்னால்"
 
 # seeded from jellyfin-web: DeleteUser
 #. Caption under a special feature's tile on a film's or show's page, naming
 #. what kind of extra it is. Jellyfin Web uses the same word. A scene cut
 #. from the finished film.
 #: jellyfin_mpv_shim/mpvtk_browser/components/labels.py
-#, fuzzy
-#| msgid "Delete User"
 msgctxt "kind of special feature"
 msgid "Deleted Scene"
-msgstr "பயனரை நீக்கு"
+msgstr "நீக்கப்பட்ட காட்சி"
 
 # seeded from jellyfin-web: MediaInfoInterlaced
 #. Caption under a special feature's tile on a film's or show's page, naming
 #. what kind of extra it is. Jellyfin Web uses the same word. An interview
 #. with the cast or crew.
 #: jellyfin_mpv_shim/mpvtk_browser/components/labels.py
-#, fuzzy
-#| msgid "Interlaced"
 msgctxt "kind of special feature"
 msgid "Interview"
-msgstr "ஒன்றோடொன்று"
+msgstr "நேர்காணல்"
 
 # seeded from jellyfin-web: HeaderScenes
 #. Caption under a special feature's tile on a film's or show's page, naming
 #. what kind of extra it is. Jellyfin Web uses the same word. A scene from
 #. the film itself.
 #: jellyfin_mpv_shim/mpvtk_browser/components/labels.py
-#, fuzzy
-#| msgid "Scenes"
 msgctxt "kind of special feature"
 msgid "Scene"
-msgstr "காட்சிகள்"
+msgstr "காட்சி"
 
 # seeded from jellyfin-web: MediaInfoSampleRate
 #. Caption under a special feature's tile on a film's or show's page, naming
 #. what kind of extra it is. Jellyfin Web uses the same word. A short sample
 #. of the video.
 #: jellyfin_mpv_shim/mpvtk_browser/components/labels.py
-#, fuzzy
-#| msgid "Sample rate"
 msgctxt "kind of special feature"
 msgid "Sample"
-msgstr "மாதிரி விகிதம்"
+msgstr "மாதிரி"
 
 #. Caption under a special feature's tile on a film's or show's page, naming
 #. what kind of extra it is. Jellyfin Web uses the same word. A short
 #. excerpt.
 #: jellyfin_mpv_shim/mpvtk_browser/components/labels.py
-#, fuzzy
-#| msgid "Clipboard"
 msgctxt "kind of special feature"
 msgid "Clip"
-msgstr "கிளிப்போர்டு"
+msgstr "கிளிப்"
 
 #. Caption under a special feature's tile on a film's or show's page, naming
 #. what kind of extra it is. Jellyfin Web uses the same word. A short film (a
@@ -1453,7 +1427,7 @@ msgstr "கிளிப்போர்டு"
 #: jellyfin_mpv_shim/mpvtk_browser/components/labels.py
 msgctxt "kind of special feature"
 msgid "Short"
-msgstr ""
+msgstr "குறுகிய"
 
 #. A chip drawn on the corner of an episode tile, and on nothing else: this
 #. episode has not been broadcast yet, so the server lists it but has no file
@@ -2163,7 +2137,7 @@ msgstr "1080p-க்கு மேல் மட்டும்"
 #. range; keep the abbreviation.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Only for SDR video"
-msgstr ""
+msgstr "SDR வீடியோவுக்கு மட்டும்"
 
 #. Choice in the "Hardware Decoding" dropdown (Settings > Playback >
 #. Playback); stored as "auto".
@@ -2589,34 +2563,32 @@ msgstr "OpenGL (இணக்கத்தன்மை)"
 #. A choice in the "audio_downmix" (Stereo Downmix) dropdown, Settings > Playback >
 #. Audio: let the MPV player mix surround to stereo itself. "MPV" is a name.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
-#, fuzzy
-#| msgid "MPV default"
 msgid "MPV (default)"
-msgstr "MPV இயல்புநிலை"
+msgstr "MPV (இயல்புநிலை)"
 
 #. A choice in the "audio_downmix" (Stereo Downmix) dropdown: a named downmix
 #. algorithm the Jellyfin server also offers. A proper name; normally untranslated.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Dave750"
-msgstr ""
+msgstr "Dave750"
 
 #. A choice in the "audio_downmix" (Stereo Downmix) dropdown: the Jellyfin
 #. server's downmix that keeps speech loud. Translate as Jellyfin does.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Nightmode Dialogue"
-msgstr ""
+msgstr "இரவுப் பயன்முறை உரையாடல்"
 
 #. A choice in the "audio_downmix" (Stereo Downmix) dropdown: the downmix
 #. defined by the standard RFC 7845. Normally untranslated.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "RFC 7845"
-msgstr ""
+msgstr "RFC 7845"
 
 #. A choice in the "audio_downmix" (Stereo Downmix) dropdown: the Dolby AC-4
 #. downmix coefficients. Normally untranslated.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "AC-4"
-msgstr ""
+msgstr "AC-4"
 
 #. Choice in the "Audio Output Mode" dropdown (Settings > Playback >
 #. Audio); stored as "auto".
@@ -2906,10 +2878,8 @@ msgstr "டிஸ்கார்டில் நீங்கள் பார்�
 #. Label of the checkbox for the "mpris" setting (Settings > General > This
 #. Device). Turns on control by the desktop's media keys and media widgets.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
-#, fuzzy
-#| msgid "Ask to Skip Intros"
 msgid "Desktop Media Controls"
-msgstr "முன்னோட்டங்களை தவிர்க்க சொல்லி கேள்"
+msgstr "டெஸ்க்டாப் மீடியா கட்டுப்பாடுகள்"
 
 #. Label of the dropdown for the "ui_scale" setting (Settings > Browse >
 #. Theme).
@@ -2954,7 +2924,7 @@ msgstr "12 மணி நேர கடிகாரம்"
 #. description show before the rest is hidden.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Description Lines"
-msgstr ""
+msgstr "விளக்க வரிகள்"
 
 #. Label of the dropdown for the "grid_fill" setting (Settings > Browse >
 #. Library Browser).
@@ -2965,10 +2935,8 @@ msgstr "கட்ட இடைவெளி"
 #. Label of the checkbox for the "remember_filters" setting (Settings >
 #. Browse > Library Browser).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
-#, fuzzy
-#| msgid "Remember Last Used Profile"
 msgid "Remember Library Filters"
-msgstr "கடைசியாகப் பயன்படுத்தப்பட்ட சுயவிவரத்தை நினைவில் கொள்க"
+msgstr "நூலக வடிகட்டிகளை நினைவில் கொள்"
 
 #. Label of the checkbox for the "logo_legibility_live_tv" setting
 #. (Settings > Browse > Library Browser).
@@ -3034,7 +3002,7 @@ msgstr "உலாவும் போது பிளேயர் விசைக
 #. Settings > General > This Device: checkbox label. Turns on scrolling lists by dragging them, for touch screens.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Drag to Scroll"
-msgstr ""
+msgstr "உருட்ட பிழுத்து இழுக்கவும்"
 
 #. Label of the checkbox for the "hud_grab_keys" setting (Settings >
 #. Playback > Player Controls).
@@ -3078,16 +3046,14 @@ msgstr "(வினாடிகளுக்குப் பிறகு) வீ�
 #. to shut down when the app closes. MPV is a product name.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Time for MPV to Quit (seconds)"
-msgstr ""
+msgstr "MPV வெளியேறுவதற்கான நேரம் (வினாடிகள்)"
 
 #. Label of the number field for the "hud_wake_deadzone" setting (Settings >
 #. Playback > Player Controls): how many pixels the mouse must move before the
 #. hidden playback controls appear.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
-#, fuzzy
-#| msgid "When the Player Controls Hide"
 msgid "Mouse Movement to Show the Player Controls (pixels)"
-msgstr "ஆட்டக்காரர் கட்டுப்பாடுகளை மறைக்கும்போது"
+msgstr "பிளேயர் கட்டுப்பாடுகளைக் காட்ட சுட்டி அசைவு (பிக்சல்கள்)"
 
 #. Label of the checkbox for the "hud_auto_scale" setting (Settings >
 #. Playback > Player Controls).
@@ -3123,7 +3089,7 @@ msgstr "சாதனத்தை பிரத்தியேகமாக எட�
 #. Stereo": how surround sound is mixed down to two channels.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Stereo Downmix"
-msgstr ""
+msgstr "ஸ்டீரியோ டவுன்மிக்ஸ்"
 
 #. Label of the checkbox for the "shader_pack_enable" setting (Settings >
 #. Playback > Video Enhancement).
@@ -3295,6 +3261,8 @@ msgid ""
 "For touch screens: dragging a list, a popup or a dialog scrolls it instead "
 "of clicking."
 msgstr ""
+"தொடுதிரைகளுக்கு: பட்டியல், பாப்அப் அல்லது உரையாடலை இழுத்தால் கிளிக் செய்யாமல் அது "
+"உருட்டப்படும்."
 
 #. Explanation shown under the "Block Player Keybinds While Browsing"
 #. setting (Settings > General > Input).
@@ -3454,6 +3422,11 @@ msgid ""
 "and server disk space on a large file. Subtitles in their own file are not "
 "affected."
 msgstr ""
+"வீடியோ டிரான்ஸ்கோட் செய்யப்படும்போது, அதன் உள்ளமைந்த Blu-ray அல்லது DVD (PGS, VobSub) "
+"வசன வரிகளை படத்தில் எரிக்காமல் தனி தடமாகக் காட்டவும், அதனால் அவை கூர்மையாக இருக்கும் மற்றும் "
+"மறுதொடக்கம் இல்லாமல் மாற்றலாம். ஒன்றைக் காட்டினால், சேவையகம் முதலில் கோப்பில் உள்ள ஒவ்வொரு வசன "
+"வரித் தடத்தையும் பிரித்தெடுக்க வேண்டும், இது பெரிய கோப்பில் நேரமும் சேவையக வட்டு இடமும் "
+"எடுக்கும். தனிக் கோப்பில் உள்ள வசன வரிகள் பாதிக்கப்படாது."
 
 #. Explanation shown under the "Network Buffer" setting (Settings >
 #. Playback > Playback).
@@ -3697,6 +3670,9 @@ msgid ""
 "widgets play, pause and skip, and shows what is playing with its cover "
 "(MPRIS, Linux only)."
 msgstr ""
+"விசைப்பலகை மீடியா விசைகள், ஹெட்செட் பொத்தான்கள், பூட்டுத் திரை மற்றும் டெஸ்க்டாப் மீடியா "
+"விட்ஜெட்டுகள் இயக்க, இடைநிறுத்த மற்றும் தவிர்க்க அனுமதிக்கிறது, மேலும் அதன் அட்டையுடன் என்ன "
+"இயங்குகிறது என்பதைக் காட்டுகிறது (MPRIS, Linux மட்டும்)."
 
 #. Explanation shown under the "Audio Output Device" setting (Settings >
 #. Playback > Audio).
@@ -3745,6 +3721,9 @@ msgid ""
 "favorites and the rest), saved to your account on the server. Off, filters "
 "only last until you leave the library."
 msgstr ""
+"ஒவ்வொரு நூலகத்தையும் கடந்த முறை இருந்த வடிகட்டிகளுடன் (வகை, பார்க்காதவை, பிடித்தவை மற்றும் "
+"பிற) மீண்டும் திறக்கவும், சேவையகத்தில் உங்கள் கணக்கில் சேமிக்கப்படும். அணைக்கப்பட்டால், நீங்கள் "
+"நூலகத்தை விட்டு வெளியேறும் வரை மட்டுமே வடிகட்டிகள் நீடிக்கும்."
 
 #. Explanation shown under the "Make Live TV logos more legible" setting
 #. (Settings > Browse > Library Browser).
@@ -3842,6 +3821,8 @@ msgid ""
 "Long descriptions are cut to this many lines, with a Show more button to "
 "expand them. 0 always shows the whole description."
 msgstr ""
+"நீண்ட விளக்கங்கள் இத்தனை வரிகளுக்கு வெட்டப்படும், விரிவாக்க ஒரு மேலும் காட்டு பொத்தானுடன். 0 "
+"எப்போதும் முழு விளக்கத்தையும் காட்டும்."
 
 #. Explanation shown under the "Shading Behind the Player Controls" setting
 #. (Settings > Playback > Player Controls).
@@ -3878,6 +3859,7 @@ msgstr ""
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Raise it if a nudged or vibrating mouse keeps bringing the controls up."
 msgstr ""
+"தள்ளப்பட்ட அல்லது அதிரும் மவுஸ் கட்டுப்பாடுகளைத் தொடர்ந்து கொண்டு வந்தால் இதை உயர்த்தவும்."
 
 #. Explanation shown under the "Shrink the Player Controls on a Narrow
 #. Window" setting (Settings > Playback > Player Controls).
@@ -3901,6 +3883,9 @@ msgid ""
 "finish their work in that time. An external MPV that the app started is "
 "ended by force after it."
 msgstr ""
+"செயலி மூடப்படும்போது MPV வெளியேற எடுக்கக்கூடிய நேரம். உங்கள் சொந்த MPV ஸ்கிரிப்ட்கள் அந்த "
+"நேரத்தில் தங்கள் வேலையை முடிக்கலாம். செயலி தொடங்கிய வெளிப்புற MPV அதன் பிறகு கட்டாயமாக "
+"முடிக்கப்படும்."
 
 #. Explanation shown under the "Mouse Back/Forward Buttons Skip Chapters"
 #. setting (Settings > Playback > Player Controls).
@@ -4021,6 +4006,8 @@ msgid ""
 "How surround is mixed to two channels. The others are the ones a Jellyfin "
 "server offers, so you can match yours. Nightmode Dialogue favours speech."
 msgstr ""
+"சரவுண்ட் எவ்வாறு இரண்டு சேனல்களாகக் கலக்கப்படுகிறது. மற்றவை Jellyfin சேவையகம் வழங்குவவை, "
+"எனவே உங்களுடையதைப் பொருத்தலாம். இரவுப் பயன்முறை உரையாடல் பேச்சுக்கு முன்னுரிமை அளிக்கிறது."
 
 #. Explanation shown under the "Night Mode (Auto Volume Adj)" setting
 #. (Settings > Playback > Audio).
@@ -4039,10 +4026,8 @@ msgstr ""
 #. right before it): until the user grants access, the app uses its default
 #. download folder instead of the saved one.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
-#, fuzzy
-#| msgid "Move the downloads back to the default folder?"
 msgid "Until then, downloads go to the app's own folder."
-msgstr "பதிவிறக்கங்களை இயல்புநிலை கோப்புறைக்கு மீண்டும் நகர்த்தவா?"
+msgstr "அதுவரை, பதிவிறக்கங்கள் பயன்பாட்டின் சொந்த கோப்புறைக்குச் செல்லும்."
 
 # seeded from jellyfin-web: HeaderStatus
 #. Heading of the first section of the library filter panel, above the
@@ -4325,10 +4310,8 @@ msgstr "சரி"
 #. Error in the Download modal for a special feature (an extra belonging to a
 #. film or show). They can only be played from the server.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
-#, fuzzy
-#| msgid "%s has not been downloaded."
 msgid "Special features cannot be downloaded."
-msgstr "%s பதிவிறக்கம் செய்யப்படவில்லை."
+msgstr "சிறப்பு அம்சங்களைப் பதிவிறக்க முடியாது."
 
 #. Error shown in the Download modal when the server could not be asked
 #. which episodes are still missing.
@@ -4618,7 +4601,7 @@ msgstr "கிளிப்போர்டு"
 #. Title of a question asked once per server: the server can also be reached at its address on the home network, but without encryption.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 msgid "Use your home address?"
-msgstr ""
+msgstr "உங்கள் வீட்டு முகவரியைப் பயன்படுத்தவா?"
 
 #. The question under "Use your home address?". %(name)s is the server's name, %(address)s an http address. "Local Address" is the button of that name in Settings > Servers.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
@@ -4629,24 +4612,27 @@ msgid ""
 "a device could pose as your server and receive your sign-in. You can change "
 "this later under Local Address, in Settings."
 msgstr ""
+"%(name)s %(address)s இலும் பதிலளிக்கிறது. அந்த இணைப்பு மறையாக்கப்படவில்லை: உங்கள் "
+"உள்நுழைவும் நீங்கள் பார்ப்பதும் அந்த நெட்வொர்க்கில் படிக்கப்படலாம். வேறு நெட்வொர்க்கில், ஒரு சாதனம் "
+"உங்கள் சேவையகமாக நடித்து உங்கள் உள்நுழைவைப் பெறலாம். இதைப் பின்னர் அமைப்புகளில் உள்ளூர் "
+"முகவரியின் கீழ் மாற்றலாம்."
 
 #. Button that answers "Use your home address?" with no: keep using only the server's encrypted (https) address.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 msgid "Stay Encrypted"
-msgstr ""
+msgstr "மறையாக்கப்பட்டதாகவே இருக்கவும்"
 
 #. Button that answers "Use your home address?" with yes: allow the unencrypted connection.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
-#, fuzzy
-#| msgid "Yellow"
 msgid "Allow"
-msgstr "மஞ்சள்"
+msgstr "அனுமதி"
 
 #. Extra line under a warning about an unencrypted address. Tailscale is the name of a VPN product. "If", because other networks use the same numbers.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 msgid ""
 "If this is a Tailscale address, Tailscale already encrypts the connection."
 msgstr ""
+"இது Tailscale முகவரியாக இருந்தால், Tailscale ஏற்கனவே இணைப்பை மறையாக்குகிறது."
 
 #. Default title of the yes/no dialog, used when the caller supplied none.
 #. A noun naming the dialog, not an instruction to the reader. Split from
@@ -5099,14 +5085,14 @@ msgstr "பின்னணி தகவல்"
 #. the edges (no black bars). Shown with a tick when chosen.
 #: jellyfin_mpv_shim/mpvtk_browser/hud.py
 msgid "Zoom to fill (crop)"
-msgstr ""
+msgstr "நிரப்ப பெரிதாக்கு (வெட்டு)"
 
 #. Playback controls, gear menu, Aspect Ratio submenu: a row that stretches the
 #. video to the window's exact shape, distorting it rather than cropping it
 #. (no black bars). Shown with a tick when chosen.
 #: jellyfin_mpv_shim/mpvtk_browser/hud.py
 msgid "Stretch to fill"
-msgstr ""
+msgstr "நிரப்ப நீட்டு"
 
 #. Means "nothing chosen, and the feature is off". The first entry of the
 #. SyncPlay list on the playback controls, and of the video-profile list.
@@ -5305,7 +5291,7 @@ msgstr "முழுத்திரை"
 #. has already ended, so there is no queue left to jump within.
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
 msgid "Playback has stopped, so this queue is gone."
-msgstr ""
+msgstr "இயக்கம் நின்றுவிட்டது, எனவே இந்த வரிசை இல்லை."
 
 #. Status message when adding items to the play queue failed.
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
@@ -6066,16 +6052,14 @@ msgstr "பெரிதாக்கு"
 #: jellyfin_mpv_shim/mpvtk_browser/pages/detail.py
 #, python-brace-format
 msgid "More from {0}"
-msgstr ""
+msgstr "{0} இலிருந்து மேலும்"
 
 # seeded from jellyfin-web: Series
 #. Stands in for {0} in "More from {0}" when the season has no name:
 #. the season the episode on screen belongs to.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/detail.py
-#, fuzzy
-#| msgid "This Series"
 msgid "This Season"
-msgstr "இந்த தொடர்"
+msgstr "இந்தப் பருவம்"
 
 # seeded from jellyfin-web: HeaderMoreLikeThis
 #. Heading of the row of items similar to the one being viewed. Jellyfin
@@ -6210,23 +6194,21 @@ msgstr "எபிசோட் சேர்க்கப்பட்ட தேத�
 #. the oldest releases first. The other Release Date option is newest first.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/grid.py
 msgid "Oldest Released"
-msgstr ""
+msgstr "மிகப் பழமையான வெளியீடு"
 
 #. Shown in place of the grid when a library's filters match nothing. The
 #. filters may have been chosen on an earlier visit and remembered, so this
 #. says the library is not empty, only filtered.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/grid.py
 msgid "No items match these filters."
-msgstr ""
+msgstr "இந்த வடிகட்டிகளுடன் எந்த உருப்படியும் பொருந்தவில்லை."
 
 # seeded from jellyfin-web: Filters
 #. Button under "No items match these filters." on an empty library grid.
 #. Removes every filter set on the library. An imperative verb phrase.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/grid.py
-#, fuzzy
-#| msgid "Filters"
 msgid "Clear Filters"
-msgstr "வடிப்பான்கள்"
+msgstr "வடிகட்டிகளை அழி"
 
 #. Button above a library grid that opens the View settings modal. A noun:
 #. how this library is displayed.
@@ -6245,10 +6227,8 @@ msgstr "நெட்வொர்க்குகள்"
 #. episodes with no date.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/grid.py
 #: jellyfin_mpv_shim/mpvtk_browser/pages/upcoming.py
-#, fuzzy
-#| msgid "Upcoming Kids"
 msgid "Upcoming"
-msgstr "வரவிருக்கும் குழந்தைகள்"
+msgstr "வரவிருக்கும்"
 
 #. Button above a library grid, and the title of the page it opens, listing
 #. groups of related items. Also a row heading on the Favorites page.
@@ -6303,10 +6283,8 @@ msgstr "அந்த வகையைக் காப்பாற்ற முட
 #. server refused to remember which filters the user picked. The filters
 #. themselves have already been applied; only remembering them failed.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/grid.py
-#, fuzzy
-#| msgid "Those items could not be removed."
 msgid "Those filters could not be saved."
-msgstr "அந்தப் பொருட்களை அகற்ற முடியவில்லை."
+msgstr "அந்த வடிகட்டிகளைச் சேமிக்க முடியவில்லை."
 
 # seeded from jellyfin-web: Sort
 #. Label beside the dropdown that orders a library grid. A verb.
@@ -6944,10 +6922,8 @@ msgstr "பருவங்கள்"
 #. Shown on a TV library's Upcoming screen when the server lists no episodes
 #. that have yet to air.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/upcoming.py
-#, fuzzy
-#| msgid "Upcoming Episodes"
 msgid "No upcoming episodes."
-msgstr "வரவிருக்கும் அத்தியாயங்கள்"
+msgstr "வரவிருக்கும் அத்தியாயங்கள் இல்லை."
 
 #. Status message when fetching the next batch of a long list failed.
 #: jellyfin_mpv_shim/mpvtk_browser/pagination.py
@@ -7456,10 +7432,8 @@ msgstr "%d பதிவு வரிகள் நகலெடுக்கப்�
 #. Settings, a short status line after the "Open Config Folder" button did
 #. not manage to open the folder in the system file manager.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/logs.py
-#, fuzzy
-#| msgid "Could not open that link."
 msgid "Could not open the config folder."
-msgstr "அந்த இணைப்பைத் திறக்க முடியவில்லை."
+msgstr "கட்டமைப்பு கோப்புறையைத் திறக்க முடியவில்லை."
 
 #. State beside a server in Settings: the application can reach it.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
@@ -7477,7 +7451,7 @@ msgstr "வெளியேறியது"
 #. something answers at this server's address, but it is not this server.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "Different server"
-msgstr ""
+msgstr "வேறு சேவையகம்"
 
 #. State beside a server in Settings: the application cannot reach it.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
@@ -7494,20 +7468,20 @@ msgid ""
 "sent to another server unless you choose to. If you reinstalled the server, "
 "you can try anyway."
 msgstr ""
+"%s இன் முகவரி இப்போது வேறு சேவையகமாகப் பதிலளிக்கிறது. நீங்கள் தேர்வு செய்யாத வரை உங்கள் "
+"சேமித்த உள்நுழைவு வேறு சேவையகத்திற்கு அனுப்பப்படாது. சேவையகத்தை மீண்டும் நிறுவியிருந்தால், "
+"எப்படியும் முயற்சிக்கலாம்."
 
 #. In the same two places, after "Try Anyway" did not work. %s is the saved
 #. server's name.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
-#, fuzzy, python-format
-#| msgid ""
-#| "That address is a different server. To sign in to it, add it as a new "
-#| "server instead."
+#, python-format
 msgid ""
 "The server that now answers at the address of %s does not accept the saved "
 "login. To sign in to it, add it as a new server."
 msgstr ""
-"அந்த முகவரி ஒரு வேறுபட்ட சேவையகத்தினுடையது. அதில் உள்நுழைய, அதற்குப் பதிலாக அதை ஒரு "
-"புதிய சேவையகமாகச் சேர்க்கவும்."
+"%s இன் முகவரியில் இப்போது பதிலளிக்கும் சேவையகம் சேமிக்கப்பட்ட உள்நுழைவை ஏற்கவில்லை. அதில் "
+"உள்நுழைய, அதைப் புதிய சேவையகமாகச் சேர்க்கவும்."
 
 #. Placeholder in the empty field where the name of a new local profile is
 #. typed, in the Users settings. These are this application's own profiles,
@@ -7592,7 +7566,7 @@ msgstr "செயலில்"
 #. Settings > Servers: a button on each server row, and the title of the dialog it opens. The server's address on the home network, tried before its usual one.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "Local Address"
-msgstr ""
+msgstr "உள்ளூர் முகவரி"
 
 #. Question in the dialog that forgets a server. %s is the server's name.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
@@ -7609,7 +7583,7 @@ msgstr "சேவையகத்தை அகற்று"
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 #, python-format
 msgid "Local: %s"
-msgstr ""
+msgstr "உள்ளூர்: %s"
 
 #. Checkbox beside a server in Settings, letting that server's new episodes
 #. be fetched automatically.
@@ -7674,11 +7648,14 @@ msgid ""
 "not go out to the internet and back. Leave it empty to always use the "
 "address above."
 msgstr ""
+"இந்த சேவையகமாகப் பதிலளிக்கும் போதெல்லாம் %s க்கு முன் முயற்சிக்கப்படும், எனவே வீட்டில் "
+"இயக்குவது இணையத்திற்குச் சென்று திரும்பாது. எப்போதும் மேலே உள்ள முகவரியைப் பயன்படுத்த "
+"காலியாக விடவும்."
 
 #. Local Address dialog: checkbox label. Consent to use a plain http address on the home network when the server's usual address is https.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "Allow an unencrypted connection on my local network"
-msgstr ""
+msgstr "என் உள்ளூர் நெட்வொர்க்கில் மறையாக்கப்படாத இணைப்பை அனுமதி"
 
 #. Local Address dialog: the note under the unencrypted-connection checkbox.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
@@ -7688,23 +7665,25 @@ msgid ""
 "network. On another network, a device could pose as your server and receive "
 "your sign-in."
 msgstr ""
+"http முகவரிக்கு மட்டும், மேலும் அது எண்ணியல் முகவரியாக இருந்தால் மட்டும். அந்த இணைப்பு "
+"மறையாக்கப்படவில்லை: உங்கள் உள்நுழைவும் நீங்கள் பார்ப்பதும் அந்த நெட்வொர்க்கில் படிக்கப்படலாம். வேறு "
+"நெட்வொர்க்கில், ஒரு சாதனம் உங்கள் சேவையகமாக நடித்து உங்கள் உள்நுழைவைப் பெறலாம்."
 
 #. Local Address dialog: error when the address typed belongs to another Jellyfin server.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "That address answered as a different server."
-msgstr ""
+msgstr "அந்த முகவரி வேறு சேவையகமாகப் பதிலளித்தது."
 
 #. Local Address dialog: generic error after Save.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
-#, fuzzy
-#| msgid "Those items could not be removed."
 msgid "The local address could not be saved."
-msgstr "அந்தப் பொருட்களை அகற்ற முடியவில்லை."
+msgstr "உள்ளூர் முகவரியைச் சேமிக்க முடியவில்லை."
 
 #. Status line after saving a local address that did not respond (e.g. typed while away from home).
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "Saved. It is not answering right now, and will be used when it does."
 msgstr ""
+"சேமிக்கப்பட்டது. இப்போது அது பதிலளிக்கவில்லை, பதிலளிக்கும்போது பயன்படுத்தப்படும்."
 
 #. Status message when forgetting a server failed.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
@@ -8127,6 +8106,9 @@ msgid ""
 "sandbox discards it. Keep them in the app's own folder, or grant the app "
 "access to the folder with Flatseal or `flatpak override --filesystem`."
 msgstr ""
+"அந்த கோப்புறையில் வைக்கப்பட்ட பதிவிறக்கங்கள் செயலி மூடப்படும்போது இழக்கப்படும்: Flatpak "
+"சாண்ட்பாக்ஸ் அதை நீக்கிவிடும். அவற்றை செயலியின் சொந்த கோப்புறையில் வைக்கவும், அல்லது Flatseal "
+"அல்லது `flatpak override --filesystem` மூலம் செயலிக்கு கோப்புறை அணுகலை வழங்கவும்."
 
 #. Shown in the Downloads settings when the user presses the button that
 #. moves the download folder, and the move is refused. The saved logins
