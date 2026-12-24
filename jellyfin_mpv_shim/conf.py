@@ -474,6 +474,8 @@ class Settings(SettingsBase):
     # still reaches Settings. It stops a plugged-in mouse from playing the
     # library, which is what it is for.
     headless: bool = False
+    cast_backdrop_enabled: bool = True
+    cast_backdrop_image: Optional[str] = None
     # Browsing on a phone mirrors onto this client: a DisplayContent event
     # navigates the library browser to whatever the remote is looking at.
     # That stays on. What is off by default is letting it *summon* the
@@ -868,9 +870,6 @@ class Settings(SettingsBase):
     tls_client_key: Optional[str] = None
     tls_server_ca: Optional[str] = None
     language_config: Optional[List[LanguageRule]] = None
-
-    cast_backdrop_enabled: bool = True
-    cast_backdrop_image: Optional[str] = None
 
     def notify_updates_wanted(self):
         """Whether an unasked-for update notice should be raised here.
