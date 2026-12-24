@@ -8,7 +8,7 @@ msgstr ""
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-12-21 00:05-0500\n"
 "PO-Revision-Date: 2026-12-25 05:55+0000\n"
-"Last-Translator: Ryan Cox <ryancox9@icloud.com>\n"
+"Last-Translator: Niels van Velzen <git@ndat.nl>\n"
 "Language-Team: German <https://translate.jellyfin.org/projects/jellyfin/"
 "jellyfin-mpv-shim/de/>\n"
 "Language: de\n"
@@ -169,8 +169,9 @@ msgstr "Weiteren Server hinzufügen?"
 #. Shown on the sign-in page and in the Local Address dialog: they cannot be used until the sign-in that is already running has finished.
 #: jellyfin_mpv_shim/clients.py jellyfin_mpv_shim/mpvtk_browser/auth.py
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
+#, fuzzy
 msgid "Another sign-in is still in progress."
-msgstr "Eine weitere Anmeldung läuft noch."
+msgstr "Es findet bereits ein Verschieben statt."
 
 #. Printed in the terminal when the Jellyfin server could not be reached.
 #: jellyfin_mpv_shim/clients.py
@@ -1060,8 +1061,9 @@ msgstr "Verbinden…"
 
 #. Error on the sign-in page: the sign-in was given up on after 30 seconds.
 #: jellyfin_mpv_shim/mpvtk_browser/auth.py
+#, fuzzy
 msgid "The server took too long to answer."
-msgstr "Der Server hat zu lange für eine Antwort gebraucht."
+msgstr "Der Server antwortet nicht."
 
 #. Heading above the list of servers already signed in to, on the sign-in
 #. page.
@@ -1203,8 +1205,9 @@ msgstr "Offline arbeiten"
 #. "Retry", and in the "Couldn't connect to" dialog, in its place.
 #: jellyfin_mpv_shim/mpvtk_browser/auth.py
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
+#, fuzzy
 msgid "Try Anyway"
-msgstr "Trotzdem versuchen"
+msgstr "Erneut versuchen"
 
 #. Shown when Work Offline was pressed but nothing has been downloaded to
 #. this device.
@@ -1256,15 +1259,17 @@ msgstr "Wähle deine Medien in Jellyfin und spiele sie hier ab."
 #. series, season, album, book or TV programme), shown once the full description is open; collapses it back to a few
 #. lines.
 #: jellyfin_mpv_shim/mpvtk_browser/components/chrome.py
+#, fuzzy
 msgid "Show less"
-msgstr "Weniger anzeigen"
+msgstr "Kacheln anzeigen"
 
 #. Small text button under an item's description on its page (a film,
 #. series, season, album, book or TV programme), shown when a long description has been cut to a few lines; opens the
 #. rest of it.
 #: jellyfin_mpv_shim/mpvtk_browser/components/chrome.py
+#, fuzzy
 msgid "Show more"
-msgstr "Mehr anzeigen"
+msgstr "Konsole anzeigen"
 
 #. Heading over the actors and film-makers on an item's page. Jellyfin Web
 #. uses the same phrase.
@@ -2540,8 +2545,9 @@ msgstr "OpenGL (Kompatibilitätsmodus)"
 #. A choice in the "audio_downmix" (Stereo Downmix) dropdown, Settings > Playback >
 #. Audio: let the MPV player mix surround to stereo itself. "MPV" is a name.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
+#, fuzzy
 msgid "MPV (default)"
-msgstr "MPV (Standard)"
+msgstr "MPV Standard"
 
 #. A choice in the "audio_downmix" (Stereo Downmix) dropdown: a named downmix
 #. algorithm the Jellyfin server also offers. A proper name; normally untranslated.
@@ -3026,8 +3032,9 @@ msgstr "Zeit für MPV zum Beenden (Sekunden)"
 #. Playback > Player Controls): how many pixels the mouse must move before the
 #. hidden playback controls appear.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
+#, fuzzy
 msgid "Mouse Movement to Show the Player Controls (pixels)"
-msgstr "Mausbewegung zum Anzeigen der Player-Steuerung (Pixel)"
+msgstr "Wenn die Spielersteuerung ausgeblendet wird"
 
 #. Label of the checkbox for the "hud_auto_scale" setting (Settings >
 #. Playback > Player Controls).
@@ -4025,8 +4032,9 @@ msgstr ""
 #. right before it): until the user grants access, the app uses its default
 #. download folder instead of the saved one.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
+#, fuzzy
 msgid "Until then, downloads go to the app's own folder."
-msgstr "Bis dahin werden Downloads im eigenen Ordner der App gespeichert."
+msgstr "Downloads zurück zum Standardordner verschieben?"
 
 # seeded from jellyfin-web: HeaderStatus
 #. Heading of the first section of the library filter panel, above the
@@ -4627,8 +4635,9 @@ msgstr "Verschlüsselt bleiben"
 
 #. Button that answers "Use your home address?" with yes: allow the unencrypted connection.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
+#, fuzzy
 msgid "Allow"
-msgstr "Erlauben"
+msgstr "Gelb"
 
 #. Extra line under a warning about an unencrypted address. Tailscale is the name of a VPN product. "If", because other networks use the same numbers.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
@@ -6057,8 +6066,9 @@ msgstr "Mehr von {0}"
 #. Stands in for {0} in "More from {0}" when the season has no name:
 #. the season the episode on screen belongs to.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/detail.py
+#, fuzzy
 msgid "This Season"
-msgstr "Diese Staffel"
+msgstr "Diese Serie"
 
 # seeded from jellyfin-web: HeaderMoreLikeThis
 #. Heading of the row of items similar to the one being viewed. Jellyfin
@@ -6226,8 +6236,9 @@ msgstr "Netzwerke"
 #. episodes with no date.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/grid.py
 #: jellyfin_mpv_shim/mpvtk_browser/pages/upcoming.py
+#, fuzzy
 msgid "Upcoming"
-msgstr "Demnächst"
+msgstr "Nächstes Kinderprogramm"
 
 #. Button above a library grid, and the title of the page it opens, listing
 #. groups of related items. Also a row heading on the Favorites page.
@@ -6918,8 +6929,9 @@ msgstr "Staffeln"
 #. Shown on a TV library's Upcoming screen when the server lists no episodes
 #. that have yet to air.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/upcoming.py
+#, fuzzy
 msgid "No upcoming episodes."
-msgstr "Keine kommenden Episoden."
+msgstr "Nächste Folgen"
 
 #. Status message when fetching the next batch of a long list failed.
 #: jellyfin_mpv_shim/mpvtk_browser/pagination.py
@@ -7429,8 +7441,9 @@ msgstr "%d Protokollzeilen kopiert."
 #. Settings, a short status line after the "Open Config Folder" button did
 #. not manage to open the folder in the system file manager.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/logs.py
+#, fuzzy
 msgid "Could not open the config folder."
-msgstr "Der Konfigurationsordner konnte nicht geöffnet werden."
+msgstr "Diese Verknüpfung konnte nicht geöffnet werden."
 
 #. State beside a server in Settings: the application can reach it.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
@@ -7473,14 +7486,13 @@ msgstr ""
 #. In the same two places, after "Try Anyway" did not work. %s is the saved
 #. server's name.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
-#, python-format
+#, fuzzy, python-format
 msgid ""
 "The server that now answers at the address of %s does not accept the saved "
 "login. To sign in to it, add it as a new server."
 msgstr ""
-"Der Server, der jetzt unter der Adresse von %s antwortet, akzeptiert die "
-"gespeicherte Anmeldung nicht. Um sich bei ihm anzumelden, füge ihn als neuen "
-"Server hinzu."
+"Diese Adresse ist ein anderer Server. Um zu ihm anzumelden, füge ihn erst "
+"als neuen Server hinzu."
 
 #. Placeholder in the empty field where the name of a new local profile is
 #. typed, in the Users settings. These are this application's own profiles,
@@ -7678,8 +7690,9 @@ msgstr "Diese Adresse hat als anderer Server geantwortet."
 
 #. Local Address dialog: generic error after Save.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
+#, fuzzy
 msgid "The local address could not be saved."
-msgstr "Die lokale Adresse konnte nicht gespeichert werden."
+msgstr "Diese Filter konnten nicht gespeichert werden."
 
 #. Status line after saving a local address that did not respond (e.g. typed while away from home).
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
