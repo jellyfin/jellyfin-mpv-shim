@@ -8,7 +8,7 @@ msgstr ""
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-12-21 00:05-0500\n"
 "PO-Revision-Date: 2026-12-25 06:12+0000\n"
-"Last-Translator: Gargotaire <gargots@gmail.com>\n"
+"Last-Translator: Niels van Velzen <git@ndat.nl>\n"
 "Language-Team: Catalan <https://translate.jellyfin.org/projects/jellyfin/"
 "jellyfin-mpv-shim/ca/>\n"
 "Language: ca\n"
@@ -2757,8 +2757,6 @@ msgstr "Elimina les descàrregues automàtiques un cop vistes"
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Keep Watched Downloads For (hours, 0 = delete right away)"
 msgstr ""
-"Conserva les baixades visualitzades durant (hores, 0 = elimina-les "
-"immediatament)"
 
 #. Label of the number field for the "auto_download_keep_days" setting
 #. (Settings > Browse > Downloads).
@@ -2901,7 +2899,7 @@ msgstr "Format de 13 hores"
 #. description show before the rest is hidden.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Description Lines"
-msgstr "Línies de descripció"
+msgstr ""
 
 #. Label of the dropdown for the "grid_fill" setting (Settings > Browse >
 #. Library Browser).
@@ -3025,7 +3023,7 @@ msgstr "Amaga els controls de reproducció després de (segons)"
 #. to shut down when the app closes. MPV is a product name.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Time for MPV to Quit (seconds)"
-msgstr "Temps perquè MPV surti (segons)"
+msgstr ""
 
 #. Label of the number field for the "hud_wake_deadzone" setting (Settings >
 #. Playback > Player Controls): how many pixels the mouse must move before the
@@ -3070,7 +3068,7 @@ msgstr "Fes servir el dispositiu en exclusiva"
 #. Stereo": how surround sound is mixed down to two channels.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Stereo Downmix"
-msgstr "Mescla a estèreo"
+msgstr ""
 
 #. Label of the checkbox for the "shader_pack_enable" setting (Settings >
 #. Playback > Video Enhancement).
@@ -3157,11 +3155,6 @@ msgid ""
 "which one is picked automatically; the preset above is what does that. "
 "\"und\" means untagged, so removing it hides untagged tracks as well."
 msgstr ""
-"Aquesta llista no fa res per si sola: activa un dels dos interruptors de "
-"sota. Canvia quines pistes ofereixen els menús d'àudio i de subtítols, no "
-"quina es tria automàticament; això ho fa el predefinit de dalt. \"und\" vol "
-"dir sense etiqueta, així que eliminar-lo també amaga les pistes sense "
-"etiqueta."
 
 #. Explanation shown under the track-preset dropdown (Settings > Playback >
 #. Subtitles & Languages). "Subbed", "Dubbed", "shows only" and "Custom" are
@@ -3177,12 +3170,6 @@ msgid ""
 "assume the original audio is Japanese; if yours is not, choose Custom and "
 "write the rules yourself."
 msgstr ""
-"\"Subtitulat\" conserva l'àudio original i afegeix subtítols complets en el "
-"teu idioma. \"Doblat\" prefereix l'àudio en el teu idioma amb subtítols de "
-"rètols i cançons, i recorre al subtitulat quan no hi ha doblatge. La parella "
-"\"només sèries\" deixa les pel·lícules amb el que triï el servidor. Els "
-"predefinits de subtitulat assumeixen que l'àudio original és japonès; si el "
-"teu no ho és, tria Personalitzat i escriu les regles tu mateix."
 
 #. Explanation shown under the "Language" setting (Settings > General >
 #. This Device).
@@ -3192,9 +3179,6 @@ msgid ""
 "far; the rest stays in English. Translations are contributed at "
 "translate.jellyfin.org."
 msgstr ""
-"El percentatge indica quant d'aquesta aplicació s'ha traduït a aquest idioma "
-"fins ara; la resta es manté en anglès. Les traduccions es contribueixen a "
-"translate.jellyfin.org."
 
 #. Explanation shown under the "Tell Me About Updates" setting (Settings >
 #. General > This Device).
@@ -3204,9 +3188,6 @@ msgid ""
 "announces updates and \"flatpak update\" installs them, and leaves it on "
 "everywhere else."
 msgstr ""
-"\"Automàtic\" ho desactiva dins d'un Flatpak, on l'escriptori ja anuncia les "
-"actualitzacions i \"flatpak update\" les instal·la, i ho deixa activat a la "
-"resta de llocs."
 
 #. Explanation shown under the "Game Controller" setting (Settings >
 #. General > Input).
@@ -3243,8 +3224,6 @@ msgid ""
 "For touch screens: dragging a list, a popup or a dialog scrolls it instead "
 "of clicking."
 msgstr ""
-"Per a pantalles tàctils: arrossegar una llista, una finestra emergent o un "
-"diàleg el desplaça en lloc de fer-hi clic."
 
 #. Explanation shown under the "Block Player Keybinds While Browsing"
 #. setting (Settings > General > Input).
@@ -3268,10 +3247,6 @@ msgid ""
 "controls. An mpv key name; changing it hands Enter back to MPV. The game "
 "controller's Confirm button and a phone's Select follow it."
 msgstr ""
-"Activa el que estigui ressaltat, tant a la biblioteca com als controls del "
-"reproductor. És un nom de tecla d'mpv; canviar-lo torna a cedir Enter a MPV. "
-"El botó Confirmar del comandament de joc i el Selector del telèfon el "
-"segueixen."
 
 #. Help text under the setting above. "Grace period" and "rewatch" are
 #. also the words people search the settings box for, so keep whatever the
@@ -3283,10 +3258,6 @@ msgid ""
 "instead of going on the next check. Running out of storage still removes "
 "watched downloads before the time is up."
 msgstr ""
-"Un període de gràcia després d'acabar alguna cosa: es manté baixada durant "
-"aquest temps, perquè la puguis tornar a veure o algú altre de casa es posi "
-"al dia, en lloc d'eliminar-se a la propera comprovació. Quedar-se sense "
-"espai encara elimina les baixades visualitzades abans que s'acabi el temps."
 
 #. Explanation shown under the "Top Up When Fewer Than (episodes)" setting
 #. (Settings > Browse > Download Tuning).
@@ -3405,12 +3376,6 @@ msgid ""
 "and server disk space on a large file. Subtitles in their own file are not "
 "affected."
 msgstr ""
-"Quan un vídeo es transcodifica, mostra els seus subtítols Blu-ray o DVD "
-"integrats (PGS, VobSub) com una pista separada en lloc d'incrustar-los a la "
-"imatge, perquè es mantinguin nítids i es puguin canviar sense reiniciar. "
-"Mostrar-ne un fa que el servidor extregui primer totes les pistes de "
-"subtítols del fitxer, cosa que porta temps i espai de disc al servidor en un "
-"fitxer gran. Els subtítols en el seu propi fitxer no es veuen afectats."
 
 #. Explanation shown under the "Network Buffer" setting (Settings >
 #. Playback > Playback).
@@ -3518,10 +3483,6 @@ msgid ""
 "the buttons are normally hidden there. Turn this on to keep a way out of "
 "full screen that is not a keyboard shortcut."
 msgstr ""
-"La pantalla completa no té barra de títol enlloc i no hi ha res per moure ni "
-"maximitzar, així que els botons normalment s'amaguen allà. Activa-ho per "
-"mantenir una manera de sortir de la pantalla completa que no sigui una "
-"drecera de teclat."
 
 #. Explanation shown under the "Hide the Desktop Title Bar" setting
 #. (Settings > General > Window).
@@ -3549,11 +3510,6 @@ msgid ""
 "images are fetched from the server per video, which costs disk space and "
 "memory -- tens of MB for an episode, a few hundred for a long film."
 msgstr ""
-"Mostra un fotograma de previsualització mentre arrossegues la barra de "
-"cerca. Funciona amb tots els estils de controls del reproductor, inclòs el "
-"teu propi script OSC si admet thumbfast. Les imatges s'obtenen del servidor "
-"per vídeo, cosa que costa espai de disc i memòria: desenes de MB per a un "
-"episodi, uns quants centenars per a una pel·lícula llarga."
 
 #. Explanation shown under the "Preferred Language" setting (Settings >
 #. Playback > Subtitles & Languages), which only appears when a Dubbed or
@@ -3653,10 +3609,6 @@ msgid ""
 "widgets play, pause and skip, and shows what is playing with its cover "
 "(MPRIS, Linux only)."
 msgstr ""
-"Permet que les tecles multimèdia del teclat, els botons dels auriculars, la "
-"pantalla de bloqueig i els ginys multimèdia de l'escriptori reprodueixin, "
-"pausin i saltin, i mostra què s'està reproduint amb la seva portada (MPRIS, "
-"només Linux)."
 
 #. Explanation shown under the "Audio Output Device" setting (Settings >
 #. Playback > Audio).
@@ -3737,11 +3689,6 @@ msgid ""
 "background, and it is the plate that makes it need a shadow. Turn it on if "
 "yours are dark."
 msgstr ""
-"El mateix tractament per a una biblioteca configurada per mostrar "
-"il·lustracions de logotip. Desactivat per defecte: el logotip d'una "
-"pel·lícula o sèrie és blanc per convenció i ja es llegeix sobre un fons "
-"fosc, i és la placa el que fa que necessiti una ombra. Activa-ho si els teus "
-"són foscos."
 
 #. Explanation shown under the "Theme" setting (Settings > Browse > Theme).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
@@ -3793,9 +3740,6 @@ msgid ""
 "and its air times, and the \"Ends at\" labels on a detail page and the "
 "player controls."
 msgstr ""
-"Mostra les hores del dia com \"8:30 PM\" en lloc de \"20:30\": la guia de "
-"Live TV i les seves hores d'emissió, i les etiquetes \"Acaba a\" en una "
-"pàgina de detalls i als controls del reproductor."
 
 #. Explanation shown under the "Description Lines" setting (Settings >
 #. Browse > Library Browser). "Show more" is the button under a cut
@@ -3805,8 +3749,6 @@ msgid ""
 "Long descriptions are cut to this many lines, with a Show more button to "
 "expand them. 0 always shows the whole description."
 msgstr ""
-"Les descripcions llargues es retallen a aquest nombre de línies, amb un botó "
-"Mostra'n més per ampliar-les. 0 sempre mostra tota la descripció."
 
 #. Explanation shown under the "Shading Behind the Player Controls" setting
 #. (Settings > Playback > Player Controls).
@@ -3844,8 +3786,6 @@ msgstr ""
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Raise it if a nudged or vibrating mouse keeps bringing the controls up."
 msgstr ""
-"Augmenta-ho si un ratolí que es mou o vibra fa aparèixer els controls "
-"contínuament."
 
 #. Explanation shown under the "Shrink the Player Controls on a Narrow
 #. Window" setting (Settings > Playback > Player Controls).
@@ -3855,9 +3795,6 @@ msgid ""
 "the accessibility minimum, instead of dropping buttons sooner. Off keeps the "
 "older, larger floor."
 msgstr ""
-"Estrenyir la finestra redueix els controls fins que el botó més petit arriba "
-"al mínim d'accessibilitat, en lloc de treure botons abans. Desactivat manté "
-"el límit més antic i més gran."
 
 #. Explanation shown under the "Time for MPV to Quit (seconds)" setting
 #. (Settings > General, among the advanced settings). "Scripts" are add-ons
@@ -3904,12 +3841,6 @@ msgid ""
 "captions are ellipsized, and what needs to be bigger is the whole interface, "
 "which is Interface Scale."
 msgstr ""
-"Escala només el text. L'Escala de la interfície de dalt redimensiona tot, "
-"incloses les il·lustracions, l'espaiat i els controls, així que fes servir "
-"aquesta quan les paraules siguin massa petites en lloc de tota la "
-"interfície. S'atura al 150%: més enllà, la majoria de llegendes de les "
-"fitxes es retallen amb punts suspensius, i el que cal fer més gran és tota "
-"la interfície, que és l'Escala de la interfície."
 
 #. Explanation shown under the "Minimum Text Size" setting (Settings >
 #. Browse > Theme).
@@ -5273,7 +5204,7 @@ msgstr "Pantalla completa"
 #. has already ended, so there is no queue left to jump within.
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
 msgid "Playback has stopped, so this queue is gone."
-msgstr "La reproducció s'ha aturat, així que aquesta cua s'ha perdut."
+msgstr ""
 
 #. Status message when adding items to the play queue failed.
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
@@ -5362,7 +5293,7 @@ msgstr "No s'han pogut aplicar els paràmetres d'enregistrament."
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
 #, python-format
 msgid "The server is refreshing %s."
-msgstr "El servidor està actualitzant %s."
+msgstr ""
 
 #. A one-line status message: the server refused the refresh request. %s is
 #. the name of the film, show or album.
@@ -6018,7 +5949,7 @@ msgstr "Augmenta"
 #: jellyfin_mpv_shim/mpvtk_browser/pages/detail.py
 #, python-brace-format
 msgid "More from {0}"
-msgstr "Més de {0}"
+msgstr ""
 
 #. Stands in for {0} in "More from {0}" when the season has no name:
 #. the season the episode on screen belongs to.
@@ -6158,14 +6089,14 @@ msgstr "Episodi afegit el"
 #. the oldest releases first. The other Release Date option is newest first.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/grid.py
 msgid "Oldest Released"
-msgstr "Estrena més antiga"
+msgstr ""
 
 #. Shown in place of the grid when a library's filters match nothing. The
 #. filters may have been chosen on an earlier visit and remembered, so this
 #. says the library is not empty, only filtered.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/grid.py
 msgid "No items match these filters."
-msgstr "Cap element coincideix amb aquests filtres."
+msgstr ""
 
 # seeded from jellyfin-web: Filters
 #. Button under "No items match these filters." on an empty library grid.
@@ -6970,7 +6901,7 @@ msgstr "Sèries de televisió"
 #. the sense of "has no parent server", not "damaged".
 #: jellyfin_mpv_shim/mpvtk_browser/repository.py
 msgid "Orphaned Items"
-msgstr "Elements orfes"
+msgstr ""
 
 # seeded from jellyfin-web: Playlists
 #. Name of the offline library holding downloaded playlists.
@@ -6988,7 +6919,7 @@ msgstr "Llistes de reproducció"
 #: jellyfin_mpv_shim/mpvtk_browser/repository.py
 #, python-format
 msgid "%(name)s (%(server)s)"
-msgstr "%(name)s (%(server)s)"
+msgstr ""
 
 #. Heading of the offline home-screen row listing films on this device.
 #: jellyfin_mpv_shim/mpvtk_browser/repository.py
@@ -7070,7 +7001,7 @@ msgstr "Desitgeu eliminar les descàrregues vistes a %s?"
 #. that language and is not translated.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/general.py
 msgid "Use the system language"
-msgstr "Fes servir l'idioma del sistema"
+msgstr ""
 
 # seeded from jellyfin-web: ShowAdvancedSettings
 #. Checkbox at the top of Settings that reveals the rows not sorted into a
@@ -7415,13 +7346,13 @@ msgstr "Connectat"
 #. other states are "Connected", "Offline" and "Different server".
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "Signed out"
-msgstr "Sessió tancada"
+msgstr ""
 
 #. One-word status in the Servers list, like "Connected" and "Offline":
 #. something answers at this server's address, but it is not this server.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "Different server"
-msgstr "Un altre servidor"
+msgstr ""
 
 #. State beside a server in Settings: the application cannot reach it.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
@@ -7536,7 +7467,7 @@ msgstr "actiu"
 #. Settings > Servers: a button on each server row, and the title of the dialog it opens. The server's address on the home network, tried before its usual one.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "Local Address"
-msgstr "Adreça local"
+msgstr ""
 
 #. Question in the dialog that forgets a server. %s is the server's name.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
@@ -7553,7 +7484,7 @@ msgstr "Elimina el servidor"
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 #, python-format
 msgid "Local: %s"
-msgstr "Local: %s"
+msgstr ""
 
 #. Checkbox beside a server in Settings, letting that server's new episodes
 #. be fetched automatically.
@@ -7566,7 +7497,7 @@ msgstr "Autodescàrrega"
 #. was already connecting to it.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "Already reconnecting."
-msgstr "Ja s'està tornant a connectar."
+msgstr ""
 
 #. Status message after a manual retry succeeded. %s is the server's name.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
@@ -7589,8 +7520,6 @@ msgid ""
 "%s answered, but it no longer accepts the saved login. Signing in again "
 "keeps its downloads and settings."
 msgstr ""
-"%s ha respost, però ja no accepta l'inici de sessió desat. Tornar a iniciar "
-"sessió conserva les seves baixades i la seva configuració."
 
 #. Body of the same dialog, for a server that did not respond at all. %s is
 #. the server's name.
@@ -7600,8 +7529,6 @@ msgid ""
 "%s did not answer. It may be switched off, or this machine may not be able "
 "to reach it right now."
 msgstr ""
-"%s no ha respost. Pot ser que estigui apagat, o que aquesta màquina no el "
-"pugui assolir ara mateix."
 
 #. Title of that dialog. %s is the server's name.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
@@ -7624,7 +7551,7 @@ msgstr ""
 #. Local Address dialog: checkbox label. Consent to use a plain http address on the home network when the server's usual address is https.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "Allow an unencrypted connection on my local network"
-msgstr "Permet una connexió no xifrada a la meva xarxa local"
+msgstr ""
 
 #. Local Address dialog: the note under the unencrypted-connection checkbox.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
@@ -7642,7 +7569,7 @@ msgstr ""
 #. Local Address dialog: error when the address typed belongs to another Jellyfin server.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "That address answered as a different server."
-msgstr "Aquesta adreça ha respost com un altre servidor."
+msgstr ""
 
 #. Local Address dialog: generic error after Save.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
@@ -7653,7 +7580,7 @@ msgstr "No s'han pogut donar de baixa aquests elements."
 #. Status line after saving a local address that did not respond (e.g. typed while away from home).
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "Saved. It is not answering right now, and will be used when it does."
-msgstr "Desat. Ara mateix no respon, i es farà servir quan ho faci."
+msgstr ""
 
 #. Status message when forgetting a server failed.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
@@ -7767,14 +7694,14 @@ msgstr "No hi ha res aquí a la cua."
 #, python-brace-format
 msgctxt "12-hour clock"
 msgid "{time} {period}"
-msgstr "{time} {period}"
+msgstr ""
 
 #. The morning half of a twelve-hour clock, as in "8:30 AM". Many languages
 #. have their own marker; some drop it and use a 24-hour clock instead.
 #: jellyfin_mpv_shim/mpvtk_browser/timefmt.py
 msgctxt "12-hour clock"
 msgid "AM"
-msgstr "AM"
+msgstr ""
 
 #. The afternoon half of a twelve-hour clock, as in "8:30 PM". Many
 #. languages have their own marker; some drop it and use a 24-hour clock
@@ -7782,7 +7709,7 @@ msgstr "AM"
 #: jellyfin_mpv_shim/mpvtk_browser/timefmt.py
 msgctxt "12-hour clock"
 msgid "PM"
-msgstr "PM"
+msgstr ""
 
 # seeded from jellyfin-web: Search
 #. Tooltip of the navigation bar's search button. A verb.
@@ -7796,7 +7723,7 @@ msgstr "Cerca"
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
 #, python-format
 msgid "%s (needs reconnect)"
-msgstr "%s (cal tornar a connectar)"
+msgstr ""
 
 #. Tooltip of the window button that hides the window to the taskbar.
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
@@ -7882,7 +7809,7 @@ msgstr "Més tard"
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
 #, python-format
 msgid "Update available: %s — run “flatpak update”"
-msgstr "Actualització disponible: %s — executa «flatpak update»"
+msgstr ""
 
 #. Banner announcing a newer release of this application. %s is the version
 #. number.
@@ -8013,7 +7940,7 @@ msgstr ""
 #. "Could not play this item: <title> — "; "it" is that item.
 #: jellyfin_mpv_shim/player.py
 msgid "The server stopped sending it partway through."
-msgstr "El servidor ha deixat d'enviar-lo a mig camí."
+msgstr ""
 
 #. Shown over the video when playback reaches the end of a downloaded
 #. episode and the one after it is not on this device.
@@ -8076,10 +8003,6 @@ msgid ""
 "sandbox discards it. Keep them in the app's own folder, or grant the app "
 "access to the folder with Flatseal or `flatpak override --filesystem`."
 msgstr ""
-"Les baixades desades en aquesta carpeta es perdrien quan es tanqui "
-"l'aplicació: la sandbox del Flatpak la descarta. Desa-les a la carpeta "
-"pròpia de l'aplicació, o concedeix a l'aplicació accés a la carpeta amb "
-"Flatseal o `flatpak override --filesystem`."
 
 #. Shown in the Downloads settings when the user presses the button that
 #. moves the download folder, and the move is refused. The saved logins
@@ -8089,8 +8012,6 @@ msgstr ""
 #: jellyfin_mpv_shim/sync/manager.py
 msgid "Downloads are unavailable: the saved logins could not be read."
 msgstr ""
-"Les baixades no estan disponibles: no s'han pogut llegir els inicis de "
-"sessió desats."
 
 #. Error when the folder chosen for downloads is the one already in use.
 #: jellyfin_mpv_shim/sync/manager.py
@@ -8136,9 +8057,6 @@ msgid ""
 "That folder isn't empty. Choose an empty folder — the download folder is "
 "managed by this app and anything else in it can be moved or removed."
 msgstr ""
-"Aquesta carpeta no és buida. Tria una carpeta buida: la carpeta de baixades "
-"la gestiona aquesta aplicació i qualsevol altra cosa que hi hagi es pot "
-"moure o eliminar."
 
 #. Error when the folder chosen for downloads could not be made.
 #: jellyfin_mpv_shim/sync/manager.py
@@ -8172,8 +8090,6 @@ msgid ""
 "There isn't enough space on that drive to move the downloads. Free some "
 "space and try again — nothing was moved."
 msgstr ""
-"No hi ha prou espai en aquesta unitat per moure les baixades. Allibera espai "
-"i torna-ho a provar: no s'ha mogut res."
 
 #. The same problem, discovered part way through the move rather than
 #. before it started. Past tense for that reason. Nothing was lost.
@@ -8182,9 +8098,6 @@ msgid ""
 "This app wasn't allowed to write to that folder. The downloads were left in "
 "place; check the folder's permissions and try again."
 msgstr ""
-"Aquesta aplicació no ha tingut permís per escriure en aquesta carpeta. Les "
-"baixades s'han deixat on eren; comprova els permisos de la carpeta i torna-"
-"ho a provar."
 
 #. Error when relocating the downloads did not finish, saying nothing was
 #. lost.
