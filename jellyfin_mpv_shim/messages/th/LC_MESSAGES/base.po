@@ -7,8 +7,8 @@ msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-12-21 00:05-0500\n"
-"PO-Revision-Date: 2026-12-22 08:29+0000\n"
-"Last-Translator: felzeth <felzeth@haru.team>\n"
+"PO-Revision-Date: 2026-12-25 06:21+0000\n"
+"Last-Translator: Ryan Cox <ryancox9@icloud.com>\n"
 "Language-Team: Thai <https://translate.jellyfin.org/projects/jellyfin/"
 "jellyfin-mpv-shim/th/>\n"
 "Language: th\n"
@@ -429,10 +429,8 @@ msgstr "เปลี่ยนโปรไฟล์การเล่นวิด
 #. settings menu of the playback controls.
 #: jellyfin_mpv_shim/menu.py jellyfin_mpv_shim/mpvtk_browser/hud.py
 #: jellyfin_mpv_shim/osc_bridge.py
-#, fuzzy
-#| msgid "Quit and Mark Unwatched"
 msgid "Quit and Mark Unplayed"
-msgstr "ออกจากโปรแกรมและทำเครื่องหมายว่าไม่ได้ดู"
+msgstr "ออกและทำเครื่องหมายว่ายังไม่ได้ดู"
 
 #. Saves a still of the current frame. On the in-player menu and on the
 #. settings menu of the playback controls. An imperative verb here.
@@ -1556,9 +1554,8 @@ msgstr "ความละเอียด"
 #. Row label in the Media Info panel: the shape of the picture, such as
 #. 16:9.
 #: jellyfin_mpv_shim/mpvtk_browser/components/media_info.py
-#, fuzzy
 msgid "Aspect ratio"
-msgstr "อัตราส่วน"
+msgstr "อัตราส่วนภาพ"
 
 #. Row label in the Media Info panel: whether the picture is stored
 #. squeezed and stretched back out on playback.
@@ -1768,7 +1765,7 @@ msgstr "สถานะเลเยอร์เสริม (EL) ของ Dolby
 #. languages keep them as-is.
 #: jellyfin_mpv_shim/mpvtk_browser/components/media_info.py
 msgid "DV bl preset flag"
-msgstr ""
+msgstr "แฟล็ก DV bl preset"
 
 #. Row label in the Media Info panel: which ordinary format the Dolby
 #. Vision base layer is also readable as. Taken from the server; several
@@ -1783,7 +1780,7 @@ msgstr "รหัสความเข้ากันได้ของสัญ
 #: jellyfin_mpv_shim/mpvtk_browser/hud.py
 #, python-format
 msgid "%.1f Mbps"
-msgstr ""
+msgstr "%.1f Mbps"
 
 #. How the video is reaching this device: the server is sending the
 #. original file untouched. Shown on the playback information panel.
@@ -1958,28 +1955,28 @@ msgstr "ไม่ทราบข้อมูลสตรีมเสียงน
 #. playback information panel.
 #: jellyfin_mpv_shim/mpvtk_browser/components/media_info.py
 msgid "There was an error starting direct playback"
-msgstr ""
+msgstr "เกิดข้อผิดพลาดในการเริ่มเล่นโดยตรง"
 
 #. One reason the server gives for having to re-encode: which high dynamic
 #. range system the video uses.
 #: jellyfin_mpv_shim/mpvtk_browser/components/media_info.py
 msgid "The video's range type is not supported"
-msgstr ""
+msgstr "ไม่รองรับประเภทช่วงของวิดีโอ"
 
 #. Heading of a group of settings on the General tab of Settings.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "This Device"
-msgstr ""
+msgstr "อุปกรณ์นี้"
 
 #. Heading of a group of settings on the General tab of Settings.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Input"
-msgstr ""
+msgstr "อินพุต"
 
 #. Heading of a group of settings on the General tab of Settings.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Window"
-msgstr ""
+msgstr "หน้าต่าง"
 
 # seeded from jellyfin-web: LabelTheme
 #. Heading of a group of settings on the Browse tab of Settings. Label of
@@ -1991,7 +1988,7 @@ msgstr "ธีม"
 #. Heading of a group of settings on the Browse tab of Settings.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Library Browser"
-msgstr ""
+msgstr "ตัวเรียกดูคลัง"
 
 #. Heading of a group of settings on the Browse tab of Settings.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
@@ -2005,19 +2002,17 @@ msgstr "กำลังอ่าน"
 #: jellyfin_mpv_shim/mpvtk_browser/settings/downloads.py
 #: jellyfin_mpv_shim/mpvtk_browser/settings/__init__.py
 msgid "Downloads"
-msgstr ""
+msgstr "ดาวน์โหลด"
 
 #. Heading of a group of settings on the Browse tab of Settings.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
-#, fuzzy
-#| msgid "Remove Server"
 msgid "Download Tuning"
-msgstr "ลบเซิร์ฟเวอร์"
+msgstr "การปรับแต่งการดาวน์โหลด"
 
 #. Heading of a group of settings on the Playback tab of Settings.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Player Controls"
-msgstr ""
+msgstr "การควบคุมเครื่องเล่น"
 
 # seeded from jellyfin-web: TitlePlayback
 #. One English word, three places. A group heading on the Playback tab of
@@ -2033,19 +2028,17 @@ msgstr "การเล่น"
 #. Heading of a group of settings on the Playback tab of Settings.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Subtitles & Languages"
-msgstr ""
+msgstr "คำบรรยายและภาษา"
 
 #. Heading of a group of settings on the Playback tab of Settings.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Video Enhancement"
-msgstr ""
+msgstr "การปรับปรุงวิดีโอ"
 
 #. Heading of a group of settings on the Playback tab of Settings.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
-#, fuzzy
-#| msgid "Seek to Skip Credits"
 msgid "Skip Intro / Credits"
-msgstr "เลื่อนเพื่อข้ามเครดิต"
+msgstr "ข้ามイントロ / เครดิต"
 
 # seeded from jellyfin-web: TabAdvanced
 #. Heading of the group in Settings holding every row not sorted into a
@@ -2058,13 +2051,13 @@ msgstr "ขั้นสูง"
 #. Playback); stored as "no".
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Off (software decoding)"
-msgstr ""
+msgstr "ปิด (ถอดรหัสด้วยซอฟต์แวร์)"
 
 #. Choice in the "Hardware Decoding" dropdown (Settings > Playback >
 #. Playback); stored as "over-1080p".
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Only above 1080p"
-msgstr ""
+msgstr "เฉพาะที่สูงกว่า 1080p"
 
 #. A choice in the "hwdec" (Hardware Decoding) dropdown (Settings > Playback):
 #. hardware decoding is used except for HDR video. "SDR" = standard dynamic
@@ -2077,82 +2070,81 @@ msgstr "เฉพาะวิดีโอ SDR"
 #. Playback); stored as "auto".
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "On"
-msgstr ""
+msgstr "เปิด"
 
 # seeded from jellyfin-web: TabAdvanced
 #. Choice in the "Hardware Decoding" dropdown (Settings > Playback >
 #. Playback); stored as "auto-copy".
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
-#, fuzzy
 msgid "Copy (advanced)"
-msgstr "ขั้นสูง"
+msgstr "คัดลอก (ขั้นสูง)"
 
 #. Choice shared by the "Motion Interpolation", "Debanding" dropdowns
 #. (Settings > Playback > Video Enhancement). One translation has to serve
 #. all of them.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Off"
-msgstr ""
+msgstr "ปิด"
 
 #. Choice in the "Motion Interpolation" dropdown (Settings > Playback >
 #. Video Enhancement); stored as "smooth".
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Smooth Motion"
-msgstr ""
+msgstr "การเคลื่อนไหวราบรื่น"
 
 #. Choice in the "Motion Interpolation" dropdown (Settings > Playback >
 #. Video Enhancement); stored as "blend".
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Blend Frames"
-msgstr ""
+msgstr "ผสมเฟรม"
 
 #. Choice in the "Motion Interpolation" dropdown (Settings > Playback >
 #. Video Enhancement); stored as "hq".
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Smooth (high quality)"
-msgstr ""
+msgstr "ราบรื่น (คุณภาพสูง)"
 
 #. Choice in the "Debanding" dropdown (Settings > Playback > Video
 #. Enhancement); stored as "light".
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Light (live action)"
-msgstr ""
+msgstr "เบา (ภาพยนตร์คนแสดง)"
 
 #. Choice in the "Debanding" dropdown (Settings > Playback > Video
 #. Enhancement); stored as "standard".
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Standard (animation)"
-msgstr ""
+msgstr "มาตรฐาน (แอนิเมชัน)"
 
 #. Choice in the "Debanding" dropdown (Settings > Playback > Video
 #. Enhancement); stored as "strong".
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Strong"
-msgstr ""
+msgstr "แรง"
 
 #. Choice in the "HDR Tone Mapping" dropdown (Settings > Playback > Video
 #. Enhancement); stored as "auto".
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Automatic (MPV decides)"
-msgstr ""
+msgstr "อัตโนมัติ (MPV ตัดสินใจ)"
 
 #. Choice in the "HDR Tone Mapping" dropdown (Settings > Playback > Video
 #. Enhancement); stored as "bt.2390".
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "BT.2390 (reference)"
-msgstr ""
+msgstr "BT.2390 (อ้างอิง)"
 
 #. Choice in the "HDR Tone Mapping" dropdown (Settings > Playback > Video
 #. Enhancement); stored as "bt.2446a".
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "BT.2446a"
-msgstr ""
+msgstr "BT.2446a"
 
 #. Choice in the "HDR Tone Mapping" dropdown (Settings > Playback > Video
 #. Enhancement); stored as "spline".
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Spline"
-msgstr ""
+msgstr "Spline"
 
 #. Choice in the "HDR Tone Mapping" dropdown (Settings > Playback > Video
 #. Enhancement); stored as "hable".
@@ -2166,7 +2158,7 @@ msgstr "ปิดการใช้งาน"
 #. Enhancement); stored as "reinhard".
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Reinhard"
-msgstr ""
+msgstr "Reinhard"
 
 #. Choice in the "HDR Tone Mapping" dropdown (Settings > Playback > Video
 #. Enhancement); stored as "clip".
@@ -4226,23 +4218,23 @@ msgstr "รวมรายการที่ดูแล้ว"
 #. on disk.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 msgid "Nothing left to download."
-msgstr ""
+msgstr "ไม่มีอะไรให้ดาวน์โหลดอีกแล้ว"
 
 #. Error shown when the Download modal's button failed to queue anything.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 msgid "The download could not be started."
-msgstr ""
+msgstr "ไม่สามารถเริ่มการดาวน์โหลดได้"
 
 #. Shown in place of the filter controls when the server offers nothing to
 #. filter this library by.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 msgid "This library offers no filters."
-msgstr ""
+msgstr "คลังนี้ไม่มีตัวกรอง"
 
 #. Title of the modal that filters a library grid.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 msgid "Filters"
-msgstr ""
+msgstr "ตัวกรอง"
 
 #. Counts items: above a library grid, under the Filters modal's title
 #. where it counts what matches, and on the Downloads page.
@@ -4251,27 +4243,26 @@ msgstr ""
 #: jellyfin_mpv_shim/mpvtk_browser/settings/downloads.py
 #, python-format
 msgid "%d items"
-msgstr ""
+msgstr "%d รายการ"
 
 #. Button in the Filters modal. Removes every filter that is set.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
-#, fuzzy
 msgid "Clear All"
-msgstr "ซิงค์เพลย์"
+msgstr "ล้างทั้งหมด"
 
 #. Button that closes the Filters modal, and the View settings modal,
 #. keeping what was chosen. Not "finished" in the sense of a task
 #. completing.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 msgid "Done"
-msgstr ""
+msgstr "เสร็จสิ้น"
 
 #. First entry of every filter-panel dropdown, meaning no restriction on
 #. this field. Neuter, since it stands for genre, year, rating, tag or
 #. language alike.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 msgid "Any"
-msgstr ""
+msgstr "ใดก็ได้"
 
 #. One English word, two senses. The first choice in a library's Artwork
 #. dropdown, where the tile shape is taken from whatever artwork the item
@@ -4279,49 +4270,45 @@ msgstr ""
 #. playback controls, where it means MPV decides.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 #: jellyfin_mpv_shim/mpvtk_browser/hud.py jellyfin_mpv_shim/osc_bridge.py
-#, fuzzy
-#| msgid "Auto Play"
 msgid "Auto"
-msgstr "เล่นอัตโนมัติ"
+msgstr "อัตโนมัติ"
 
 #. Choice in the Artwork dropdown of a library's View settings: tall
 #. portrait cover art.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 msgid "Poster"
-msgstr ""
+msgstr "โปสเตอร์"
 
 #. Choice in the Artwork dropdown of a library's View settings: a wide
 #. landscape still.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 msgid "Thumbnail"
-msgstr ""
+msgstr "ภาพขนาดย่อ"
 
 #. Choice in the Artwork dropdown of a library's View settings: a wide,
 #. short banner image.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
-#, fuzzy
-#| msgid "Quit and Mark Unwatched"
 msgid "Banner"
-msgstr "ออกจากโปรแกรมและทำเครื่องหมายว่าไม่ได้ดู"
+msgstr "แบนเนอร์"
 
 #. Choice in the Artwork dropdown of a library's View settings: the title
 #. treatment artwork, usually white lettering on a transparent background.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 msgid "Logo"
-msgstr ""
+msgstr "โลโก้"
 
 #. Choice in the Artwork dropdown of a library's View settings: artwork
 #. shaped like a disc label.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 msgid "Disc"
-msgstr ""
+msgstr "แผ่นดิสก์"
 
 #. Label of the dropdown in a library's View settings that chooses which
 #. kind of image the tiles show.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 #: jellyfin_mpv_shim/mpvtk_browser/settings/home.py
 msgid "Artwork"
-msgstr ""
+msgstr "ภาพปก"
 
 #. Explanation under the Artwork dropdown in a library's View settings.
 #. "Auto" and "Poster" are two of that dropdown's choices; keep them
@@ -4331,27 +4318,26 @@ msgid ""
 "“Auto” shapes the tiles from the artwork itself, which usually comes out as "
 "posters. Choose “Poster” to insist on them."
 msgstr ""
+"“อัตโนมัติ” จะกำหนดรูปทรงของไทล์จากภาพปกเอง ซึ่งมักออกมาเป็นโปสเตอร์ เลือก “โปสเตอร์” หาก"
+"ต้องการบังคับให้เป็นโปสเตอร์"
 
 #. Checkbox in a library's View settings. Draws each item's name under its
 #. tile.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
-#, fuzzy
-#| msgid "Subtitle Size: {0}"
 msgid "Show titles"
-msgstr "ขนาดคำบรรยาย: {0}"
+msgstr "แสดงชื่อเรื่อง"
 
 #. Checkbox in a library's View settings. Draws each item's release year
 #. under its tile.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
-#, fuzzy
 msgid "Show years"
-msgstr "รายการ"
+msgstr "แสดงปี"
 
 #. Checkbox in a library's View settings, switching the layout from tiles
 #. to a single-column list.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 msgid "List instead of a grid"
-msgstr ""
+msgstr "แสดงเป็นรายการแทนตาราง"
 
 #. Explanation in a library's View settings, saying those choices are saved
 #. to the Jellyfin server rather than to this device, so Jellyfin Web sees
@@ -4359,29 +4345,27 @@ msgstr ""
 #. as-is.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 msgid "These are stored on your server and shared with Jellyfin Web."
-msgstr ""
+msgstr "ข้อมูลเหล่านี้ถูกเก็บไว้บนเซิร์ฟเวอร์ของคุณและแชร์กับ Jellyfin Web"
 
 #. Checkbox in a library's View settings, switching the grid from scrolling
 #. to one screenful at a time with page buttons.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 #: jellyfin_mpv_shim/mpvtk_browser/pages/music.py
 msgid "Paginated"
-msgstr ""
+msgstr "แบ่งหน้า"
 
 #. Explanation under the Paginated checkbox in a library's View settings.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 msgid ""
 "Show one page of tiles at a time instead of scrolling. Applies to every "
 "library on this device."
-msgstr ""
+msgstr "แสดงไทล์ทีละหน้าแทนการเลื่อน ใช้กับทุกคลังบนอุปกรณ์นี้"
 
 #. Title of the modal that chooses how one library's tiles are drawn.
 #. Sentence case in English.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
-#, fuzzy
-#| msgid "SVP Settings"
 msgid "View settings"
-msgstr "การตั้งค่า SVP"
+msgstr "การตั้งค่ามุมมอง"
 
 #. Explanation under the "Make library logos more legible" checkbox in a
 #. library's View settings. "Plate" here is the solid light rectangle drawn
@@ -4392,24 +4376,26 @@ msgid ""
 "shadows the ones whose own outline is white. Off puts the theme's card "
 "colour behind them instead, with no shadows."
 msgstr ""
+"ใส่พื้นหลังสีอ่อนที่ออกแบบไว้ให้กับโลโก้โปร่งใส และเพิ่มเงาให้โลโก้ที่มีเส้นขอบสีขาว เมื่อปิดจะใช้สีการ์ด"
+"ของธีมแทนโดยไม่มีเงา"
 
 #. Default title of the plain message dialog, used when the caller supplied
 #. none.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 msgid "Notice"
-msgstr ""
+msgstr "ประกาศ"
 
 #. Message shown when the viewer asked to copy text but this build of MPV
 #. cannot reach the system clipboard.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 msgid "Copying to the clipboard is not available."
-msgstr ""
+msgstr "ไม่สามารถคัดลอกไปยังคลิปบอร์ดได้"
 
 #. Message shown when the viewer asked to paste but this build of MPV
 #. cannot reach the system clipboard.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 msgid "Pasting from the clipboard is not available."
-msgstr ""
+msgstr "ไม่สามารถวางจากคลิปบอร์ดได้"
 
 #. Follows the message saying the clipboard is unavailable. %(package)s is
 #. a software package name and the parenthesis holds a shell command; leave
@@ -4420,6 +4406,8 @@ msgid ""
 "Install the \"%(package)s\" package (for example \"apt install "
 "%(package)s\"), or use MPV 0.41 or newer."
 msgstr ""
+"ติดตั้งแพ็กเกจ \"%(package)s\" (เช่น \"apt install %(package)s\") หรือใช้ MPV 0.41 ขึ้"
+"นไป"
 
 #. Follows the message saying the clipboard is unavailable. %(package)s is
 #. a software package name and the parenthesis holds a shell command; leave
@@ -4429,18 +4417,18 @@ msgstr ""
 msgid ""
 "Install the \"%(package)s\" package (for example \"apt install "
 "%(package)s\")."
-msgstr ""
+msgstr "ติดตั้งแพ็กเกจ \"%(package)s\" (เช่น \"apt install %(package)s\")"
 
 #. Follows the clipboard message above, naming the MPV version that gained
 #. clipboard support.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 msgid "Use MPV 0.41 or newer."
-msgstr ""
+msgstr "ใช้ MPV 0.41 ขึ้นไป"
 
 #. Title of the dialog explaining that copy or paste is unavailable.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 msgid "Clipboard"
-msgstr ""
+msgstr "คลิปบอร์ด"
 
 #. Title of a question asked once per server: the server can also be reached at its address on the home network, but without encryption.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
@@ -4484,7 +4472,7 @@ msgstr ""
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 msgctxt "dialog heading"
 msgid "Confirm"
-msgstr ""
+msgstr "ยืนยัน"
 
 #. Shown in the Reading Progress dialog. %s is another application's name.
 #. Jellyfin stores an ebook position as a fraction of the whole book, not
@@ -4496,76 +4484,74 @@ msgid ""
 "shows you a number for — so there is nothing meaningful to set by hand. It "
 "is still read from the server and shown above."
 msgstr ""
+"%s บันทึกตำแหน่งของคุณเป็นตำแหน่งในเครื่องอ่านอีบุ๊ก ซึ่งไม่มีแอปพลิเคชันใดแสดงตัวเลขให้คุณ จึงไม่มีอ"
+"ะไรที่กำหนดด้วยมือได้อย่างมีความหมาย ข้อมูลนี้ยังคงอ่านจากเซิร์ฟเวอร์และแสดงไว้ด้านบน"
 
 #. Shown in the Reading Progress dialog. %s is another application's name.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 #, python-format
 msgid "%s stores no reading position."
-msgstr ""
+msgstr "%s ไม่ได้เก็บตำแหน่งการอ่าน"
 
 #. Title of the dialog that reads or writes how far through a book the
 #. viewer is.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
-#, fuzzy
-#| msgid "Open Config Folder"
 msgid "Reading Progress"
-msgstr "เปิดโฟลเดอร์การตั้งค่า"
+msgstr "ความคืบหน้าการอ่าน"
 
 #. Shown in the Reading Progress dialog while the stored position is being
 #. fetched from the server.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 msgid "Reading the position…"
-msgstr ""
+msgstr "กำลังอ่านตำแหน่ง…"
 
 #. Button in the Reading Progress dialog. Takes the position stored on the
 #. server and applies it here. An imperative verb, paired with Push.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 msgid "Pull"
-msgstr ""
+msgstr "ดึง"
 
 #. Button in the Reading Progress dialog. Sends the position reached here
 #. up to the server. An imperative verb, paired with Pull.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 msgid "Push"
-msgstr ""
+msgstr "ส่ง"
 
 #. Error in the Reading Progress dialog when the stored reading position
 #. could not be fetched from the server.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 msgid "The position could not be read."
-msgstr ""
+msgstr "ไม่สามารถอ่านตำแหน่งได้"
 
 #. Validation message in the Reading Progress dialog when what was typed in
 #. the page field is not a number.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
-#, fuzzy
-#| msgid "Change Subtitles"
 msgid "Enter a number."
-msgstr "เปลี่ยนซับไตเติ้ล"
+msgstr "ป้อนตัวเลข"
 
 #. Validation message in the Reading Progress dialog. %d is the last page
 #. of the book.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 #, python-format
 msgid "Enter a page between 1 and %d."
-msgstr ""
+msgstr "ป้อนหน้าตั้งแต่ 1 ถึง %d"
 
 #. Validation message in the Reading Progress dialog, used when the book's
 #. length is unknown.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 msgid "Enter a page of 1 or more."
-msgstr ""
+msgstr "ป้อนหน้าตั้งแต่ 1 ขึ้นไป"
 
 #. Status message confirming the reading position was sent to the server.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 msgid "Reading position saved."
-msgstr ""
+msgstr "บันทึกตำแหน่งการอ่านแล้ว"
 
 #. Error in the Reading Progress dialog when the reading position could not
 #. be sent to the server.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 msgid "The position could not be saved."
-msgstr ""
+msgstr "ไม่สามารถบันทึกตำแหน่งได้"
 
 #. One row of the SyncPlay group list. %s is a group's name, and the suffix
 #. marks the group this device is currently in.
@@ -4577,18 +4563,14 @@ msgstr "(เข้าร่วมแล้ว) %s"
 #. Stands in for the name of a SyncPlay group the server did not name. A
 #. set of people watching in sync.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
-#, fuzzy
-#| msgid "New Group"
 msgid "Group"
-msgstr "สร้างกลุ่มใหม่"
+msgstr "กลุ่ม"
 
 #. Shown in the SyncPlay dialog when nobody on this server has a watch-
 #. together group open.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
-#, fuzzy
-#| msgid "New Group"
 msgid "No active groups."
-msgstr "สร้างกลุ่มใหม่"
+msgstr "ไม่มีกลุ่มที่ใช้งานอยู่"
 
 #. Button that starts a new SyncPlay watch-together group. On the SyncPlay
 #. dialog and on the playback controls.
@@ -4602,15 +4584,13 @@ msgstr "สร้างกลุ่มใหม่"
 #. alone, out of sync with the group.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 msgid "Resume local playback"
-msgstr ""
+msgstr "เล่นต่อในเครื่อง"
 
 #. Button in the SyncPlay dialog that takes this device out of the watch-
 #. together group. An imperative verb.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
-#, fuzzy
-#| msgid "New Group"
 msgid "Leave"
-msgstr "สร้างกลุ่มใหม่"
+msgstr "ออก"
 
 #. Button that fetches something again: the SyncPlay group list, the
 #. downloads list, and the log. An imperative verb.
@@ -4618,7 +4598,7 @@ msgstr "สร้างกลุ่มใหม่"
 #: jellyfin_mpv_shim/mpvtk_browser/settings/downloads.py
 #: jellyfin_mpv_shim/mpvtk_browser/settings/logs.py
 msgid "Refresh"
-msgstr ""
+msgstr "รีเฟรช"
 
 #. Error shown when joining a watch-together group failed.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
@@ -4637,35 +4617,28 @@ msgstr "ไม่สามารถออกจากกลุ่ม SyncPlay �
 
 #. Error shown when returning to synchronised playback failed.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
-#, fuzzy
-#| msgid "Could not start Quick Connect."
 msgid "Could not resume SyncPlay playback."
-msgstr "ไม่สามารถเริ่มการเชื่อมต่อด่วนได้"
+msgstr "ไม่สามารถเล่น SyncPlay ต่อได้"
 
 #. Heading of a downloads group: episodes fetched automatically because
 #. they are next to watch in a series being followed.
 #: jellyfin_mpv_shim/mpvtk_browser/downloads.py
-#, fuzzy
-#| msgid "Automatic"
 msgid "Automatic: Next Up"
-msgstr "อัตโนมัติ"
+msgstr "อัตโนมัติ: ถัดไป"
 
 #. Heading of a downloads group: episodes fetched automatically because the
 #. series is being watched right now.
 #: jellyfin_mpv_shim/mpvtk_browser/downloads.py
-#, fuzzy
-#| msgid "Remove Server"
 msgid "Automatic: Actively Watched"
-msgstr "ลบเซิร์ฟเวอร์"
+msgstr "อัตโนมัติ: กำลังดูอยู่"
 
 # seeded from jellyfin-web: Audio
 #. Name of a search-results and library group holding books read aloud.
 #: jellyfin_mpv_shim/mpvtk_browser/downloads.py
 #: jellyfin_mpv_shim/mpvtk_browser/pages/search.py
 #: jellyfin_mpv_shim/mpvtk_browser/repository.py
-#, fuzzy
 msgid "Audiobooks"
-msgstr "เสียง"
+msgstr "หนังสือเสียง"
 
 # seeded from jellyfin-web: Books
 #. Name of a search-results and library group holding readable books, and
@@ -4680,7 +4653,7 @@ msgstr "หนังสือ"
 #. folder, so there is nothing to file them under.
 #: jellyfin_mpv_shim/mpvtk_browser/downloads.py
 msgid "Ungrouped"
-msgstr ""
+msgstr "ไม่ได้จัดกลุ่ม"
 
 #. Name of a search-results and library group holding single episodes of a
 #. series. Also the heading over a season's episode list.
@@ -4688,7 +4661,7 @@ msgstr ""
 #: jellyfin_mpv_shim/mpvtk_browser/pages/search.py
 #: jellyfin_mpv_shim/mpvtk_browser/repository.py
 msgid "Episodes"
-msgstr ""
+msgstr "ตอน"
 
 #. Name of the season holding episodes outside the numbered seasons, such
 #. as Christmas specials. Jellyfin Web uses this word; follow its wording
@@ -4696,28 +4669,26 @@ msgstr ""
 #: jellyfin_mpv_shim/mpvtk_browser/downloads.py
 #: jellyfin_mpv_shim/mpvtk_browser/repository.py
 msgid "Specials"
-msgstr ""
+msgstr "ตอนพิเศษ"
 
 #. Heading of a downloads group holding one season's episodes. %s is the
 #. season's number or name.
 #: jellyfin_mpv_shim/mpvtk_browser/downloads.py
 #, python-format
 msgid "Season %s"
-msgstr ""
+msgstr "ซีซัน %s"
 
 #. State of a download in progress. %d is the percentage finished; the
 #. doubled percent sign prints one.
 #: jellyfin_mpv_shim/mpvtk_browser/downloads.py
 #, python-format
 msgid "Downloading %d%%"
-msgstr ""
+msgstr "กำลังดาวน์โหลด %d%%"
 
 #. State of a download that has started but has no progress figure yet.
 #: jellyfin_mpv_shim/mpvtk_browser/downloads.py
-#, fuzzy
-#| msgid "Remove Server"
 msgid "Downloading"
-msgstr "ลบเซิร์ฟเวอร์"
+msgstr "กำลังดาวน์โหลด"
 
 #. Status of one queued download in Settings > Downloads, in place of
 #. "Queued": it was queued by another profile whose saved login no longer
@@ -4731,17 +4702,15 @@ msgstr "กำลังรอให้ %s เข้าสู่ระบบ…"
 #. computer holds the login that queued the download any more.
 #: jellyfin_mpv_shim/mpvtk_browser/downloads.py
 msgid "Waiting for its profile to sign in…"
-msgstr ""
+msgstr "กำลังรอให้โปรไฟล์ลงชื่อเข้าใช้…"
 
 #. State of a download waiting for its turn.
 #: jellyfin_mpv_shim/mpvtk_browser/downloads.py
 msgid "Queued"
-msgstr ""
+msgstr "อยู่ในคิว"
 
 #. State of a download that did not finish.
 #: jellyfin_mpv_shim/mpvtk_browser/downloads.py
-#, fuzzy
-#| msgid "Fail"
 msgid "Failed"
 msgstr "ล้มเหลว"
 
@@ -4756,32 +4725,30 @@ msgstr "เพลย์ลิสต์"
 #. Heading of a downloads group whose series could not be identified.
 #: jellyfin_mpv_shim/mpvtk_browser/downloads.py
 msgid "Unknown Series"
-msgstr ""
+msgstr "ซีรีส์ที่ไม่รู้จัก"
 
 #. Heading of the downloads group holding films and standalone videos.
 #: jellyfin_mpv_shim/mpvtk_browser/downloads.py
 msgid "Movies & Videos"
-msgstr ""
+msgstr "ภาพยนตร์และวิดีโอ"
 
 #. First entry of the audio or video track list on the playback controls:
 #. no explicit choice, so MPV picks. "mpv" is the media player's name,
 #. always lower case.
 #: jellyfin_mpv_shim/mpvtk_browser/gateway/playback.py
 msgid "Default (mpv decides)"
-msgstr ""
+msgstr "ค่าเริ่มต้น (mpv ตัดสินใจ)"
 
 #. Shown on the Live TV Channels tab when the server offers no channels.
 #: jellyfin_mpv_shim/mpvtk_browser/guide_view.py
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
 msgid "No channels available."
-msgstr ""
+msgstr "ไม่มีช่องที่ใช้ได้"
 
 #. Choice for a home-screen row, leaving that slot empty. It agrees with
 #. the word the language uses for a section or row, which is why it is a
 #. separate entry from the "None" that means no subtitle track.
 #: jellyfin_mpv_shim/mpvtk_browser/home_sections.py
-#, fuzzy
-#| msgid "None"
 msgctxt "home screen section type"
 msgid "None"
 msgstr "ไม่มี"
@@ -4791,7 +4758,7 @@ msgstr "ไม่มี"
 #. follow its wording in this language.
 #: jellyfin_mpv_shim/mpvtk_browser/home_sections.py
 msgid "My Media"
-msgstr ""
+msgstr "สื่อของฉัน"
 
 # seeded from jellyfin-web: HeaderContinueWatching
 #. Films and episodes started and not finished. The name of a home-screen
@@ -4807,16 +4774,15 @@ msgstr "ดูต่อ"
 #: jellyfin_mpv_shim/mpvtk_browser/home_sections.py
 #: jellyfin_mpv_shim/mpvtk_browser/repository.py
 msgid "Continue Listening"
-msgstr ""
+msgstr "เล่นต่อ"
 
 # seeded from jellyfin-web: HeaderContinueWatching
 #. Books opened and not finished. The name of a home-screen row and the
 #. choice for one in the Home Screen settings.
 #: jellyfin_mpv_shim/mpvtk_browser/home_sections.py
 #: jellyfin_mpv_shim/mpvtk_browser/repository.py
-#, fuzzy
 msgid "Continue Reading"
-msgstr "ดูต่อ"
+msgstr "อ่านต่อ"
 
 #. The next unwatched episode of a series being followed. The name of a
 #. home-screen row, and the heading of the same on a series or season page.
@@ -4826,7 +4792,7 @@ msgstr "ดูต่อ"
 #: jellyfin_mpv_shim/mpvtk_browser/pages/series.py
 #: jellyfin_mpv_shim/mpvtk_browser/repository.py
 msgid "Next Up"
-msgstr ""
+msgstr "ถัดไป"
 
 # seeded from jellyfin-web: TabLatest
 #. Newly added items. The name of a home-screen row and the choice for one
@@ -4841,22 +4807,20 @@ msgstr "เพิ่มล่าสุด"
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
 #: jellyfin_mpv_shim/mpvtk_browser/repository.py
 msgid "Active Recordings"
-msgstr ""
+msgstr "การบันทึกที่ใช้งานอยู่"
 
 #. Last entry of the subtitle dropdown on the playback controls. Opens a
 #. second list, for a second set of subtitles shown at the same time as the
 #. first. The ellipsis means it opens another menu.
 #: jellyfin_mpv_shim/mpvtk_browser/hud.py
 msgid "Secondary…"
-msgstr ""
+msgstr "รอง…"
 
 #. Tooltip of the subtitle button on the playback controls drawn over the
 #. video.
 #: jellyfin_mpv_shim/mpvtk_browser/hud.py
-#, fuzzy
-#| msgid "Select Subtitle Track"
 msgid "Subtitle Track"
-msgstr "เลือกซับไตเติ้ล"
+msgstr "แทร็กคำบรรยาย"
 
 #. Stands in for the name of a chapter the file did not name, wherever
 #. chapters are listed. %d is its number.
@@ -4866,7 +4830,7 @@ msgstr "เลือกซับไตเติ้ล"
 #: jellyfin_mpv_shim/mpvtk_browser/pages/detail.py
 #, python-format
 msgid "Chapter %d"
-msgstr ""
+msgstr "บทที่ %d"
 
 #. The chapter list of what is playing. The tooltip of the chapter button
 #. on the playback controls and the now-playing bar, and the heading over
@@ -4875,29 +4839,25 @@ msgstr ""
 #: jellyfin_mpv_shim/mpvtk_browser/music.py
 #: jellyfin_mpv_shim/mpvtk_browser/pages/books.py
 msgid "Chapters"
-msgstr ""
+msgstr "บท"
 
 #. Tooltip of the audio button on the playback controls drawn over the
 #. video.
 #: jellyfin_mpv_shim/mpvtk_browser/hud.py
-#, fuzzy
-#| msgid "Select Audio Track"
 msgid "Audio Track"
-msgstr "เลือกแทร็กเสียง"
+msgstr "แทร็กเสียง"
 
 #. Tooltip of the quality button on the playback controls, which limits how
 #. much bandwidth the server may use.
 #: jellyfin_mpv_shim/mpvtk_browser/hud.py
-#, fuzzy
-#| msgid "Change Video Quality"
 msgid "Video Quality"
-msgstr "เปลี่ยนความละเอียดวิดีโอ"
+msgstr "คุณภาพวิดีโอ"
 
 #. Row on the settings menu of the playback controls, opening a list of
 #. speeds such as 1.5x.
 #: jellyfin_mpv_shim/mpvtk_browser/hud.py jellyfin_mpv_shim/osc_bridge.py
 msgid "Playback Speed"
-msgstr ""
+msgstr "ความเร็วการเล่น"
 
 # seeded from jellyfin-web: AspectRatio
 #. Row on the settings menu of the playback controls, opening a list of
@@ -4911,41 +4871,34 @@ msgstr "อัตราส่วน"
 #. An imperative verb.
 #: jellyfin_mpv_shim/mpvtk_browser/hud.py
 msgid "Deinterlace"
-msgstr ""
+msgstr "ลดการ interlacing"
 
 #. Row on the settings menu of the playback controls, and the title of the
 #. in-player submenu, choosing how large subtitles are drawn.
 #: jellyfin_mpv_shim/mpvtk_browser/hud.py jellyfin_mpv_shim/osc_bridge.py
-#, fuzzy
-#| msgid "Subtitle Size: {0}"
 msgid "Subtitle Size"
-msgstr "ขนาดคำบรรยาย: {0}"
+msgstr "ขนาดคำบรรยาย"
 
 #. Row on the settings menu of the playback controls, and the title of the
 #. in-player submenu, choosing where on screen subtitles are drawn.
 #: jellyfin_mpv_shim/mpvtk_browser/hud.py jellyfin_mpv_shim/osc_bridge.py
-#, fuzzy
-#| msgid "Subtitle Position: {0}"
 msgid "Subtitle Position"
-msgstr "ตำแหน่งคำบรรยาย: {0}"
+msgstr "ตำแหน่งคำบรรยาย"
 
 #. Row on the settings menu of the playback controls, and the title of the
 #. in-player submenu, choosing the colour subtitles are drawn in. American
 #. spelling of "colour".
 #: jellyfin_mpv_shim/mpvtk_browser/hud.py jellyfin_mpv_shim/osc_bridge.py
-#, fuzzy
-#| msgid "Subtitle Color: {0}"
 msgid "Subtitle Color"
-msgstr "สีคำบรรยาย: {0}"
+msgstr "สีคำบรรยาย"
 
 # seeded from jellyfin-web: TitlePlayback
 #. Row on the settings menu of the playback controls, and the title of the
 #. panel it opens, listing how the video is reaching this device and what
 #. MPV is doing with it.
 #: jellyfin_mpv_shim/mpvtk_browser/hud.py
-#, fuzzy
 msgid "Playback Info"
-msgstr "การเล่น"
+msgstr "ข้อมูลการเล่น"
 
 #. Playback controls, gear menu, Aspect Ratio submenu: a row that scales the
 #. video up until it fills the whole window, cutting off whatever overflows
@@ -4972,90 +4925,83 @@ msgstr "ไม่มี (ปิดใช้งาน)"
 #. the video, and by which method.
 #: jellyfin_mpv_shim/mpvtk_browser/hud.py
 msgid "Hardware acceleration"
-msgstr ""
+msgstr "การเร่งความเร็วด้วยฮาร์ดแวร์"
 
 #. Row in the Playback Info panel: which MPV video output driver is drawing
 #. the picture.
 #: jellyfin_mpv_shim/mpvtk_browser/hud.py
-#, fuzzy
-#| msgid "Change Video Quality"
 msgid "Video output"
-msgstr "เปลี่ยนความละเอียดวิดีโอ"
+msgstr "เอาต์พุตวิดีโอ"
 
 #. Row in the Playback Info panel: how many frames were skipped rather than
 #. shown.
 #: jellyfin_mpv_shim/mpvtk_browser/hud.py
 msgid "Dropped frames"
-msgstr ""
+msgstr "เฟรมที่หลุด"
 
 #. Value of the Dropped frames row in the Playback Info panel. Two counts:
 #. frames dropped by the video output, and frames dropped by the decoder.
 #: jellyfin_mpv_shim/mpvtk_browser/hud.py
 #, python-format
 msgid "%(vo)d output, %(dec)d decoder"
-msgstr ""
+msgstr "%(vo)d เอาต์พุต, %(dec)d ตัวถอดรหัส"
 
 #. Row in the Playback Info panel: how far the audio and video have drifted
 #. apart, in seconds. Short for audio/video.
 #: jellyfin_mpv_shim/mpvtk_browser/hud.py
 msgid "A/V sync"
-msgstr ""
+msgstr "การซิงค์ภาพ/เสียง"
 
 #. Row in the Playback Info panel: how many seconds of the stream have been
 #. read ahead.
 #: jellyfin_mpv_shim/mpvtk_browser/hud.py
 msgid "Buffered"
-msgstr ""
+msgstr "บัฟเฟอร์แล้ว"
 
 #. Value of the Buffered row in the Playback Info panel. The unit is
 #. seconds.
 #: jellyfin_mpv_shim/mpvtk_browser/hud.py
 #, python-format
 msgid "%.1f s"
-msgstr ""
+msgstr "%.1f วินาที"
 
 # seeded from jellyfin-web: Download
 #. Row in the Playback Info panel: how fast the stream is arriving from the
 #. server.
 #: jellyfin_mpv_shim/mpvtk_browser/hud.py
-#, fuzzy
 msgid "Download speed"
-msgstr "ดาวน์โหลด"
+msgstr "ความเร็วการดาวน์โหลด"
 
 #. Row in the Playback Info panel: what kind of item is playing, such as
 #. Movie or Episode.
 #: jellyfin_mpv_shim/mpvtk_browser/hud.py
-#, fuzzy
-#| msgid "Media Key Seek"
 msgid "Media type"
-msgstr "การเลื่อนแถบเวลาสื่อ"
+msgstr "ประเภทสื่อ"
 
 #. Parenthesised after the play method in the Playback Info panel: the file
 #. being played was downloaded to this device earlier.
 #: jellyfin_mpv_shim/mpvtk_browser/hud.py
-#, fuzzy
-#| msgid "Remove Server"
 msgid "downloaded copy"
-msgstr "ลบเซิร์ฟเวอร์"
+msgstr "สำเนาที่ดาวน์โหลด"
 
 #. Parenthesised after the play method in the Playback Info panel: the file
 #. is being read from a shared folder rather than streamed.
 #: jellyfin_mpv_shim/mpvtk_browser/hud.py
 msgid "local file"
-msgstr ""
+msgstr "ไฟล์ในเครื่อง"
 
 #. Parenthesised after the play method in the Playback Info panel: the file
 #. is arriving over the network from the Jellyfin server.
 #: jellyfin_mpv_shim/mpvtk_browser/hud.py
 msgid "stream from server"
-msgstr ""
+msgstr "สตรีมจากเซิร์ฟเวอร์"
 
 #. Row in the Playback Info panel: how the video is reaching this device.
 #. Its value is one of Direct playing, Direct streaming, Remuxing or
 #. Transcoding.
 #: jellyfin_mpv_shim/mpvtk_browser/hud.py
 msgid "Play method"
-msgstr ""
+msgstr "วิธีการเล่น"
 
 #. Heading of a numbered block in the Playback Info panel, listing why the
 #. server had to re-encode. Do not confuse with "Seasons": an earlier
@@ -5067,9 +5013,8 @@ msgstr "สาเหตุ"
 #. Heading of a block in the Playback Info panel holding MPV's own
 #. statistics. The player program, not a person.
 #: jellyfin_mpv_shim/mpvtk_browser/hud.py
-#, fuzzy
 msgid "Player"
-msgstr "ซิงค์เพลย์"
+msgstr "เครื่องเล่น"
 
 # seeded from jellyfin-web: File
 #. Heading of a block in the Playback Info panel holding the media file's
@@ -5081,7 +5026,7 @@ msgstr "ไฟล์"
 #. Shown in the Playback Info panel when nothing is playing.
 #: jellyfin_mpv_shim/mpvtk_browser/hud.py
 msgid "Nothing is playing."
-msgstr ""
+msgstr "ไม่มีอะไรกำลังเล่นอยู่"
 
 #. Tooltip of the button that goes back one: the previous item in the queue
 #. on the playback controls and the now-playing bar, and the previous batch
@@ -5090,33 +5035,31 @@ msgstr ""
 #: jellyfin_mpv_shim/mpvtk_browser/music.py
 #: jellyfin_mpv_shim/mpvtk_browser/tile_renderer.py
 msgid "Previous"
-msgstr ""
+msgstr "ก่อนหน้า"
 
 #. Tooltip of the button on the playback controls that jumps to the
 #. previous chapter.
 #: jellyfin_mpv_shim/mpvtk_browser/hud.py
 #: jellyfin_mpv_shim/mpvtk_browser/music.py
-#, fuzzy
-#| msgid "Successfully added server."
 msgid "Previous chapter"
-msgstr "เพิ่มเซิร์ฟเวอร์เรียบร้อยแล้ว"
+msgstr "บทก่อนหน้า"
 
 #. Tooltip of the rewind button on the playback controls.
 #: jellyfin_mpv_shim/mpvtk_browser/hud.py
 msgid "Back 10 Seconds"
-msgstr ""
+msgstr "ย้อนกลับ 10 วินาที"
 
 #. Tooltip of the fast-forward button on the playback controls.
 #: jellyfin_mpv_shim/mpvtk_browser/hud.py
 msgid "Forward 30 Seconds"
-msgstr ""
+msgstr "ไปข้างหน้า 30 วินาที"
 
 #. Tooltip of the button on the playback controls that jumps to the next
 #. chapter.
 #: jellyfin_mpv_shim/mpvtk_browser/hud.py
 #: jellyfin_mpv_shim/mpvtk_browser/music.py
 msgid "Next chapter"
-msgstr ""
+msgstr "บทถัดไป"
 
 #. Tooltip of the button that goes forward one: the next item in the queue
 #. on the playback controls and the now-playing bar, and the next batch on
@@ -5125,7 +5068,7 @@ msgstr ""
 #: jellyfin_mpv_shim/mpvtk_browser/music.py
 #: jellyfin_mpv_shim/mpvtk_browser/tile_renderer.py
 msgid "Next"
-msgstr ""
+msgstr "ถัดไป"
 
 # seeded from jellyfin-web: EndsAtValue
 #. Shown beside the seek bar: the clock time this video will finish at. {0}
@@ -5139,7 +5082,7 @@ msgstr "จบเมื่อ {0}"
 #. verb.
 #: jellyfin_mpv_shim/mpvtk_browser/hud.py
 msgid "Mute"
-msgstr ""
+msgstr "ปิดเสียง"
 
 #. The application's settings screen. Used as the page title, the
 #. navigation-bar button, and the tooltip of the gear button on the
@@ -5147,77 +5090,71 @@ msgstr ""
 #: jellyfin_mpv_shim/mpvtk_browser/hud.py
 #: jellyfin_mpv_shim/mpvtk_browser/settings/__init__.py
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
-#, fuzzy
-#| msgid "SVP Settings"
 msgid "Settings"
-msgstr "การตั้งค่า SVP"
+msgstr "การตั้งค่า"
 
 #. Tooltip of the button on the playback controls that fills the screen
 #. with the video.
 #: jellyfin_mpv_shim/mpvtk_browser/hud.py
-#, fuzzy
-#| msgid "Auto Fullscreen"
 msgid "Fullscreen"
-msgstr "เต็มหน้าจออัตโนมัติ"
+msgstr "เต็มหน้าจอ"
 
 #. Status message after clicking a row on the Play Queue page when playback
 #. has already ended, so there is no queue left to jump within.
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
 msgid "Playback has stopped, so this queue is gone."
-msgstr ""
+msgstr "การเล่นหยุดลงแล้ว คิวนี้จึงหายไป"
 
 #. Status message when adding items to the play queue failed.
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
 #: jellyfin_mpv_shim/mpvtk_browser/tiles.py
 msgid "Those items could not be added to the queue."
-msgstr ""
+msgstr "ไม่สามารถเพิ่มรายการเหล่านั้นลงในคิวได้"
 
 #. Status message confirming every episode of a show is now set to record.
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
 msgid "Series recording scheduled."
-msgstr ""
+msgstr "ตั้งเวลาบันทึกซีรีส์แล้ว"
 
 #. Status message confirming one programme is now set to record.
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
 msgid "Recording scheduled."
-msgstr ""
+msgstr "ตั้งเวลาบันทึกแล้ว"
 
 #. Status message when the server refused to set up a recording.
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
 msgid "The recording could not be scheduled."
-msgstr ""
+msgstr "ไม่สามารถตั้งเวลาบันทึกได้"
 
 #. Question in the dialog confirming a scheduled recording is to be called
 #. off.
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
-#, fuzzy
-#| msgid "Configure Servers"
 msgid "Cancel recording?"
-msgstr "ตั้งค่าเซิร์ฟเวอร์"
+msgstr "ยกเลิกการบันทึก?"
 
 #. Status message confirming a scheduled recording was called off.
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
 msgid "Recording cancelled."
-msgstr ""
+msgstr "ยกเลิกการบันทึกแล้ว"
 
 #. Button in the recording dialog that calls off this single recording. An
 #. imperative verb.
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
 #: jellyfin_mpv_shim/mpvtk_browser/livetv_dialogs.py
 msgid "Cancel Recording"
-msgstr ""
+msgstr "ยกเลิกการบันทึก"
 
 #. Question in the dialog confirming the rule that records every episode is
 #. to be dropped.
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
 msgid "Stop recording this series?"
-msgstr ""
+msgstr "หยุดบันทึกซีรีส์นี้หรือไม่?"
 
 #. Status message confirming the rule that records every episode was
 #. dropped.
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
 msgid "Series recording cancelled."
-msgstr ""
+msgstr "ยกเลิกการบันทึกซีรีส์แล้ว"
 
 #. Button that stops the rule recording every episode of a show, and the
 #. title of the dialog confirming it. An imperative verb.
@@ -5225,26 +5162,24 @@ msgstr ""
 #: jellyfin_mpv_shim/mpvtk_browser/livetv_dialogs.py
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
 #: jellyfin_mpv_shim/mpvtk_browser/tiles.py
-#, fuzzy
-#| msgid "Configure Servers"
 msgid "Cancel Series"
-msgstr "ตั้งค่าเซิร์ฟเวอร์"
+msgstr "ยกเลิกซีรีส์"
 
 #. Status message when the server refused to call off a recording.
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
 msgid "The recording could not be cancelled."
-msgstr ""
+msgstr "ไม่สามารถยกเลิกการบันทึกได้"
 
 #. Status message confirming the recording dialog's changes reached the
 #. server.
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
 msgid "Recording settings saved."
-msgstr ""
+msgstr "บันทึกการตั้งค่าการบันทึกแล้ว"
 
 #. Status message when the server refused the recording dialog's changes.
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
 msgid "The recording settings could not be saved."
-msgstr ""
+msgstr "ไม่สามารถบันทึกการตั้งค่าการบันทึกได้"
 
 #. A one-line status message at the bottom of the screen after the menu entry
 #. above was used. %s is the name of the film, show or album. It reports that
@@ -5252,15 +5187,14 @@ msgstr ""
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
 #, python-format
 msgid "The server is refreshing %s."
-msgstr ""
+msgstr "เซิร์ฟเวอร์กำลังรีเฟรช %s"
 
 #. A one-line status message: the server refused the refresh request. %s is
 #. the name of the film, show or album.
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
-#, fuzzy, python-format
-#| msgid "%s could not be downloaded."
+#, python-format
 msgid "%s could not be refreshed."
-msgstr "%s ไม่สามารถดาวน์โหลดได้"
+msgstr "ไม่สามารถรีเฟรช %s ได้"
 
 #. Warning in the dialog that deletes media from the server. This removes
 #. the actual file, not just the library entry.
@@ -5269,20 +5203,21 @@ msgid ""
 "Deleting this item will delete it from both the file system and your media "
 "library. Are you sure you wish to continue?"
 msgstr ""
+"การลบรายการนี้จะลบออกจากทั้งระบบไฟล์และคลังสื่อของคุณ คุณแน่ใจหรือไม่ว่าต้องการดำเนินการต่อ?"
 
 #. Status message confirming an item was deleted from the server. %s is its
 #. name.
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
 #, python-format
 msgid "%s was deleted."
-msgstr ""
+msgstr "ลบ %s แล้ว"
 
 #. Status message when the server refused to delete an item. %s is its
 #. name.
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
 #, python-format
 msgid "%s could not be deleted."
-msgstr ""
+msgstr "ไม่สามารถลบ %s ได้"
 
 #. Question in the dialog that removes a download from this device. The
 #. item stays on the server. %s is its name.
@@ -5295,10 +5230,8 @@ msgstr "ลบสําเนาที่ดาวน์โหลดมาขอ
 #. Title of the dialog that removes a downloaded copy from this device.
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
 #: jellyfin_mpv_shim/mpvtk_browser/settings/downloads.py
-#, fuzzy
-#| msgid "Remove Server"
 msgid "Delete Download"
-msgstr "ลบเซิร์ฟเวอร์"
+msgstr "ลบการดาวน์โหลด"
 
 # seeded from jellyfin-web: Delete
 #. Confirming button of a dialog that removes something for good: a
@@ -5314,28 +5247,28 @@ msgstr "ลบ"
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
 #: jellyfin_mpv_shim/mpvtk_browser/settings/downloads.py
 msgid "The download could not be removed."
-msgstr ""
+msgstr "ไม่สามารถลบการดาวน์โหลดได้"
 
 #. Status message while a file is being handed to whatever application the
 #. system opens it with. %s is the item's name.
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
 #, python-format
 msgid "Opening %s…"
-msgstr ""
+msgstr "กำลังเปิด %s…"
 
 #. Status message when the operating system has no application registered
 #. for that file type. %s is the item's name.
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
 #, python-format
 msgid "Nothing on this system could open %s."
-msgstr ""
+msgstr "ไม่มีโปรแกรมใดในระบบนี้ที่สามารถเปิด %s ได้"
 
 #. Status message when the item asked for is already on this device. %s is
 #. its name.
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
 #, python-format
 msgid "%s is already downloaded."
-msgstr ""
+msgstr "ดาวน์โหลด %s แล้ว"
 
 #. Status message when opening a book fails because the Jellyfin account
 #. lacks the permission that allows downloading.
@@ -5344,13 +5277,15 @@ msgid ""
 "Your account is not allowed to download from this server, and a book can "
 "only be read by downloading it."
 msgstr ""
+"บัญชีของคุณไม่ได้รับอนุญาตให้ดาวน์โหลดจากเซิร์ฟเวอร์นี้ และหนังสือสามารถอ่านได้โดยการดาวน์โหลดเท่"
+"านั้น"
 
 #. Status message when something was asked of a download that is not on
 #. this device. %s is the item's name.
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
 #, python-format
 msgid "%s has not been downloaded."
-msgstr ""
+msgstr "ยังไม่ได้ดาวน์โหลด %s"
 
 #. Status message when fetching an item to this device failed. %s is its
 #. name.
@@ -5370,14 +5305,14 @@ msgstr "กำลังดาวน์โหลด %s …"
 #. the recording rule.
 #: jellyfin_mpv_shim/mpvtk_browser/livetv_dialogs.py
 msgid "The recording could not be read."
-msgstr ""
+msgstr "ไม่สามารถอ่านการบันทึกได้"
 
 #. Button on a programme page, and the title of the dialog it opens,
 #. holding the rule that records every episode of this show.
 #: jellyfin_mpv_shim/mpvtk_browser/livetv_dialogs.py
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
 msgid "Series Options"
-msgstr ""
+msgstr "ตัวเลือกซีรีส์"
 
 #. Title of the dialog holding one programme's recording settings. A noun
 #. naming the thing being set up.
@@ -5397,7 +5332,7 @@ msgstr "บันทึก"
 #. first-run episodes and skip repeats.
 #: jellyfin_mpv_shim/mpvtk_browser/livetv_dialogs.py
 msgid "New episodes only"
-msgstr ""
+msgstr "เฉพาะตอนใหม่"
 
 # seeded from jellyfin-web: AllEpisodes
 #. Choice in the "Record" dropdown of the series recording dialog: record
@@ -5410,30 +5345,28 @@ msgstr "ทุกตอน"
 #. own Jellyfin collection.
 #: jellyfin_mpv_shim/mpvtk_browser/livetv_dialogs.py
 msgid "Don't record episodes that are already in my library"
-msgstr ""
+msgstr "ไม่บันทึกตอนที่มีอยู่ในคลังของฉันแล้ว"
 
 #. Choice in the "Channels" dropdown of the series recording dialog,
 #. restricting it to one channel. %s is that channel's name.
 #: jellyfin_mpv_shim/mpvtk_browser/livetv_dialogs.py
 #, python-format
 msgid "Only %s"
-msgstr ""
+msgstr "เฉพาะ %s"
 
 #. Choice in the "Channels" dropdown of the series recording dialog, used
 #. when the channel's name is not known.
 #: jellyfin_mpv_shim/mpvtk_browser/livetv_dialogs.py
 msgid "One channel"
-msgstr ""
+msgstr "หนึ่งช่อง"
 
 #. Label of the dropdown in the series recording dialog choosing which
 #. channels count. A form label, not the Live TV tab of the same English
 #. word.
 #: jellyfin_mpv_shim/mpvtk_browser/livetv_dialogs.py
-#, fuzzy
-#| msgid "Quit and Mark Unwatched"
 msgctxt "series recording rule setting"
 msgid "Channels"
-msgstr "ออกจากโปรแกรมและทำเครื่องหมายว่าไม่ได้ดู"
+msgstr "ช่อง"
 
 # seeded from jellyfin-web: AllChannels
 #. Choice in the "Channels" dropdown of the series recording dialog: record
@@ -5447,7 +5380,7 @@ msgstr "ช่องทั้งหมด"
 #. broadcast.
 #: jellyfin_mpv_shim/mpvtk_browser/livetv_dialogs.py
 msgid "Air time"
-msgstr ""
+msgstr "เวลาออกอากาศ"
 
 # seeded from jellyfin-web: AroundTime
 #. Choice in the "Air time" dropdown of the series recording dialog: only
@@ -5461,7 +5394,7 @@ msgstr "ประมาณ %s"
 #. showings at the time the series normally airs.
 #: jellyfin_mpv_shim/mpvtk_browser/livetv_dialogs.py
 msgid "Original air time"
-msgstr ""
+msgstr "เวลาออกอากาศเดิม"
 
 # seeded from jellyfin-web: Anytime
 #. Choice in the "Air time" dropdown of the series recording dialog: record
@@ -5475,19 +5408,19 @@ msgstr "ทุกเวลา"
 #. count such as "5 episodes".
 #: jellyfin_mpv_shim/mpvtk_browser/livetv_dialogs.py
 msgid "Keep up to"
-msgstr ""
+msgstr "เก็บไว้สูงสุด"
 
 #. Label of the number field in the recording dialog: begin recording this
 #. many minutes before the programme starts.
 #: jellyfin_mpv_shim/mpvtk_browser/livetv_dialogs.py
 msgid "Start early (minutes)"
-msgstr ""
+msgstr "เริ่มก่อนเวลา (นาที)"
 
 #. Label of the number field in the recording dialog: keep recording this
 #. many minutes after the programme ends.
 #: jellyfin_mpv_shim/mpvtk_browser/livetv_dialogs.py
 msgid "Stop late (minutes)"
-msgstr ""
+msgstr "หยุดหลังเวลา (นาที)"
 
 # seeded from jellyfin-web: AsManyAsPossible
 #. Choice in the "Keep up to" dropdown of the series recording dialog:
@@ -5500,7 +5433,7 @@ msgstr "ให้ได้มากที่สุด"
 #. singular of "%d episodes".
 #: jellyfin_mpv_shim/mpvtk_browser/livetv_dialogs.py
 msgid "1 episode"
-msgstr ""
+msgstr "1 ตอน"
 
 # seeded from jellyfin-web: ValueEpisodeCount
 #. Choice in the "Keep up to" dropdown of the series recording dialog, for
@@ -5520,36 +5453,32 @@ msgstr "จัดเรียงช่องโดย"
 #. Choice in the "Sort channels by" dropdown of Guide Settings: order
 #. channels by the number the provider gives them.
 #: jellyfin_mpv_shim/mpvtk_browser/livetv_dialogs.py
-#, fuzzy
-#| msgid "Change Subtitles"
 msgid "Channel number"
-msgstr "เปลี่ยนซับไตเติ้ล"
+msgstr "หมายเลขช่อง"
 
 #. Choice in the "Sort channels by" dropdown of Guide Settings: put the
 #. channels watched most recently first.
 #: jellyfin_mpv_shim/mpvtk_browser/livetv_dialogs.py
-#, fuzzy
-#| msgid "Quit and Mark Unwatched"
 msgid "Recently watched"
-msgstr "ออกจากโปรแกรมและทำเครื่องหมายว่าไม่ได้ดู"
+msgstr "ดูล่าสุด"
 
 #. Checkbox in Guide Settings, moving channels marked as favourites to the
 #. top of the guide.
 #: jellyfin_mpv_shim/mpvtk_browser/livetv_dialogs.py
 msgid "Place favorite channels at the beginning"
-msgstr ""
+msgstr "วางช่องโปรดไว้ที่จุดเริ่มต้น"
 
 #. Checkbox in Guide Settings, tinting each guide cell by the kind of
 #. programme it holds.
 #: jellyfin_mpv_shim/mpvtk_browser/livetv_dialogs.py
 msgid "Color coded backgrounds"
-msgstr ""
+msgstr "พื้นหลังแบบมีรหัสสี"
 
 #. Heading in Guide Settings, above checkboxes choosing which badges guide
 #. cells may show.
 #: jellyfin_mpv_shim/mpvtk_browser/livetv_dialogs.py
 msgid "Show indicators for"
-msgstr ""
+msgstr "แสดงตัวบ่งชี้สำหรับ"
 
 # seeded from jellyfin-web: Categories
 #. Heading in Guide Settings, above checkboxes choosing which kinds of
@@ -5562,45 +5491,41 @@ msgstr "หมวดหมู่"
 #. holding how channels are sorted and which badges are shown.
 #: jellyfin_mpv_shim/mpvtk_browser/livetv_dialogs.py
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
-#, fuzzy
-#| msgid "SVP Settings"
 msgid "Guide Settings"
-msgstr "การตั้งค่า SVP"
+msgstr "การตั้งค่าคู่มือ"
 
 #. Error shown when Guide Settings could not be written to the server.
 #: jellyfin_mpv_shim/mpvtk_browser/livetv_dialogs.py
 msgid "Guide settings could not be saved."
-msgstr ""
+msgstr "ไม่สามารถบันทึกการตั้งค่าคู่มือรายการได้"
 
 #. Checkbox in Guide Settings: badge programmes broadcast in high
 #. definition. American spelling of "programmes".
 #: jellyfin_mpv_shim/mpvtk_browser/live_tv.py
 msgid "HD programs"
-msgstr ""
+msgstr "รายการ HD"
 
 #. Checkbox in Guide Settings: badge programmes going out as they happen.
 #: jellyfin_mpv_shim/mpvtk_browser/live_tv.py
 msgid "Live broadcasts"
-msgstr ""
+msgstr "การถ่ายทอดสด"
 
 # seeded from jellyfin-web: AllEpisodes
 #. Checkbox in Guide Settings: badge first-run episodes.
 #: jellyfin_mpv_shim/mpvtk_browser/live_tv.py
-#, fuzzy
 msgid "New episodes"
-msgstr "ทุกตอน"
+msgstr "ตอนใหม่"
 
 #. Checkbox in Guide Settings: badge first showings.
 #: jellyfin_mpv_shim/mpvtk_browser/live_tv.py
 msgid "Premieres"
-msgstr ""
+msgstr "การออกอากาศครั้งแรก"
 
 # seeded from jellyfin-web: AllEpisodes
 #. Checkbox in Guide Settings: badge episodes shown before.
 #: jellyfin_mpv_shim/mpvtk_browser/live_tv.py
-#, fuzzy
 msgid "Repeat episodes"
-msgstr "ทุกตอน"
+msgstr "ตอนที่เล่นซ้ำ"
 
 # seeded from jellyfin-web: Movies
 #. Checkbox in Guide Settings, colour coding film programmes. Also a
@@ -5620,32 +5545,32 @@ msgstr "กีฬา"
 #. Checkbox in Guide Settings, colour coding children's programmes.
 #: jellyfin_mpv_shim/mpvtk_browser/live_tv.py
 msgid "Kids"
-msgstr ""
+msgstr "เด็ก"
 
 #. Checkbox in Guide Settings, colour coding news programmes.
 #: jellyfin_mpv_shim/mpvtk_browser/live_tv.py
 msgid "News"
-msgstr ""
+msgstr "ข่าว"
 
 #. Badge on a Live TV guide cell: the programme is going out as it happens
 #. rather than from a recording. Kept short; the cell is narrow.
 #: jellyfin_mpv_shim/mpvtk_browser/live_tv.py
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
 msgid "Live"
-msgstr ""
+msgstr "สด"
 
 #. Badge on a Live TV guide cell: the first showing of this programme. Kept
 #. short; the cell is narrow.
 #: jellyfin_mpv_shim/mpvtk_browser/live_tv.py
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
 msgid "Premiere"
-msgstr ""
+msgstr "ออกอากาศครั้งแรก"
 
 #. Badge on a Live TV guide cell: a first-run episode rather than a repeat.
 #. Kept short; the cell is narrow.
 #: jellyfin_mpv_shim/mpvtk_browser/live_tv.py
 msgid "New"
-msgstr ""
+msgstr "ใหม่"
 
 #. Badge on a Live TV guide cell: this episode has been shown before. An
 #. adjective describing the programme, not an instruction to repeat
@@ -5654,18 +5579,18 @@ msgstr ""
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
 msgctxt "guide badge"
 msgid "Repeat"
-msgstr ""
+msgstr "ออกอากาศซ้ำ"
 
 #. Heading over recordings whose air date is unknown, in a list otherwise
 #. grouped by day.
 #: jellyfin_mpv_shim/mpvtk_browser/live_tv.py
 msgid "Scheduled"
-msgstr ""
+msgstr "ตั้งเวลาแล้ว"
 
 #. Error shown when an item took too long to start playing.
 #: jellyfin_mpv_shim/mpvtk_browser/load_feedback.py
 msgid "Timed out loading this item"
-msgstr ""
+msgstr "หมดเวลาในการโหลดรายการนี้"
 
 #. Error shown when an item would not start playing.
 #: jellyfin_mpv_shim/mpvtk_browser/load_feedback.py
@@ -5675,35 +5600,33 @@ msgstr "ไม่สามารถเล่นรายการนี้ได
 #. Button on the playback error screen that tries again while asking the
 #. server to re-encode the video. An imperative verb phrase.
 #: jellyfin_mpv_shim/mpvtk_browser/load_feedback.py
-#, fuzzy
-#| msgid "No Transcode"
 msgid "Retry with Transcode"
-msgstr "ไม่มีการแปลงรหัส"
+msgstr "ลองใหม่ด้วยการแปลงรหัส"
 
 #. State of the repeat button on the now-playing bar: play the whole queue
 #. again when it ends.
 #: jellyfin_mpv_shim/mpvtk_browser/music.py
 msgid "Repeat all"
-msgstr ""
+msgstr "เล่นซ้ำทั้งหมด"
 
 #. State of the repeat button on the now-playing bar: play the current
 #. track over and over.
 #: jellyfin_mpv_shim/mpvtk_browser/music.py
 msgid "Repeat one"
-msgstr ""
+msgstr "เล่นซ้ำรายการเดียว"
 
 #. State of the repeat button on the now-playing bar: stop when the queue
 #. ends.
 #: jellyfin_mpv_shim/mpvtk_browser/music.py
 msgid "Repeat off"
-msgstr ""
+msgstr "ปิดการเล่นซ้ำ"
 
 #. Tooltip of the rewind button on the now-playing bar. %d is how many
 #. seconds it jumps.
 #: jellyfin_mpv_shim/mpvtk_browser/music.py
 #, python-format
 msgid "Back %d seconds"
-msgstr ""
+msgstr "ย้อนกลับ %d วินาที"
 
 #. Action on an item's menu that starts it. An imperative verb, and it must
 #. not read the same as "Played": in one language it did, and a filter row
@@ -5714,9 +5637,8 @@ msgstr ""
 #: jellyfin_mpv_shim/mpvtk_browser/pages/music.py
 #: jellyfin_mpv_shim/mpvtk_browser/pages/season.py
 #: jellyfin_mpv_shim/mpvtk_browser/tiles.py
-#, fuzzy
 msgid "Play"
-msgstr "ซิงค์เพลย์"
+msgstr "เล่น"
 
 # seeded from jellyfin-web: ButtonPause
 #. Tooltip of the button on the now-playing bar that halts playback. An
@@ -5730,7 +5652,7 @@ msgstr "หยุดชั่วคราว"
 #: jellyfin_mpv_shim/mpvtk_browser/music.py
 #, python-format
 msgid "Forward %d seconds"
-msgstr ""
+msgstr "ไปข้างหน้า %d วินาที"
 
 # seeded from jellyfin-web: ButtonStop
 #. Tooltip of the button on the now-playing bar that ends playback. An
@@ -5744,20 +5666,16 @@ msgstr "หยุด"
 #: jellyfin_mpv_shim/mpvtk_browser/music.py
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
 #: jellyfin_mpv_shim/mpvtk_browser/tiles.py
-#, fuzzy
-#| msgid "Remove Server"
 msgid "Remove from favorites"
-msgstr "ลบเซิร์ฟเวอร์"
+msgstr "นำออกจากรายการโปรด"
 
 #. Button that marks an item, channel or track as a favourite. An
 #. imperative verb phrase.
 #: jellyfin_mpv_shim/mpvtk_browser/music.py
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
 #: jellyfin_mpv_shim/mpvtk_browser/tiles.py
-#, fuzzy
-#| msgid "Remove Server"
 msgid "Add to favorites"
-msgstr "ลบเซิร์ฟเวอร์"
+msgstr "เพิ่มในรายการโปรด"
 
 #. Tooltip of the loop button on the now-playing bar, in the state where
 #. nothing repeats. A verb, and the family word behind "Repeat all" and
@@ -5766,12 +5684,12 @@ msgstr "ลบเซิร์ฟเวอร์"
 #: jellyfin_mpv_shim/mpvtk_browser/music.py
 msgctxt "playback control"
 msgid "Repeat"
-msgstr ""
+msgstr "เล่นซ้ำ"
 
 #. Tooltip of the loudness slider on the now-playing bar.
 #: jellyfin_mpv_shim/mpvtk_browser/music.py
 msgid "Volume"
-msgstr ""
+msgstr "ระดับเสียง"
 
 #. Status message when a web address could not be handed to the system's
 #. browser.
@@ -5783,7 +5701,7 @@ msgstr "ไม่สามารถเปิดลิงก์นั้นได
 #: jellyfin_mpv_shim/mpvtk_browser/pages/books.py
 #, python-format
 msgid "%d chapters"
-msgstr ""
+msgstr "%d บท"
 
 # seeded from jellyfin-web: ButtonResume
 #. Action on an item's menu that carries on from where watching stopped. An
@@ -5799,38 +5717,36 @@ msgstr "เล่นต่อ"
 #. application.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/books.py
 msgid "Restart"
-msgstr ""
+msgstr "เริ่มใหม่"
 
 #. Action on an item's menu that puts it at the end of the list of things
 #. queued to play. An imperative verb phrase.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/books.py
 #: jellyfin_mpv_shim/mpvtk_browser/pages/music.py
 #: jellyfin_mpv_shim/mpvtk_browser/tiles.py
-#, fuzzy
-#| msgid "Remove Server"
 msgid "Add to play queue"
-msgstr "ลบเซิร์ฟเวอร์"
+msgstr "เพิ่มในคิวเล่น"
 
 #. Button on a book or audiobook's page that marks it as read or listened
 #. to, drawn ticked when it already is. It replaces "Watched", which is
 #. wrong for something you read or listen to.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/books.py
 msgid "Finished"
-msgstr ""
+msgstr "เสร็จสิ้น"
 
 #. Shown in place of a page's content when the item could not be fetched
 #. from the server.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/books.py
 #: jellyfin_mpv_shim/mpvtk_browser/pages/detail.py
 msgid "Item not available."
-msgstr ""
+msgstr "รายการไม่พร้อมใช้งาน"
 
 #. Caption on an audiobook's page saying how far in the listener has got,
 #. as in "1h 12m in". %s is an already-formatted duration.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/books.py
 #, python-format
 msgid "%s in"
-msgstr ""
+msgstr "%s ใน"
 
 # seeded from jellyfin-web: ButtonStart
 #. Column heading in an audiobook's chapter table: the time each chapter
@@ -5843,7 +5759,7 @@ msgstr "เริ่มเล่น"
 #: jellyfin_mpv_shim/mpvtk_browser/pages/books.py
 #, python-format
 msgid "%d pages"
-msgstr ""
+msgstr "%d หน้า"
 
 #. Action on a book's menu that opens it in the reader. An imperative verb.
 #. It carries a context because the English word is also the past tense
@@ -5852,67 +5768,63 @@ msgstr ""
 #: jellyfin_mpv_shim/mpvtk_browser/tiles.py
 msgctxt "open a book"
 msgid "Read"
-msgstr ""
+msgstr "อ่าน"
 
 #. Button on a book's page that hands the file to whatever application the
 #. system opens it with. An imperative verb phrase.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/books.py
 msgid "Open Externally"
-msgstr ""
+msgstr "เปิดภายนอก"
 
 #. Shown on a book's page while the file is being fetched to this device.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/books.py
-#, fuzzy
-#| msgid "Remove Server"
 msgid "Downloading…"
-msgstr "ลบเซิร์ฟเวอร์"
+msgstr "กำลังดาวน์โหลด…"
 
 #. Shown on a book's page while the stored reading position is being
 #. fetched from the server.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/books.py
 msgid "Progress…"
-msgstr ""
+msgstr "ความคืบหน้า…"
 
 #. Shown in place of a grid or list that has no items in it.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/byname.py
 #: jellyfin_mpv_shim/mpvtk_browser/tile_renderer.py
-#, fuzzy
-#| msgid "Server Configuration"
 msgid "Nothing here."
-msgstr "การตั้งค่าเซิร์ฟเวอร์"
+msgstr "ไม่มีอะไรที่นี่"
 
 #. Error shown when a comic file would not open.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/comic.py
 msgid "This comic could not be opened."
-msgstr ""
+msgstr "ไม่สามารถเปิดการ์ตูนนี้ได้"
 
 #. Error shown when one page of a comic could not be decoded.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/comic.py
 msgid "This page could not be read."
-msgstr ""
+msgstr "ไม่สามารถอ่านหน้านี้ได้"
 
 #. Error shown when fetching a book or comic to this device did not finish.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/comic.py
 #: jellyfin_mpv_shim/mpvtk_browser/pages/reader.py
 msgid "The download failed."
-msgstr ""
+msgstr "การดาวน์โหลดล้มเหลว"
 
 #. Shown while a comic file is being fetched to this device.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/comic.py
 msgid "Getting the comic…"
-msgstr ""
+msgstr "กำลังรับการ์ตูน…"
 
 #. Tooltip of the comic reader's button that makes the page smaller. An
 #. imperative verb phrase.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/comic.py
 msgid "Zoom out"
-msgstr ""
+msgstr "ซูมออก"
 
 #. Tooltip of the comic reader's button that makes the page larger. An
 #. imperative verb phrase.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/comic.py
 msgid "Zoom in"
-msgstr ""
+msgstr "ซูมเข้า"
 
 #. Heading of a row on an episode's detail page listing the other episodes of
 #. its season. {0} is the season's name, e.g. "Season 1".
@@ -5933,20 +5845,20 @@ msgstr "ซีซันนี้"
 #: jellyfin_mpv_shim/mpvtk_browser/pages/detail.py
 #: jellyfin_mpv_shim/mpvtk_browser/pages/series.py
 msgid "More Like This"
-msgstr ""
+msgstr "คล้ายกันนี้"
 
 #. Action on an episode's menu that opens the page of the series it belongs
 #. to. An imperative verb phrase.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/detail.py
 #: jellyfin_mpv_shim/mpvtk_browser/tiles.py
 msgid "Go to Series"
-msgstr ""
+msgstr "ไปที่ซีรีส์"
 
 #. Heading over an item's chapter thumbnails on its page. Jellyfin Web uses
 #. the same word.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/detail.py
 msgid "Scenes"
-msgstr ""
+msgstr "ฉาก"
 
 #. Stands in for the name of a media version the server did not name. A
 #. version is one of several files for the same item, such as a 4K and a
@@ -5954,19 +5866,19 @@ msgstr ""
 #: jellyfin_mpv_shim/mpvtk_browser/pages/detail.py
 #, python-format
 msgid "Version %d"
-msgstr ""
+msgstr "เวอร์ชัน %d"
 
 #. Label of the dropdown on an item's page choosing between several files
 #. of the same item, such as a 4K and a 1080p copy.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/detail.py
 msgid "Version"
-msgstr ""
+msgstr "เวอร์ชัน"
 
 #. Prefix on an unnamed subtitle track in the subtitle dropdown on an
 #. item's page. Deliberately clipped, because it sits inside a narrow list.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/detail.py
 msgid "Sub"
-msgstr ""
+msgstr "ซับ"
 
 # seeded from jellyfin-web: EndsAtValue
 #. Caption on an item's page: the clock time it would finish at if started
@@ -5979,12 +5891,12 @@ msgstr "จบเมื่อ %s"
 #. Shown on the Favorites page when nothing has been marked.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/favorites.py
 msgid "Nothing is marked as a favourite yet."
-msgstr ""
+msgstr "ยังไม่มีรายการที่ทำเครื่องหมายเป็นรายการโปรด"
 
 #. Shown on the Genres page when the server listed none.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/genres.py
 msgid "No genres to show for this library."
-msgstr ""
+msgstr "ไม่มีประเภทให้แสดงสำหรับไลบรารีนี้"
 
 #. Two uses. A choice in a library's Sort dropdown, ordering items
 #. alphabetically by title; and the first column heading in a library shown
@@ -5992,61 +5904,59 @@ msgstr ""
 #: jellyfin_mpv_shim/mpvtk_browser/pages/grid.py
 #: jellyfin_mpv_shim/mpvtk_browser/tile_renderer.py
 msgid "Name"
-msgstr ""
+msgstr "ชื่อ"
 
 #. Choice in a library's Sort dropdown: order items by when they arrived on
 #. the server.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/grid.py
 msgid "Date Added"
-msgstr ""
+msgstr "วันที่เพิ่ม"
 
 #. Choice in a library's Sort dropdown: order items by when they were
 #. originally released.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/grid.py
 msgid "Release Date"
-msgstr ""
+msgstr "วันที่ออก"
 
 #. Choice in a library's Sort dropdown: order items by the score viewers at
 #. large have given them.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/grid.py
 msgid "Community Rating"
-msgstr ""
+msgstr "คะแนนจากชุมชน"
 
 #. Choice in a library's Sort dropdown: order items by when they were last
 #. watched.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/grid.py
-#, fuzzy
-#| msgid "Auto Play"
 msgid "Date Played"
-msgstr "เล่นอัตโนมัติ"
+msgstr "วันที่เล่น"
 
 #. Choice in a library's Sort dropdown: order items by how many times they
 #. have been watched.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/grid.py
 msgid "Play Count"
-msgstr ""
+msgstr "จำนวนครั้งที่เล่น"
 
 #. Choice in a library's Sort dropdown: order items by how long they run.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/grid.py
 msgid "Runtime"
-msgstr ""
+msgstr "ระยะเวลา"
 
 #. Choice in a library's Sort dropdown: order items by the score
 #. professional reviewers have given them.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/grid.py
 msgid "Critics Rating"
-msgstr ""
+msgstr "คะแนนนักวิจารณ์"
 
 #. Choice in a library's Sort dropdown: order items unpredictably.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/grid.py
 msgid "Random"
-msgstr ""
+msgstr "สุ่ม"
 
 #. Choice in a television library's Sort dropdown: order series by when
 #. their newest episode arrived.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/grid.py
 msgid "Date Episode Added"
-msgstr ""
+msgstr "วันที่เพิ่มตอน"
 
 #. Library sort option: order items by their original release date, with
 #. the oldest releases first. The other Release Date option is newest first.
@@ -6059,26 +5969,25 @@ msgstr "เผยแพร่เก่าที่สุด"
 #. says the library is not empty, only filtered.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/grid.py
 msgid "No items match these filters."
-msgstr ""
+msgstr "ไม่มีรายการที่ตรงกับตัวกรองเหล่านี้"
 
 #. Button under "No items match these filters." on an empty library grid.
 #. Removes every filter set on the library. An imperative verb phrase.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/grid.py
-#, fuzzy
 msgid "Clear Filters"
-msgstr "ซิงค์เพลย์"
+msgstr "ล้างตัวกรอง"
 
 #. Button above a library grid that opens the View settings modal. A noun:
 #. how this library is displayed.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/grid.py
 msgid "View"
-msgstr ""
+msgstr "มุมมอง"
 
 #. Button above a library grid, and the title of the page it opens, listing
 #. the broadcasters that made the items.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/grid.py
 msgid "Networks"
-msgstr ""
+msgstr "เครือข่าย"
 
 #. A TV library button (and the screen it opens) listing episodes that have
 #. not aired yet, grouped by air date. Also the fallback heading for such
@@ -6100,21 +6009,20 @@ msgstr "คอลเลกชัน"
 #: jellyfin_mpv_shim/mpvtk_browser/pages/grid.py
 #, python-format
 msgid "Filter (%d)"
-msgstr ""
+msgstr "ตัวกรอง (%d)"
 
 #. Button above a library grid that opens the filter panel, when no filters
 #. are set. A verb.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/grid.py
 msgid "Filter"
-msgstr ""
+msgstr "ตัวกรอง"
 
 #. Button above a library grid that queues every item and starts playing.
 #. An imperative verb phrase.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/grid.py
 #: jellyfin_mpv_shim/mpvtk_browser/pages/playlist.py
-#, fuzzy
 msgid "Play All"
-msgstr "ซิงค์เพลย์"
+msgstr "เล่นทั้งหมด"
 
 #. Button on a library grid, an album, a playlist, a series or a season that
 #. queues everything in it in a random order and starts playing; on the Play
@@ -6127,25 +6035,21 @@ msgstr "ซิงค์เพลย์"
 #: jellyfin_mpv_shim/mpvtk_browser/pages/season.py
 #: jellyfin_mpv_shim/mpvtk_browser/pages/series.py
 msgid "Shuffle"
-msgstr ""
+msgstr "สลับลำดับ"
 
 #. A one-line status message at the bottom of the library screen, after the
 #. server refused to remember which sort order the user picked. The sort
 #. itself has already been applied; only remembering it failed.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/grid.py
-#, fuzzy
-#| msgid "%s could not be downloaded."
 msgid "That sort could not be saved."
-msgstr "%s ไม่สามารถดาวน์โหลดได้"
+msgstr "ไม่สามารถบันทึกการเรียงลำดับนั้นได้"
 
 #. A one-line status message at the bottom of the library screen, after the
 #. server refused to remember which filters the user picked. The filters
 #. themselves have already been applied; only remembering them failed.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/grid.py
-#, fuzzy
-#| msgid "%s could not be downloaded."
 msgid "Those filters could not be saved."
-msgstr "%s ไม่สามารถดาวน์โหลดได้"
+msgstr "ไม่สามารถบันทึกตัวกรองเหล่านั้นได้"
 
 # seeded from jellyfin-web: Sort
 #. Label beside the dropdown that orders a library grid. A verb.
@@ -6157,37 +6061,37 @@ msgstr "จัดเรียง"
 #. reach the server.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/grid.py
 msgid "That view setting could not be saved."
-msgstr ""
+msgstr "ไม่สามารถบันทึกการตั้งค่ามุมมองนั้นได้"
 
 #. Status message when Play was chosen on something the app found no
 #. playable item inside.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/grid.py
 #: jellyfin_mpv_shim/mpvtk_browser/tiles.py
 msgid "There is nothing here to play."
-msgstr ""
+msgstr "ไม่มีอะไรให้เล่นที่นี่"
 
 #. Heading of the home-screen row holding the viewer's libraries.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/home.py
 msgid "Libraries"
-msgstr ""
+msgstr "ไลบรารี"
 
 #. Shown on the home screen when the server returned nothing to list.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/home.py
 msgid "Nothing to show yet."
-msgstr ""
+msgstr "ยังไม่มีอะไรให้แสดง"
 
 #. Name of a tab on the Live TV page, listing what is on now and coming up.
 #. American spelling of "programmes"; these are television shows, not
 #. computer programs.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
 msgid "Programs"
-msgstr ""
+msgstr "รายการ"
 
 #. Name of a tab on the Live TV page, showing the grid of channels against
 #. time. A television listings grid.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
 msgid "Guide"
-msgstr ""
+msgstr "คู่มือ"
 
 # seeded from jellyfin-web: Channels
 #. Name of a tab on the Live TV page, listing the channels available. A
@@ -6202,7 +6106,7 @@ msgstr "ช่อง"
 #. recorded.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
 msgid "Recordings"
-msgstr ""
+msgstr "การบันทึก"
 
 # seeded from jellyfin-web: Schedule
 #. Name of a tab on the Live TV page, listing what is set to record in
@@ -6222,19 +6126,17 @@ msgstr "ซีรีย์"
 #. Shown on the Live TV Programs tab when the server returned no listings.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
 msgid "No programs are listed right now."
-msgstr ""
+msgstr "ไม่มีรายการที่แสดงอยู่ในขณะนี้"
 
 #. Tooltip of the button that moves the Live TV guide back one day.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
-#, fuzzy
-#| msgid "Successfully added server."
 msgid "Previous Day"
-msgstr "เพิ่มเซิร์ฟเวอร์เรียบร้อยแล้ว"
+msgstr "วันก่อนหน้า"
 
 #. Tooltip of the button that scrolls the Live TV guide back a few hours.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
 msgid "Earlier"
-msgstr ""
+msgstr "ก่อนหน้า"
 
 #. Tooltip of the button that scrolls the Live TV guide forward a few
 #. hours. Later in time, and the counterpart of "Earlier" beside it. A
@@ -6243,104 +6145,98 @@ msgstr ""
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
 msgctxt "guide navigation"
 msgid "Later"
-msgstr ""
+msgstr "ถัดไป"
 
 #. Tooltip of the button that moves the Live TV guide forward one day.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
 msgid "Next Day"
-msgstr ""
+msgstr "วันถัดไป"
 
 #. Button that jumps the Live TV guide back to the current time. An adverb.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
 msgid "Now"
-msgstr ""
+msgstr "ตอนนี้"
 
 #. Caption above the Live TV guide, saying which slice of the channel list
 #. is on screen, as in "Channels 1-12 of 240".
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
 #, python-format
 msgid "Channels %(from)d-%(to)d of %(total)d"
-msgstr ""
+msgstr "ช่อง %(from)d-%(to)d จาก %(total)d"
 
 #. Tooltip of the button that shows the previous group of channels in the
 #. Live TV guide.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
-#, fuzzy
-#| msgid "Successfully added server."
 msgid "Previous Channels"
-msgstr "เพิ่มเซิร์ฟเวอร์เรียบร้อยแล้ว"
+msgstr "ช่องก่อนหน้า"
 
 #. Tooltip of the button that shows the next group of channels in the Live
 #. TV guide.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
 msgid "More Channels"
-msgstr ""
+msgstr "ช่องเพิ่มเติม"
 
 #. Shown on the Live TV Channels tab when it is filtered to favourites and
 #. none are marked.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
 msgid "No favorite channels yet."
-msgstr ""
+msgstr "ยังไม่มีช่องโปรด"
 
 #. Caption on the Live TV Channels tab, counting how many channels there
 #. are.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
 #, python-format
 msgid "%d channels"
-msgstr ""
+msgstr "%d ช่อง"
 
 #. Heading over the most recent recordings on the Live TV Recordings tab.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
 msgid "Latest Recordings"
-msgstr ""
+msgstr "การบันทึกล่าสุด"
 
 #. Heading over the folders the server files recordings into, on the Live
 #. TV Recordings tab. A noun phrase: folders holding recordings.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
-#, fuzzy
-#| msgid "Open Config Folder"
 msgid "Recording Folders"
-msgstr "เปิดโฟลเดอร์การตั้งค่า"
+msgstr "โฟลเดอร์การบันทึก"
 
 #. Shown on the Live TV Recordings tab when there are no recordings.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
-#, fuzzy
-#| msgid "Server Configuration"
 msgid "Nothing has been recorded yet."
-msgstr "การตั้งค่าเซิร์ฟเวอร์"
+msgstr "ยังไม่มีการบันทึกใดๆ"
 
 #. Shown on the Live TV Schedule tab when nothing is set to record.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
 msgid "Nothing is scheduled to record."
-msgstr ""
+msgstr "ไม่มีรายการที่กำหนดเวลาไว้ให้บันทึก"
 
 #. Shown on the Live TV Series tab when no show is set to record every
 #. episode.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
 msgid "No series are set to record."
-msgstr ""
+msgstr "ไม่มีซีรีส์ที่ตั้งไว้ให้บันทึก"
 
 #. State of a Live TV programme: it will be recorded when it airs.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
 msgid "Scheduled to record"
-msgstr ""
+msgstr "กำหนดเวลาไว้ให้บันทึก"
 
 #. State of a Live TV programme: it is being recorded at this moment.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
 msgid "Recording now"
-msgstr ""
+msgstr "กำลังบันทึก"
 
 #. State of a Live TV programme: a rule is recording every episode of this
 #. show.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
 msgid "Recording this series"
-msgstr ""
+msgstr "กำลังบันทึกซีรีส์นี้"
 
 #. State of a Live TV programme: a rule records the show, but this
 #. particular airing falls outside it, for instance because it is a repeat.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
 msgid "This series is set to record, but this showing is not scheduled"
-msgstr ""
+msgstr "ซีรีส์นี้ตั้งไว้ให้บันทึก แต่รายการนี้ไม่ได้กำหนดเวลาไว้"
 
 #. Button that starts playing a Live TV channel that is on air now. An
 #. imperative verb, and it must not read the same as "Watched": in one
@@ -6354,24 +6250,22 @@ msgstr "รับชม"
 #. programme is not airing now. An imperative verb.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
 #: jellyfin_mpv_shim/mpvtk_browser/tiles.py
-#, fuzzy
-#| msgid "Quit and Mark Unwatched"
 msgid "Watch Channel"
-msgstr "ออกจากโปรแกรมและทำเครื่องหมายว่าไม่ได้ดู"
+msgstr "ดูช่อง"
 
 #. Button that ends the recording currently running for this programme. An
 #. imperative verb.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
 #: jellyfin_mpv_shim/mpvtk_browser/tiles.py
 msgid "Stop Recording"
-msgstr ""
+msgstr "หยุดบันทึก"
 
 #. Button that cancels the scheduled recording of this programme. An
 #. imperative verb phrase.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
 #: jellyfin_mpv_shim/mpvtk_browser/tiles.py
 msgid "Do not record"
-msgstr ""
+msgstr "ไม่บันทึก"
 
 #. Button on a Live TV programme page that sets it to record. An imperative
 #. verb. The series dialog's form label uses the same English word and
@@ -6379,35 +6273,31 @@ msgstr ""
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
 #: jellyfin_mpv_shim/mpvtk_browser/tiles.py
 msgid "Record"
-msgstr ""
+msgstr "บันทึก"
 
 #. Button that starts recording every episode of this show. An imperative
 #. verb.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
 #: jellyfin_mpv_shim/mpvtk_browser/tiles.py
-#, fuzzy
-#| msgid "Remove Server"
 msgid "Record series"
-msgstr "ลบเซิร์ฟเวอร์"
+msgstr "บันทึกซีรีส์"
 
 #. Shown on a channel's page when the server has no listings for it.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
 msgid "No guide data is available for this channel."
-msgstr ""
+msgstr "ไม่มีข้อมูลคู่มือสำหรับช่องนี้"
 
 #. Caption on a channel's page, saying how many upcoming programmes are
 #. listed. American spelling of "programmes".
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
 #, python-format
 msgid "Showing the next %d programs."
-msgstr ""
+msgstr "แสดง %d รายการถัดไป"
 
 #. Stands in for the name of a Live TV channel the server did not name.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
-#, fuzzy
-#| msgid "Quit and Mark Unwatched"
 msgid "Channel"
-msgstr "ออกจากโปรแกรมและทำเครื่องหมายว่าไม่ได้ดู"
+msgstr "ช่อง"
 
 # seeded from jellyfin-web: Albums
 #. Name of a tab on the music page, and of a search-results and library
@@ -6422,13 +6312,13 @@ msgstr "อัลบั้ม"
 #. Heading of the row of musicians similar to the one being viewed.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/music_detail.py
 msgid "Similar Artists"
-msgstr ""
+msgstr "ศิลปินที่คล้ายกัน"
 
 #. Button that starts a queue of tracks like the one chosen. Jellyfin Web
 #. uses the same phrase; follow its wording in this language.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/music.py
 msgid "Instant mix"
-msgstr ""
+msgstr "มิกซ์ทันที"
 
 #. Caption under an album or playlist, counting its songs.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/music.py
@@ -6440,9 +6330,8 @@ msgstr "%d แทร็ก"
 #. Name of a tab on the music page, listing the artists credited on whole
 #. albums as opposed to individual tracks.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/music.py
-#, fuzzy
 msgid "Album artists"
-msgstr "ศิลปิน"
+msgstr "ศิลปินอัลบั้ม"
 
 # seeded from jellyfin-web: Artists
 #. Name of a tab on the music page, and of a search-results group, holding
@@ -6464,10 +6353,8 @@ msgstr "เพลง"
 
 #. Status message when music would not start playing.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/music.py
-#, fuzzy
-#| msgid "Could not start Quick Connect."
 msgid "Could not start playback."
-msgstr "ไม่สามารถเริ่มการเชื่อมต่อด่วนได้"
+msgstr "ไม่สามารถเริ่มเล่นได้"
 
 # seeded from jellyfin-web: Edit
 #. Appended to a playlist's name in the page title, marking that the
@@ -6480,76 +6367,72 @@ msgstr "แก้ไข"
 #. Shown on a playlist's page when it has no items.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/playlist.py
 msgid "This playlist is empty."
-msgstr ""
+msgstr "เพลย์ลิสต์นี้ว่างเปล่า"
 
 #. Shown on a playlist's page when everything in it is of a kind this
 #. application cannot play.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/playlist.py
 msgid "This playlist has no supported media types."
-msgstr ""
+msgstr "เพลย์ลิสต์นี้ไม่มีประเภทสื่อที่รองรับ"
 
 #. Title of the page listing what is queued to play, and the name given to
 #. that queue when it is saved as a playlist.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/queue_edit.py
 msgid "Play Queue"
-msgstr ""
+msgstr "คิวการเล่น"
 
 #. Button on the queue and playlist editors that moves the selected rows to
 #. the start of the list. The beginning of an ordering, not a place on
 #. screen. Split from the subtitle position of the same English word.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/queue_edit.py
-#, fuzzy
 msgctxt "list position"
 msgid "Top"
-msgstr "ด้านบน"
+msgstr "บนสุด"
 
 #. Button on the queue and playlist editors that moves the selected rows
 #. one place earlier. A direction.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/queue_edit.py
 msgid "Up"
-msgstr ""
+msgstr "ขึ้น"
 
 #. Button on the queue and playlist editors that moves the selected rows
 #. one place later. A direction.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/queue_edit.py
 msgid "Down"
-msgstr ""
+msgstr "ลง"
 
 #. Button on the queue and playlist editors that moves the selected rows to
 #. the end of the list. The end of an ordering, not a place on screen.
 #. Split from the subtitle position of the same English word.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/queue_edit.py
-#, fuzzy
 msgctxt "list position"
 msgid "Bottom"
-msgstr "ด้านล่าง"
+msgstr "ล่างสุด"
 
 #. Caption on the queue and playlist editors, counting how many rows are
 #. ticked.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/queue_edit.py
 #, python-format
 msgid "%d selected"
-msgstr ""
+msgstr "เลือกแล้ว %d"
 
 #. Button on the queue and playlist editors that ticks every row. An
 #. imperative verb phrase.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/queue_edit.py
 msgid "Select All"
-msgstr ""
+msgstr "เลือกทั้งหมด"
 
 #. Button on the queue and playlist editors that unticks every row. An
 #. imperative verb; it deselects rather than deletes.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/queue_edit.py
 msgid "Clear"
-msgstr ""
+msgstr "ล้าง"
 
 #. Button on the queue editor that saves the queue as a playlist on the
 #. server.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/queue_edit.py
-#, fuzzy
-#| msgid "Remove Server"
 msgid "To Playlist"
-msgstr "ลบเซิร์ฟเวอร์"
+msgstr "ไปยังเพลย์ลิสต์"
 
 #. Button that takes something out of a list without deleting the thing
 #. itself: rows out of the queue or a playlist, an item out of a
@@ -6559,48 +6442,42 @@ msgstr "ลบเซิร์ฟเวอร์"
 #: jellyfin_mpv_shim/mpvtk_browser/settings/downloads.py
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 #: jellyfin_mpv_shim/mpvtk_browser/tiles.py
-#, fuzzy
-#| msgid "Remove Server"
 msgid "Remove"
-msgstr "ลบเซิร์ฟเวอร์"
+msgstr "ลบออก"
 
 #. Shown on the queue editor when nothing is queued.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/queue_edit.py
 msgid "The queue is empty."
-msgstr ""
+msgstr "คิวว่างเปล่า"
 
 #. Status message when taking rows out of the queue or a playlist failed.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/queue_edit.py
 msgid "Those items could not be removed."
-msgstr ""
+msgstr "ไม่สามารถลบรายการเหล่านั้นได้"
 
 #. Status message when moving rows in the queue failed.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/queue_edit.py
 msgid "The queue could not be reordered."
-msgstr ""
+msgstr "ไม่สามารถจัดลำดับคิวใหม่ได้"
 
 #. Button that changes a name: a local profile in Settings, or a playlist
 #. on its edit page. An imperative verb.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/queue_edit.py
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
-#, fuzzy
-#| msgid "Username:"
 msgid "Rename"
-msgstr "ชื่อผู้ใช้:"
+msgstr "เปลี่ยนชื่อ"
 
 #. Checkbox on the playlist editor. When on, other users of the server can
 #. see this playlist.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/queue_edit.py
 msgid "Public"
-msgstr ""
+msgstr "สาธารณะ"
 
 #. Button on the playlist editor, and the title of the dialog it opens,
 #. removing the playlist from the server.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/queue_edit.py
-#, fuzzy
-#| msgid "Remove Server"
 msgid "Delete Playlist"
-msgstr "ลบเซิร์ฟเวอร์"
+msgstr "ลบเพลย์ลิสต์"
 
 #. Question in the dialog that removes a playlist from the server. %s is
 #. the playlist's name.
@@ -6613,7 +6490,7 @@ msgstr "ลบเพลย์ลิสต์ %s?"
 #. row is, such as Episode or Song.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/queue_edit.py
 msgid "Type"
-msgstr ""
+msgstr "ประเภท"
 
 # seeded from jellyfin-web: LabelTime
 #. Column heading giving how long an item runs: in the queue and playlist
@@ -6626,12 +6503,12 @@ msgstr "เวลา"
 #. Status message when moving rows in a playlist failed.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/queue_edit.py
 msgid "The playlist could not be reordered."
-msgstr ""
+msgstr "ไม่สามารถจัดลำดับเพลย์ลิสต์ใหม่ได้"
 
 #. Status message when removing a playlist from the server failed.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/queue_edit.py
 msgid "The playlist could not be deleted."
-msgstr ""
+msgstr "ไม่สามารถลบเพลย์ลิสต์ได้"
 
 #. Message shown when the Public checkbox is used before the server has
 #. said whether the playlist is public.
@@ -6640,43 +6517,44 @@ msgid ""
 "Still reading this playlist's visibility from the server. Try again in a "
 "moment."
 msgstr ""
+"ยังคงอ่านการมองเห็นของเพลย์ลิสต์นี้จากเซิร์ฟเวอร์อยู่ โปรดลองอีกครั้งในอีกสักครู่"
 
 #. Error shown when a book file would not open.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/reader.py
 msgid "This book could not be opened."
-msgstr ""
+msgstr "ไม่สามารถเปิดหนังสือเล่มนี้ได้"
 
 #. Entry on the book reader's context menu that puts the paragraph under
 #. the pointer on the clipboard. An imperative verb phrase.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/reader.py
 msgid "Copy Paragraph"
-msgstr ""
+msgstr "คัดลอกย่อหน้า"
 
 #. Entry on the book reader's context menu that puts the whole page on the
 #. clipboard. An imperative verb phrase.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/reader.py
 msgid "Copy Page"
-msgstr ""
+msgstr "คัดลอกหน้า"
 
 #. Status message confirming a paragraph reached the clipboard.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/reader.py
 msgid "Copied the paragraph."
-msgstr ""
+msgstr "คัดลอกย่อหน้าแล้ว"
 
 #. Status message confirming a page reached the clipboard.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/reader.py
 msgid "Copied the page."
-msgstr ""
+msgstr "คัดลอกหน้าแล้ว"
 
 #. Status message when Copy was pressed with no text under the cursor.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/reader.py
 msgid "There is nothing to copy."
-msgstr ""
+msgstr "ไม่มีอะไรให้คัดลอก"
 
 #. Status message when this build of MPV cannot reach the system clipboard.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/reader.py
 msgid "Copying is not available."
-msgstr ""
+msgstr "ไม่สามารถคัดลอกได้"
 
 #. Status message when text could not be put on the clipboard.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/reader.py
@@ -6690,13 +6568,13 @@ msgstr "ไม่สามารถคัดลอกได้"
 #: jellyfin_mpv_shim/mpvtk_browser/settings/logs.py
 #, python-format
 msgid "No clipboard available — saved to %s"
-msgstr ""
+msgstr "ไม่มีคลิปบอร์ด — บันทึกไปที่ %s แล้ว"
 
 #. Tooltip of the book reader's dropdown listing the chapters. A noun: the
 #. table of contents.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/reader.py
 msgid "Contents"
-msgstr ""
+msgstr "สารบัญ"
 
 #. Shown while a book file is being fetched to this device.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/reader.py
@@ -6706,38 +6584,35 @@ msgstr "กำลังโหลดหนังสือ…"
 #. Error shown when a book was fetched but its pages could not be laid out.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/reader.py
 msgid "This book could not be drawn."
-msgstr ""
+msgstr "ไม่สามารถแสดงหนังสือเล่มนี้ได้"
 
 #. Tooltip of the book reader's button that shrinks the type.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/reader.py
 msgid "Smaller text"
-msgstr ""
+msgstr "ข้อความเล็กลง"
 
 #. Tooltip of the book reader's button that enlarges the type.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/reader.py
-#, fuzzy
-#| msgid "Large"
 msgid "Larger text"
-msgstr "ใหญ่"
+msgstr "ข้อความขนาดใหญ่ขึ้น"
 
 #. Tooltip of the book reader's button that switches between the dark,
 #. sepia and light page backgrounds. British spelling here; the settings
 #. row of the same meaning is spelled the same way.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/reader.py
 msgid "Page colour"
-msgstr ""
+msgstr "สีหน้า"
 
 #. Shown on the search page before anything has been typed.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/search.py
 msgid "Type in the search box above."
-msgstr ""
+msgstr "พิมพ์ในช่องค้นหาด้านบน"
 
 #. Heading of the search page. %s is what was typed.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/search.py
-#, fuzzy, python-format
-#| msgid "Server:"
+#, python-format
 msgid "Results for \"%s\""
-msgstr "ผลการค้นหาสำหรับ \"%s\""
+msgstr "ผลลัพธ์สำหรับ \"%s\""
 
 # seeded from jellyfin-web: Shows
 #. Name of a search-results and library group holding television series.
@@ -6752,19 +6627,19 @@ msgstr "รายการ"
 #: jellyfin_mpv_shim/mpvtk_browser/pages/search.py
 #: jellyfin_mpv_shim/mpvtk_browser/repository.py
 msgid "Videos"
-msgstr ""
+msgstr "วิดีโอ"
 
 #. Heading of the search-results row holding actors and film-makers.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/search.py
 #: jellyfin_mpv_shim/mpvtk_browser/repository.py
 msgid "People"
-msgstr ""
+msgstr "บุคคล"
 
 #. Heading of the search-results row holding Live TV programmes. Short,
 #. because it labels a row of narrow tiles.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/search.py
 msgid "On TV"
-msgstr ""
+msgstr "ทางทีวี"
 
 # seeded from jellyfin-web: TabOther
 #. Heading of the search-results row holding matches that fit none of the
@@ -6776,20 +6651,20 @@ msgstr "อื่น ๆ"
 #. Shown on the search page when nothing matched.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/search.py
 msgid "No results found."
-msgstr ""
+msgstr "ไม่พบผลลัพธ์"
 
 #. Button on a season's page that opens the page of the series it belongs
 #. to.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/season.py
 msgid "To Series"
-msgstr ""
+msgstr "ไปยังซีรีส์"
 
 #. Heading over a series' seasons on its page. Do not confuse with
 #. "Reasons": an earlier translation sweep put a translation of this word
 #. there.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/series.py
 msgid "Seasons"
-msgstr ""
+msgstr "ซีซัน"
 
 #. Shown on a TV library's Upcoming screen when the server lists no episodes
 #. that have yet to air.
@@ -6811,7 +6686,7 @@ msgstr "ไม่สามารถโหลดหน้านี้ได้"
 #. moment.
 #: jellyfin_mpv_shim/mpvtk_browser/repository.py
 msgid "On Now"
-msgstr ""
+msgstr "กำลังออกอากาศ"
 
 # seeded from jellyfin-web: TabLatest
 #. Heading of a home-screen row of newly added items. {0} is a library's
@@ -6824,45 +6699,43 @@ msgstr "เพิ่มล่าสุดใน {0}"
 #. Heading of a Live TV row listing episodes airing soon.
 #: jellyfin_mpv_shim/mpvtk_browser/repository.py
 msgid "Upcoming Episodes"
-msgstr ""
+msgstr "ตอนที่กำลังจะมาถึง"
 
 #. Heading of a Live TV row listing films airing soon.
 #: jellyfin_mpv_shim/mpvtk_browser/repository.py
 msgid "Upcoming Movies"
-msgstr ""
+msgstr "ภาพยนตร์ที่กำลังจะมาถึง"
 
 #. Heading of a Live TV row listing sports airing soon.
 #: jellyfin_mpv_shim/mpvtk_browser/repository.py
 msgid "Upcoming Sports"
-msgstr ""
+msgstr "กีฬาที่กำลังจะมาถึง"
 
 #. Heading of a Live TV row listing children's programmes airing soon.
 #: jellyfin_mpv_shim/mpvtk_browser/repository.py
 msgid "Upcoming Kids"
-msgstr ""
+msgstr "รายการเด็กที่กำลังจะมาถึง"
 
 #. Heading of a Live TV row listing news programmes airing soon.
 #: jellyfin_mpv_shim/mpvtk_browser/repository.py
 msgid "Upcoming News"
-msgstr ""
+msgstr "ข่าวที่กำลังจะมาถึง"
 
 #. Name of a search-results group holding film trailers.
 #: jellyfin_mpv_shim/mpvtk_browser/repository.py
-#, fuzzy
-#| msgid "Fail"
 msgid "Trailers"
-msgstr "ล้มเหลว"
+msgstr "ตัวอย่างภาพยนตร์"
 
 #. Name given to the stand-in server that holds what is on this device,
 #. shown in the server picker when browsing offline.
 #: jellyfin_mpv_shim/mpvtk_browser/repository.py
 msgid "Downloaded"
-msgstr ""
+msgstr "ดาวน์โหลดแล้ว"
 
 #. Name of the offline library holding downloaded television series.
 #: jellyfin_mpv_shim/mpvtk_browser/repository.py
 msgid "TV Shows"
-msgstr ""
+msgstr "รายการทีวี"
 
 #. A library tile in the offline (downloads) browser, holding downloaded
 #. items whose Jellyfin server this app could not determine -- their stored
@@ -6872,7 +6745,7 @@ msgstr ""
 #. the sense of "has no parent server", not "damaged".
 #: jellyfin_mpv_shim/mpvtk_browser/repository.py
 msgid "Orphaned Items"
-msgstr ""
+msgstr "รายการที่ไม่มีต้นสังกัด"
 
 # seeded from jellyfin-web: Playlists
 #. Name of the offline library holding downloaded playlists.
@@ -6890,95 +6763,90 @@ msgstr "เพลย์ลิสต์"
 #: jellyfin_mpv_shim/mpvtk_browser/repository.py
 #, python-format
 msgid "%(name)s (%(server)s)"
-msgstr ""
+msgstr "%(name)s (%(server)s)"
 
 #. Heading of the offline home-screen row listing films on this device.
 #: jellyfin_mpv_shim/mpvtk_browser/repository.py
 msgid "Downloaded Movies"
-msgstr ""
+msgstr "ภาพยนตร์ที่ดาวน์โหลดแล้ว"
 
 #. Heading of the offline home-screen row listing standalone videos on this
 #. device.
 #: jellyfin_mpv_shim/mpvtk_browser/repository.py
 msgid "Downloaded Videos"
-msgstr ""
+msgstr "วิดีโอที่ดาวน์โหลดแล้ว"
 
 #. Heading of the offline home-screen row listing television series on this
 #. device.
 #: jellyfin_mpv_shim/mpvtk_browser/repository.py
 msgid "Downloaded Shows"
-msgstr ""
+msgstr "รายการที่ดาวน์โหลดแล้ว"
 
 # seeded from jellyfin-web: Download
 #. Heading of the offline home-screen row listing books on this device.
 #: jellyfin_mpv_shim/mpvtk_browser/repository.py
-#, fuzzy
 msgid "Downloaded Books"
-msgstr "ดาวน์โหลด"
+msgstr "หนังสือที่ดาวน์โหลด"
 
 #. Stands in for the name of a season the server did not name. %d is its
 #. number.
 #: jellyfin_mpv_shim/mpvtk_browser/repository.py
 #, python-format
 msgid "Season %d"
-msgstr ""
+msgstr "ซีซัน %d"
 
 #. Status message confirming a setting was written. %s is that setting's
 #. name.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/base.py
 #, python-format
 msgid "Saved: %s"
-msgstr ""
+msgstr "บันทึกแล้ว: %s"
 
 #. Status message when what was typed into a settings field was not
 #. accepted. %s is that setting's name.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/base.py
 #, python-format
 msgid "Invalid value: %s"
-msgstr ""
+msgstr "ค่าไม่ถูกต้อง: %s"
 
 #. Status message when saving one setting forced another off. Both
 #. placeholders are settings' names.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/base.py
 #, python-format
 msgid "Saved: %(key)s (also turned off \"%(other)s\")"
-msgstr ""
+msgstr "บันทึกแล้ว: %(key)s (ปิด \"%(other)s\" ด้วย)"
 
 #. Shown on the Downloads page when nothing is on this device.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/downloads.py
 msgid "Nothing downloaded yet."
-msgstr ""
+msgstr "ยังไม่มีอะไรดาวน์โหลด"
 
 #. Button beside a downloads group that deletes the items in it already
 #. watched. An imperative verb phrase.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/downloads.py
-#, fuzzy
-#| msgid "Quit and Mark Unwatched"
 msgid "Remove Watched"
-msgstr "ออกจากโปรแกรมและทำเครื่องหมายว่าไม่ได้ดู"
+msgstr "ลบเครื่องหมายดูแล้ว"
 
 #. Marker beside a download that has been watched, in a row of small
 #. captions. Lower case, because it sits among other fragments rather than
 #. starting a sentence.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/downloads.py
-#, fuzzy
-#| msgid "Quit and Mark Unwatched"
 msgid "watched"
-msgstr "ออกจากโปรแกรมและทำเครื่องหมายว่าไม่ได้ดู"
+msgstr "ดูแล้ว"
 
 #. Question in the dialog that removes watched downloads. %s is the group
 #. they are in, such as a series name.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/downloads.py
-#, fuzzy, python-format
+#, python-format
 msgid "Delete the watched downloads in %s?"
-msgstr "ลบรายการดาวน์โหลดที่รับชมแล้วใน %s หรือไม่?"
+msgstr "ลบไฟล์ที่ดาวน์โหลดซึ่งดูแล้วใน %s หรือไม่?"
 
 #. First entry of the interface language dropdown: follow whatever language
 #. the desktop is set to. Every other entry is a language's own name in
 #. that language and is not translated.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/general.py
 msgid "Use the system language"
-msgstr ""
+msgstr "ใช้ภาษาของระบบ"
 
 # seeded from jellyfin-web: ShowAdvancedSettings
 #. Checkbox at the top of Settings that reveals the rows not sorted into a
@@ -7006,18 +6874,21 @@ msgid ""
 "Hardware Decoding is the exception: set hwdec there and this app leaves it "
 "alone."
 msgstr ""
+"ตัวเลือก MPV ขั้นสูงให้ใส่ใน mpv.conf ในโฟลเดอร์นี้ MPV จะอ่านไฟล์นี้ตอนเริ่มต้นและตั้งค่าเหล่านี้จะ"
+"ถูกนำไปใช้ภายหลัง ดังนั้นส่วนใหญ่จะเขียนทับค่าดังกล่าว ข้อยกเว้นคือ Hardware Decoding: ให้ตั้ง "
+"hwdec ที่นั่นและแอปนี้จะไม่แตะต้อง"
 
 #. Caption under a settings row whose change does nothing until the
 #. application is started again.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/general.py
 msgid "Requires restart"
-msgstr ""
+msgstr "ต้องรีสตาร์ท"
 
 #. Shown when a settings search found nothing. %s is what was typed.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/general.py
 #, python-format
 msgid "No settings match \"%s\"."
-msgstr ""
+msgstr "ไม่มีค่าที่ตรงกับ \"%s\""
 
 #. Explanation shown when a settings search found nothing. General, Browse
 #. and Playback are tab names on this screen; keep them matching those
@@ -7027,6 +6898,8 @@ msgid ""
 "Only the General, Browse and Playback tabs are searched. Some settings are "
 "hidden until the setting they depend on is turned on."
 msgstr ""
+"ค้นหาเฉพาะแท็บ ทั่วไป, เรียกดู และ การเล่น เท่านั้น ค่าบางอย่างจะถูกซ่อนไว้จนกว่าค่าที่มันขึ้นอยู่จะถู"
+"กเปิด"
 
 #. Caption under settings search results. %d is how many were found.
 #. Phrased with a count after a colon on purpose, because this application
@@ -7034,13 +6907,13 @@ msgstr ""
 #: jellyfin_mpv_shim/mpvtk_browser/settings/general.py
 #, python-format
 msgid "Matches: %d. Pick a tab above to stop searching."
-msgstr ""
+msgstr "ตรงกัน: %d เลือกแท็บด้านบนเพื่อหยุดการค้นหา"
 
 #. Button beside the download folder in Settings that relocates what is
 #. already downloaded to a new folder. An imperative verb.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/general.py
 msgid "Move"
-msgstr ""
+msgstr "ย้าย"
 
 #. Explanation shown under "Keep Running in Background" once it is on. The
 #. backticked text is a shell command; leave it as it is.
@@ -7049,6 +6922,8 @@ msgid ""
 "To stop the application, re-launch and uncheck this option or run `jellyfin-"
 "mpv-shim stop`."
 msgstr ""
+"หากต้องการหยุดแอปพลิเคชัน ให้เปิดใหม่แล้วยกเลิกการเลือกตัวเลือกนี้ หรือรัน `jellyfin-mpv-"
+"shim stop`"
 
 #. Explanation under a settings row that is switched on but cannot work.
 #. "pypresence" is a software package name; "Logs" is a tab on this
@@ -7058,6 +6933,8 @@ msgid ""
 "Not active: the \"pypresence\" package is missing or failed to load. Install "
 "it and restart. (Details in the Logs tab.)"
 msgstr ""
+"ไม่ทำงาน: แพ็กเกจ \"pypresence\" หายไปหรือโหลดไม่สำเร็จ ติดตั้งแล้วรีสตาร์ท (รายละเอียดใน"
+"แท็บ บันทึก)"
 
 #. Explanation under the Hardware Decoding setting when the user's own MPV
 #. configuration decides it instead. "mpv.conf" is a filename and "hwdec"
@@ -7065,62 +6942,62 @@ msgstr ""
 #: jellyfin_mpv_shim/mpvtk_browser/settings/general.py
 #, python-format
 msgid "Pinned by config: your mpv.conf sets hwdec=%s, which overrides this."
-msgstr ""
+msgstr "ถูกกำหนดโดยคอนฟิก: mpv.conf ของคุณตั้ง hwdec=%s ซึ่งจะเขียนทับค่านี้"
 
 #. Explanation under a per-server setting. %s is the server it applies to;
 #. "servers tab" is the Servers & Users tab of this Settings screen.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/general.py
 #, python-format
 msgid "Applies to %s, enable other servers in servers tab."
-msgstr ""
+msgstr "ใช้กับ %s, เปิดเซิร์ฟเวอร์อื่นในแท็บเซิร์ฟเวอร์"
 
 #. Question in the dialog that returns downloads to the folder this
 #. application chooses itself.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/general.py
 msgid "Move the downloads back to the default folder?"
-msgstr ""
+msgstr "ย้ายไฟล์ดาวน์โหลดกลับไปยังโฟลเดอร์เริ่มต้นหรือไม่?"
 
 #. Confirming button of the dialog that returns downloads to the folder
 #. this application chooses itself.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/general.py
 msgid "Use the default folder"
-msgstr ""
+msgstr "ใช้โฟลเดอร์เริ่มต้น"
 
 #. Status message while downloaded files are being relocated. %d is the
 #. percentage done; the doubled percent sign prints one.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/general.py
 #, python-format
 msgid "Moving downloads… %d%%"
-msgstr ""
+msgstr "กำลังย้ายไฟล์ดาวน์โหลด… %d%%"
 
 #. Status message when relocating the download folder did not finish.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/general.py
 msgid "Moving the downloads failed."
-msgstr ""
+msgstr "การย้ายไฟล์ดาวน์โหลดล้มเหลว"
 
 #. Status message after the download folder was relocated, saying the
 #. application must be started again.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/general.py
 msgid "Download folder moved. Restart to finish switching."
-msgstr ""
+msgstr "ย้ายโฟลเดอร์ดาวน์โหลดแล้ว รีสตาร์ทเพื่อให้การสลับเสร็จสมบูรณ์"
 
 #. Status message while downloaded files are being relocated, before any
 #. progress figure is known.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/general.py
 msgid "Moving downloads…"
-msgstr ""
+msgstr "กำลังย้ายไฟล์ดาวน์โหลด…"
 
 #. Status message when a second download-folder move was asked for while
 #. one is running.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/general.py
 msgid "A move is already in progress."
-msgstr ""
+msgstr "มีการย้ายที่กำลังดำเนินการอยู่แล้ว"
 
 #. Status message when offline browsing was chosen but nothing is on this
 #. device.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/general.py
 msgid "Nothing downloaded to browse offline."
-msgstr ""
+msgstr "ไม่มีอะไรดาวน์โหลดไว้สำหรับเรียกดูแบบออฟไลน์"
 
 #. Status message when no Jellyfin server answered.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/general.py
@@ -7132,38 +7009,36 @@ msgstr "ไม่สามารถติดต่อเซิร์ฟเวอ
 #: jellyfin_mpv_shim/mpvtk_browser/settings/home.py
 #: jellyfin_mpv_shim/mpvtk_browser/settings/__init__.py
 msgid "Home Screen"
-msgstr ""
+msgstr "หน้าจอหลัก"
 
 #. Shown in the Home Screen settings while offline, because these are
 #. stored on the server.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/home.py
 msgid "Connect to a server to change the home screen sections."
-msgstr ""
+msgstr "เชื่อมต่อกับเซิร์ฟเวอร์เพื่อเปลี่ยนส่วนของหน้าจอหลัก"
 
 #. Shown in the Home Screen settings when the server would not return them.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/home.py
 msgid "These settings could not be loaded from your server."
-msgstr ""
+msgstr "ไม่สามารถโหลดการตั้งค่าเหล่านี้จากเซิร์ฟเวอร์ของคุณได้"
 
 #. Button that retries fetching the home screen settings from the server.
 #. An imperative verb phrase.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/home.py
 msgid "Try Again"
-msgstr ""
+msgstr "ลองอีกครั้ง"
 
 #. Explanation in the Home Screen settings. "Jellyfin Web" is the browser
 #. client's product name; leave it as-is.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/home.py
 msgid "These settings are stored on your server and shared with Jellyfin Web."
-msgstr ""
+msgstr "การตั้งค่าเหล่านี้ถูกเก็บไว้บนเซิร์ฟเวอร์ของคุณและแชร์กับ Jellyfin Web"
 
 #. Heading in the Home Screen settings, above the list of rows the home
 #. screen shows.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/home.py
-#, fuzzy
-#| msgid "Remove Server"
 msgid "Sections"
-msgstr "ลบเซิร์ฟเวอร์"
+msgstr "ส่วน"
 
 #. Explanation under the Sections heading in the Home Screen settings.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/home.py
@@ -7171,26 +7046,27 @@ msgid ""
 "The rows the home screen shows, in order. Sections this app cannot draw are "
 "left as your web client set them."
 msgstr ""
+"แถวที่หน้าจอหลักแสดง ตามลำดับ ส่วนที่แอปนี้ไม่สามารถแสดงได้จะคงไว้ตามที่เว็บไคลเอนต์ของคุณตั้งไว้"
 
 #. Shown for a home-screen row set to something this application cannot
 #. draw. %s is that section's name as Jellyfin Web calls it.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/home.py
 #, python-format
 msgid "Set to “%s” in Jellyfin Web, which this app does not display."
-msgstr ""
+msgstr "ตั้งเป็น “%s” ใน Jellyfin Web ซึ่งแอปนี้ไม่แสดง"
 
 #. Label of one home-screen row in the settings list. %d is its position,
 #. counting from one.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/home.py
 #, python-format
 msgid "Section %d"
-msgstr ""
+msgstr "ส่วน %d"
 
 #. Checkbox in the Home Screen settings. The quoted names are home-screen
 #. rows; keep them matching those translations.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/home.py
 msgid "Use episode images in 'Next Up' and 'Continue Watching' sections"
-msgstr ""
+msgstr "ใช้ภาพตอนในส่วน 'ถัดไป' และ 'ดูต่อ'"
 
 #. Explanation under the episode-images checkbox in the Home Screen
 #. settings.
@@ -7199,6 +7075,7 @@ msgid ""
 "Off by default: the show's artwork is used instead, because an episode image "
 "can spoil the episode you have not watched yet."
 msgstr ""
+"ปิดเป็นค่าเริ่มต้น: จะใช้ภาพของรายการแทน เพราะภาพตอนอาจสปอยล์ตอนที่คุณยังไม่ได้ดู"
 
 #. Status message when the home screen settings would not come back from
 #. the server.
@@ -7209,7 +7086,7 @@ msgstr "ไม่สามารถโหลดการตั้งค่าห
 #. Status message confirming the home screen settings reached the server.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/home.py
 msgid "Home screen settings saved."
-msgstr ""
+msgstr "บันทึกการตั้งค่าหน้าจอหลักแล้ว"
 
 #. Status message when the home screen settings could not be written to the
 #. server.
@@ -7221,7 +7098,7 @@ msgstr "ไม่สามารถบันทึกการตั้งค่
 #. server.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/home.py
 msgid "Home screen layout saved."
-msgstr ""
+msgstr "บันทึกเลย์เอาต์หน้าจอหลักแล้ว"
 
 #. Status message when the order of the home screen rows could not be
 #. written to the server.
@@ -7233,7 +7110,7 @@ msgstr "ไม่สามารถบันทึกเค้าโครงห
 #. installation rather than to browsing or watching.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/__init__.py
 msgid "General"
-msgstr ""
+msgstr "ทั่วไป"
 
 # seeded from jellyfin-web: Browse
 #. Name of a Settings tab, holding what governs the library browser: the
@@ -7252,14 +7129,12 @@ msgstr "เซิร์ฟเวอร์ & ผู้ใช้:"
 #: jellyfin_mpv_shim/mpvtk_browser/settings/__init__.py
 #: jellyfin_mpv_shim/mpvtk_browser/settings/logs.py
 msgid "Logs"
-msgstr ""
+msgstr "บันทึก"
 
 #. Placeholder in the empty field that searches the settings.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/__init__.py
-#, fuzzy
-#| msgid "SVP Settings"
 msgid "Search settings…"
-msgstr "การตั้งค่า SVP"
+msgstr "การตั้งค่าการค้นหา…"
 
 # seeded from jellyfin-web: Copy
 #. Button on the Logs tab that puts the log on the clipboard. An imperative
@@ -7271,19 +7146,19 @@ msgstr "คัดลอก"
 #. Shown on the Logs tab when nothing has been logged.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/logs.py
 msgid "No log output captured yet."
-msgstr ""
+msgstr "ยังไม่มีการบันทึกเอาต์พุตของบันทึก"
 
 #. Status message when Copy was pressed on an empty log.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/logs.py
 msgid "There is nothing to copy yet."
-msgstr ""
+msgstr "ยังไม่มีอะไรให้คัดลอก"
 
 #. Status message confirming the log reached the clipboard. %d is how many
 #. lines.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/logs.py
 #, python-format
 msgid "Copied %d log lines."
-msgstr ""
+msgstr "คัดลอกบันทึก %d บรรทัดแล้ว"
 
 #. Settings, a short status line after the "Open Config Folder" button did
 #. not manage to open the folder in the system file manager.
@@ -7294,14 +7169,14 @@ msgstr "ไม่สามารถเปิดโฟลเดอร์การ
 #. State beside a server in Settings: the application can reach it.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "Connected"
-msgstr ""
+msgstr "เชื่อมต่อแล้ว"
 
 #. One-word status in the Servers list: this server answered, but it no
 #. longer accepts the saved login, so the user has to sign in again. The
 #. other states are "Connected", "Offline" and "Different server".
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "Signed out"
-msgstr ""
+msgstr "ออกจากระบบแล้ว"
 
 #. One-word status in the Servers list, like "Connected" and "Offline":
 #. something answers at this server's address, but it is not this server.
@@ -7312,7 +7187,7 @@ msgstr "เซิร์ฟเวอร์อื่น"
 #. State beside a server in Settings: the application cannot reach it.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "Offline"
-msgstr ""
+msgstr "ออฟไลน์"
 
 #. Shown on the connecting screen, and in the dialog "Couldn't connect to
 #. <server>" (on the Servers page, or after Retry in the offline banner),
@@ -7348,26 +7223,20 @@ msgstr "ชื่อผู้ใช้ใหม่…"
 #. Button in the Users settings that creates a new local profile. An
 #. imperative verb phrase.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
-#, fuzzy
-#| msgid "Add Server"
 msgid "Add User"
-msgstr "เพิ่มเซริฟเวอร์"
+msgstr "เพิ่มผู้ใช้"
 
 #. Shown in the Servers settings when this profile has signed in to
 #. nothing.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
-#, fuzzy
-#| msgid "Server Configuration"
 msgid "No servers configured yet."
-msgstr "การตั้งค่าเซิร์ฟเวอร์"
+msgstr "ยังไม่ได้กำหนดค่าเซิร์ฟเวอร์"
 
 #. Heading of the Users section of Settings, listing this application's
 #. local profiles.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
-#, fuzzy
-#| msgid "Username:"
 msgid "Users"
-msgstr "ชื่อผู้ใช้:"
+msgstr "ผู้ใช้"
 
 #. Subtitle under the Users heading in Settings. These are this
 #. application's own local profiles, not Jellyfin accounts, and a locked
@@ -7377,44 +7246,39 @@ msgid ""
 "Each user has its own servers and device identity; a locked user needs a PIN "
 "to switch to."
 msgstr ""
+"ผู้ใช้แต่ละคนมีเซิร์ฟเวอร์และตัวตนอุปกรณ์ของตนเอง ผู้ใช้ที่ถูกล็อกต้องใช้ PIN เพื่อสลับไป"
 
 #. Heading of the Servers section of Settings. %s is the name of the local
 #. profile whose servers are listed.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
-#, fuzzy, python-format
+#, python-format
 msgid "Servers for %s"
 msgstr "เซิร์ฟเวอร์สำหรับ %s"
 
 #. Heading of the Servers section of Settings, used when no profile is
 #. named.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
-#, fuzzy
-#| msgid "Server:"
 msgid "Servers"
-msgstr "เซิร์ฟเวอร์:"
+msgstr "เซิร์ฟเวอร์"
 
 #. Button beside a local profile in Settings that alters its numeric
 #. passcode. An imperative verb phrase.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
-#, fuzzy
-#| msgid "Change Audio"
 msgid "Change PIN"
-msgstr "เปลี่ยนเสียง"
+msgstr "เปลี่ยน PIN"
 
 #. Button beside a local profile in Settings that gives it a numeric
 #. passcode. An imperative verb phrase.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
-#, fuzzy
-#| msgid "Server:"
 msgid "Set PIN"
-msgstr "เซิร์ฟเวอร์:"
+msgstr "ตั้ง PIN"
 
 #. Question in the dialog that removes a local profile. %s is the profile's
 #. name; "saved logins" are the servers it is signed in to.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 #, python-format
 msgid "Delete user %s and its saved logins?"
-msgstr ""
+msgstr "ลบผู้ใช้ %s และข้อมูลล็อกอินที่บันทึกไว้หรือไม่?"
 
 # seeded from jellyfin-web: DeleteUser
 #. Title of the dialog that removes a local profile.
@@ -7426,7 +7290,7 @@ msgstr "ลบผู้ใช้"
 #. Lower case, a small caption rather than a sentence.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "active"
-msgstr ""
+msgstr "ใช้งานอยู่"
 
 #. Settings > Servers: a button on each server row, and the title of the dialog it opens. The server's address on the home network, tried before its usual one.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
@@ -7435,9 +7299,9 @@ msgstr "ที่อยู่ภายในเครือข่าย (Local A
 
 #. Question in the dialog that forgets a server. %s is the server's name.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
-#, fuzzy, python-format
+#, python-format
 msgid "Remove %s and its saved login?"
-msgstr "ลบ %s และข้อมูลการเข้าสู่ระบบที่บันทึกไว้หรือไม่?"
+msgstr "ลบ %s และข้อมูลล็อกอินที่บันทึกไว้หรือไม่?"
 
 #. Title of the dialog that forgets a server.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
@@ -7454,14 +7318,14 @@ msgstr "ภายในเครือข่าย: %s"
 #. be fetched automatically.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "Auto-download"
-msgstr ""
+msgstr "ดาวน์โหลดอัตโนมัติ"
 
 #. Status message when a reconnect to a server is already under way: the user
 #. pressed Retry a second time, or something else (the periodic health check)
 #. was already connecting to it.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "Already reconnecting."
-msgstr ""
+msgstr "กำลังเชื่อมต่อใหม่แล้ว"
 
 # seeded from jellyfin-web: Connect
 #. Status message after a manual retry succeeded. %s is the server's name.
@@ -7485,6 +7349,8 @@ msgid ""
 "%s answered, but it no longer accepts the saved login. Signing in again "
 "keeps its downloads and settings."
 msgstr ""
+"%s ตอบกลับ แต่ไม่ยอมรับข้อมูลล็อกอินที่บันทึกไว้ การลงชื่อเข้าใช้อีกครั้งจะยังคงการดาวน์โหลดและการตั้"
+"งค่าไว้"
 
 #. Body of the same dialog, for a server that did not respond at all. %s is
 #. the server's name.
@@ -7493,7 +7359,7 @@ msgstr ""
 msgid ""
 "%s did not answer. It may be switched off, or this machine may not be able "
 "to reach it right now."
-msgstr ""
+msgstr "%s ไม่ตอบกลับ อาจปิดอยู่ หรือเครื่องนี้อาจไม่สามารถเข้าถึงได้ในขณะนี้"
 
 #. Title of that dialog. %s is the server's name.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
@@ -7548,32 +7414,32 @@ msgstr ""
 #. Status message when forgetting a server failed.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "The server could not be removed."
-msgstr ""
+msgstr "ไม่สามารถลบเซิร์ฟเวอร์ได้"
 
 #. Status message when creating a local profile failed.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "That user could not be added."
-msgstr ""
+msgstr "ไม่สามารถเพิ่มผู้ใช้นั้นได้"
 
 #. Title of the dialog that changes a local profile's name.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "Rename User"
-msgstr ""
+msgstr "เปลี่ยนชื่อผู้ใช้"
 
 #. Status message when changing a local profile's name failed.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "That user could not be renamed."
-msgstr ""
+msgstr "ไม่สามารถเปลี่ยนชื่อผู้ใช้นั้นได้"
 
 #. Column heading in a library shown as a list: the item's release year.
 #: jellyfin_mpv_shim/mpvtk_browser/tile_renderer.py
 msgid "Year"
-msgstr ""
+msgstr "ปี"
 
 #. Column heading in a library shown as a list: how long the item runs.
 #: jellyfin_mpv_shim/mpvtk_browser/tile_renderer.py
 msgid "Length"
-msgstr ""
+msgstr "ความยาว"
 
 # seeded from jellyfin-web: Artist
 #. Column heading in a music track table: who performs the track.
@@ -7591,54 +7457,43 @@ msgstr "อัลบั้ม"
 #. An imperative verb phrase.
 #: jellyfin_mpv_shim/mpvtk_browser/tiles.py
 msgid "Play from beginning"
-msgstr ""
+msgstr "เล่นตั้งแต่ต้น"
 
 #. Action on an item's menu that puts it directly after what is playing
 #. now. An imperative verb phrase.
 #: jellyfin_mpv_shim/mpvtk_browser/tiles.py
-#, fuzzy
 msgid "Play next"
-msgstr "ซิงค์เพลย์"
+msgstr "เล่นถัดไป"
 
 #. Action on an item's menu that tells the server it has not been watched.
 #. An imperative verb phrase.
 #: jellyfin_mpv_shim/mpvtk_browser/tiles.py
-#, fuzzy
-#| msgid "Quit and Mark Unwatched"
 msgid "Mark unplayed"
-msgstr "ออกจากโปรแกรมและทำเครื่องหมายว่าไม่ได้ดู"
+msgstr "ทำเครื่องหมายว่ายังไม่ดู"
 
 #. Action on an item's menu that tells the server it has been watched. An
 #. imperative verb phrase.
 #: jellyfin_mpv_shim/mpvtk_browser/tiles.py
-#, fuzzy
-#| msgid "Quit and Mark Unwatched"
 msgid "Mark played"
-msgstr "ออกจากโปรแกรมและทำเครื่องหมายว่าไม่ได้ดู"
+msgstr "ทำเครื่องหมายว่าดูแล้ว"
 
 #. Action on an item's menu that opens the playlist chooser. An imperative
 #. verb phrase.
 #: jellyfin_mpv_shim/mpvtk_browser/tiles.py
-#, fuzzy
-#| msgid "Remove Server"
 msgid "Add to playlist"
-msgstr "ลบเซิร์ฟเวอร์"
+msgstr "เพิ่มในเพลย์ลิสต์"
 
 #. Action on an item's menu, and the title of the dialog it opens, taking
 #. the item out of the playlist being viewed. An imperative verb phrase.
 #: jellyfin_mpv_shim/mpvtk_browser/tiles.py
-#, fuzzy
-#| msgid "Remove Server"
 msgid "Remove from playlist"
-msgstr "ลบเซิร์ฟเวอร์"
+msgstr "ลบออกจากเพลย์ลิสต์"
 
 #. Action on an item's menu, and the title of the dialog it opens, taking
 #. the item out of the collection being viewed. An imperative verb phrase.
 #: jellyfin_mpv_shim/mpvtk_browser/tiles.py
-#, fuzzy
-#| msgid "Remove Server"
 msgid "Remove from collection"
-msgstr "ลบเซิร์ฟเวอร์"
+msgstr "ลบออกจากคอลเลกชัน"
 
 #. Question in the confirmation dialog. %s is the item's name.
 #: jellyfin_mpv_shim/mpvtk_browser/tiles.py
@@ -7656,7 +7511,7 @@ msgstr "ลบ %s ออกจากคอลเลกชันนี้หร�
 #. found no playable item inside.
 #: jellyfin_mpv_shim/mpvtk_browser/tiles.py
 msgid "There is nothing here to queue."
-msgstr ""
+msgstr "ไม่มีอะไรให้เพิ่มในคิวที่นี่"
 
 #. How a clock time is assembled on a twelve-hour clock. {time} is like
 #. "8:30" and {period} is the translation of AM or PM. Reorder them, or
@@ -7665,14 +7520,14 @@ msgstr ""
 #, python-brace-format
 msgctxt "12-hour clock"
 msgid "{time} {period}"
-msgstr ""
+msgstr "{time} {period}"
 
 #. The morning half of a twelve-hour clock, as in "8:30 AM". Many languages
 #. have their own marker; some drop it and use a 24-hour clock instead.
 #: jellyfin_mpv_shim/mpvtk_browser/timefmt.py
 msgctxt "12-hour clock"
 msgid "AM"
-msgstr ""
+msgstr "ก่อนเที่ยง"
 
 #. The afternoon half of a twelve-hour clock, as in "8:30 PM". Many
 #. languages have their own marker; some drop it and use a 24-hour clock
@@ -7680,7 +7535,7 @@ msgstr ""
 #: jellyfin_mpv_shim/mpvtk_browser/timefmt.py
 msgctxt "12-hour clock"
 msgid "PM"
-msgstr ""
+msgstr "หลังเที่ยง"
 
 # seeded from jellyfin-web: Search
 #. Tooltip of the navigation bar's search button. A verb.
@@ -7694,37 +7549,35 @@ msgstr "ค้นหา"
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
 #, python-format
 msgid "%s (needs reconnect)"
-msgstr ""
+msgstr "%s (ต้องเชื่อมต่อใหม่)"
 
 #. Tooltip of the window button that hides the window to the taskbar.
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
 msgid "Minimize"
-msgstr ""
+msgstr "ย่อหน้าต่าง"
 
 #. Tooltip of the window button that returns a maximized window to its
 #. former size.
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
 msgid "Restore"
-msgstr ""
+msgstr "คืนขนาด"
 
 #. Tooltip of the window button that fills the screen with the window.
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
-#, fuzzy
-#| msgid "Maximum"
 msgid "Maximize"
-msgstr "สูงสุด"
+msgstr "ขยายเต็มหน้าจอ"
 
 #. Tooltip of the grip in the window's bottom corner that drags the window
 #. larger or smaller. A verb.
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
 msgid "Resize"
-msgstr ""
+msgstr "ปรับขนาด"
 
 #. Name of the home screen, on the navigation bar's Home button and as the
 #. window title when nothing else names the page.
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
 msgid "Home"
-msgstr ""
+msgstr "หน้าแรก"
 
 #. The last entry in the server picker in the top bar: browse only what is
 #. downloaded to this computer, without a server. A place to go, not the
@@ -7732,28 +7585,24 @@ msgstr ""
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
 msgctxt "server switcher entry"
 msgid "Offline"
-msgstr ""
+msgstr "ออฟไลน์"
 
 #. Tooltip of the navigation bar's dropdown that switches between Jellyfin
 #. servers.
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
-#, fuzzy
-#| msgid "Server:"
 msgid "Server"
-msgstr "เซิร์ฟเวอร์:"
+msgstr "เซิร์ฟเวอร์"
 
 #. Tooltip of the navigation bar's dropdown that switches between accounts
 #. on this server.
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
-#, fuzzy
-#| msgid "Username:"
 msgid "User"
-msgstr "ชื่อผู้ใช้:"
+msgstr "ผู้ใช้"
 
 #. Placeholder in the empty search field on the navigation bar.
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
 msgid "Search…"
-msgstr ""
+msgstr "ค้นหา…"
 
 #. Banner shown when settings were changed that only take effect after the
 #. application is started again. %s is a comma-separated list of those
@@ -7761,13 +7610,13 @@ msgstr ""
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
 #, python-format
 msgid "Restart to apply: %s"
-msgstr ""
+msgstr "รีสตาร์ทเพื่อใช้งาน: %s"
 
 #. Button on the restart banner that closes and reopens the application
 #. immediately. An imperative verb.
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
 msgid "Restart Now"
-msgstr ""
+msgstr "รีสตาร์ทตอนนี้"
 
 #. Button on the banner asking for a restart, putting it off for now. It
 #. carries a context because the update banner has a button of the same
@@ -7775,7 +7624,7 @@ msgstr ""
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
 msgctxt "Restart banner"
 msgid "Later"
-msgstr ""
+msgstr "ภายหลัง"
 
 #. Banner announcing a newer release, shown inside a Flatpak where the
 #. desktop's own updater installs it. %s is the version number; the quoted
@@ -7783,20 +7632,20 @@ msgstr ""
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
 #, python-format
 msgid "Update available: %s — run “flatpak update”"
-msgstr ""
+msgstr "มีอัปเดต: %s — รัน “flatpak update”"
 
 #. Banner announcing a newer release of this application. %s is the version
 #. number.
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
 #, python-format
 msgid "Update available: %s"
-msgstr ""
+msgstr "มีอัปเดต: %s"
 
 #. Button on the update banner that opens the release notes. The ellipsis
 #. means it opens something else.
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
 msgid "Details…"
-msgstr ""
+msgstr "รายละเอียด…"
 
 #. Button on the update banner that puts the notice off for now, so it
 #. returns next time. "Not now", not a direction in time. Two other buttons
@@ -7804,37 +7653,37 @@ msgstr ""
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
 msgctxt "update banner"
 msgid "Later"
-msgstr ""
+msgstr "ภายหลัง"
 
 #. Button on the update banner that hides it for this version for good. An
 #. imperative verb.
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
 msgid "Ignore"
-msgstr ""
+msgstr "เพิกเฉย"
 
 #. Tooltip of the update banner's Ignore button.
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
 msgid "Do not mention this version again"
-msgstr ""
+msgstr "ไม่ต้องแจ้งเวอร์ชันนี้อีก"
 
 #. Banner across the top of the library after something the user asked
 #. for failed because the server could not be reached. Followed by the
 #. "Retry" and "Go Offline" buttons.
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
 msgid "The server isn't answering."
-msgstr ""
+msgstr "เซิร์ฟเวอร์ไม่ตอบกลับ"
 
 #. Button on the "server isn't answering" banner: browse only what is
 #. downloaded to this computer instead.
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
 msgid "Go Offline"
-msgstr ""
+msgstr "ไปออฟไลน์"
 
 #. Banner shown when no server could be reached and only downloaded items
 #. are listed.
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
 msgid "Offline — showing what's available."
-msgstr ""
+msgstr "ออฟไลน์ — แสดงเฉพาะที่มีให้ใช้"
 
 #. Button on the offline banner that opens the server settings. An
 #. imperative verb phrase.
@@ -7847,33 +7696,33 @@ msgstr "ตั้งค่าเซิร์ฟเวอร์"
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
 #, python-format
 msgid "Downloading %(name)s — %(n)d remaining"
-msgstr ""
+msgstr "กำลังดาวน์โหลด %(name)s — เหลือ %(n)d"
 
 #. Bar along the bottom while items are being fetched and the current one
 #. has no name. %(n)d is how many are still queued.
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
 #, python-format
 msgid "Downloading — %(n)d remaining"
-msgstr ""
+msgstr "กำลังดาวน์โหลด — เหลือ %(n)d"
 
 #. Button on the downloading bar that opens the downloads page. An
 #. imperative verb phrase.
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
 msgid "View Downloads"
-msgstr ""
+msgstr "ดูการดาวน์โหลด"
 
 #. Stands in for a value the player could not report, on the playback
 #. controls. Lower case, because it appears inside a line rather than
 #. starting one.
 #: jellyfin_mpv_shim/osc_bridge.py
 msgid "unknown"
-msgstr ""
+msgstr "ไม่ทราบ"
 
 #. Entry on the settings menu of the classic on-screen controls, opening
 #. MPV's own statistics overlay.
 #: jellyfin_mpv_shim/osc_bridge.py
 msgid "Playback Data"
-msgstr ""
+msgstr "ข้อมูลการเล่น"
 
 #. Marker beside a quality option on the playback controls, meaning the
 #. server would re-encode the video to reach it. A noun here.
@@ -7885,20 +7734,18 @@ msgstr "การแปลงรหัส"
 #. overriding and follow the wider setting".
 #: jellyfin_mpv_shim/osc_bridge.py jellyfin_mpv_shim/video_profile.py
 msgid "Use the default"
-msgstr ""
+msgstr "ใช้ค่าเริ่มต้น"
 
 #. Value shown beside the SyncPlay row on the playback controls when this
 #. device is watching in sync with a group.
 #: jellyfin_mpv_shim/osc_bridge.py
-#, fuzzy
-#| msgid "SyncPlay enabled."
 msgid "SyncPlay enabled"
-msgstr "เปิดใช้งาน SyncPlay แล้ว"
+msgstr "เปิดใช้งาน SyncPlay"
 
 #. Shown over the video while the next item is being opened.
 #: jellyfin_mpv_shim/player.py
 msgid "Please wait, loading..."
-msgstr ""
+msgstr "โปรดรอ กำลังโหลด..."
 
 #. Warning drawn over the video when the server is re-encoding it. "c" is a
 #. keyboard key; leave the letter as it is. Keep the line break.
@@ -7915,13 +7762,13 @@ msgstr ""
 #. "Could not play this item: <title> — "; "it" is that item.
 #: jellyfin_mpv_shim/player.py
 msgid "The server stopped sending it partway through."
-msgstr ""
+msgstr "เซิร์ฟเวอร์หยุดส่งข้อมูลกลางคัน"
 
 #. Shown over the video when playback reaches the end of a downloaded
 #. episode and the one after it is not on this device.
 #: jellyfin_mpv_shim/player.py
 msgid "Next episode is not downloaded."
-msgstr ""
+msgstr "ตอนถัดไปยังไม่ได้ดาวน์โหลด"
 
 #. How an episode is named in what this application reports to the server
 #. and to Discord. {0} and {1} are numbers.
@@ -7989,12 +7836,12 @@ msgstr ""
 #. accounts the user has signed in to their Jellyfin servers with.
 #: jellyfin_mpv_shim/sync/manager.py
 msgid "Downloads are unavailable: the saved logins could not be read."
-msgstr ""
+msgstr "การดาวน์โหลดไม่พร้อมใช้งาน: ไม่สามารถอ่านข้อมูลล็อกอินที่บันทึกไว้ได้"
 
 #. Error when the folder chosen for downloads is the one already in use.
 #: jellyfin_mpv_shim/sync/manager.py
 msgid "The downloads are already in that folder."
-msgstr ""
+msgstr "การดาวน์โหลดอยู่ในโฟลเดอร์นั้นอยู่แล้ว"
 
 #. Error when the download folder was changed while something is being
 #. fetched.
@@ -8003,6 +7850,7 @@ msgid ""
 "Can't change the download folder while a download is in progress. Wait for "
 "it to finish, then try again."
 msgstr ""
+"ไม่สามารถเปลี่ยนโฟลเดอร์ดาวน์โหลดขณะมีการดาวน์โหลดอยู่ รอให้เสร็จก่อนแล้วลองอีกครั้ง"
 
 #. Error when the folder chosen for downloads sits within the present one,
 #. which the move cannot handle.
@@ -8010,17 +7858,18 @@ msgstr ""
 msgid ""
 "That folder is inside the current download folder. Choose one outside it."
 msgstr ""
+"โฟลเดอร์นั้นอยู่ภายในโฟลเดอร์ดาวน์โหลดปัจจุบัน เลือกโฟลเดอร์ที่อยู่นอกเหนือจากนั้น"
 
 #. Error when the folder chosen for downloads could not be opened.
 #: jellyfin_mpv_shim/sync/manager.py
 msgid "Can't read that folder. Check the path and its permissions."
-msgstr ""
+msgstr "ไม่สามารถอ่านโฟลเดอร์นั้นได้ ตรวจสอบพาธและสิทธิ์การเข้าถึง"
 
 #. Error when the folder chosen for downloads already holds this
 #. application's files.
 #: jellyfin_mpv_shim/sync/manager.py
 msgid "That folder already contains downloads. Choose an empty folder."
-msgstr ""
+msgstr "โฟลเดอร์นั้นมีการดาวน์โหลดอยู่แล้ว เลือกโฟลเดอร์ว่าง"
 
 #. Error when the folder chosen for downloads holds other files, which this
 #. application would take charge of.
@@ -8029,11 +7878,13 @@ msgid ""
 "That folder isn't empty. Choose an empty folder — the download folder is "
 "managed by this app and anything else in it can be moved or removed."
 msgstr ""
+"โฟลเดอร์นั้นไม่ว่าง เลือกโฟลเดอร์ว่าง — โฟลเดอร์ดาวน์โหลดถูกจัดการโดยแอปนี้ และสิ่งอื่นใดในนั้นอา"
+"จถูกย้ายหรือลบได้"
 
 #. Error when the folder chosen for downloads could not be made.
 #: jellyfin_mpv_shim/sync/manager.py
 msgid "Can't create that folder. Check the path and its permissions."
-msgstr ""
+msgstr "ไม่สามารถสร้างโฟลเดอร์นั้นได้ ตรวจสอบพาธและสิทธิ์การเข้าถึง"
 
 #. Shown after choosing a new download folder the app cannot write into --
 #. another account's folder, or a read-only disk. Nothing has been moved.
@@ -8042,12 +7893,14 @@ msgid ""
 "This app isn't allowed to write to that folder. Pick one you own, or change "
 "its permissions, and try again."
 msgstr ""
+"แอปนี้ไม่ได้รับอนุญาตให้เขียนลงในโฟลเดอร์นั้น เลือกโฟลเดอร์ที่คุณเป็นเจ้าของ หรือเปลี่ยนสิทธิ์การเข้าถึ"
+"ง แล้วลองอีกครั้ง"
 
 #. Error when the download folder was changed while a transfer is still
 #. ending.
 #: jellyfin_mpv_shim/sync/manager.py
 msgid "A download is still finishing. Wait for it to stop, then try again."
-msgstr ""
+msgstr "ยังมีการดาวน์โหลดที่กำลังจะเสร็จ รอให้หยุดก่อนแล้วลองอีกครั้ง"
 
 #. Error when the disk holding the chosen folder is too small for what is
 #. already downloaded.
@@ -8056,6 +7909,7 @@ msgid ""
 "There isn't enough space on that drive to move the downloads. Free some "
 "space and try again — nothing was moved."
 msgstr ""
+"ไดรฟ์นั้นมีพื้นที่ไม่พอสำหรับย้ายการดาวน์โหลด เพิ่มพื้นที่ว่างแล้วลองอีกครั้ง — ไม่มีอะไรถูกย้าย"
 
 #. The same problem, discovered part way through the move rather than
 #. before it started. Past tense for that reason. Nothing was lost.
@@ -8064,6 +7918,8 @@ msgid ""
 "This app wasn't allowed to write to that folder. The downloads were left in "
 "place; check the folder's permissions and try again."
 msgstr ""
+"แอปนี้ไม่ได้รับอนุญาตให้เขียนลงในโฟลเดอร์นั้น การดาวน์โหลดยังคงอยู่ที่เดิม ตรวจสอบสิทธิ์การเข้าถึงขอ"
+"งโฟลเดอร์แล้วลองอีกครั้ง"
 
 #. Error when relocating the downloads did not finish, saying nothing was
 #. lost.
@@ -8072,6 +7928,7 @@ msgid ""
 "Moving the downloads failed. They were left in place; the download folder "
 "was not changed."
 msgstr ""
+"การย้ายการดาวน์โหลดล้มเหลว การดาวน์โหลดยังคงอยู่ที่เดิม โฟลเดอร์ดาวน์โหลดไม่ถูกเปลี่ยน"
 
 #. Error when the watch-together group asked for is gone.
 #: jellyfin_mpv_shim/syncplay.py
@@ -8098,8 +7955,7 @@ msgstr "ไม่ได้รับอนุญาตให้เข้าถึ
 #. started it; the possessive ending is English and should be rendered
 #. however the language marks possession.
 #: jellyfin_mpv_shim/syncplay.py
-#, fuzzy, python-brace-format
-#| msgid "{0}'s Group"
+#, python-brace-format
 msgid "{0}'s group"
 msgstr "กลุ่มของ {0}"
 
@@ -8151,10 +8007,9 @@ msgstr "{0} ออกจากกลุ่มแล้ว"
 #. Shown over the video while somebody in the watch-together group is still
 #. loading, so everyone waits. {0} is their name.
 #: jellyfin_mpv_shim/syncplay.py
-#, fuzzy, python-brace-format
-#| msgid "{0} is buffering."
+#, python-brace-format
 msgid "{0} is buffering…"
-msgstr "{0} กำลังบัฟเฟอร์"
+msgstr "{0} กำลังบัฟเฟอร์…"
 
 #. Warning shown when no tray icon could be created on GNOME. The quoted
 #. extension name is how it appears in the GNOME extensions site; leave it
@@ -8166,6 +8021,9 @@ msgid ""
 "KStatusNotifierItem Support\" extension to get one, or turn on \"Allow "
 "Background\" in Settings to run without a window anyway."
 msgstr ""
+"GNOME ไม่ได้วาดถาดระบบด้วยตัวเอง ติดตั้งส่วนขยาย \"AppIndicator and "
+"KStatusNotifierItem Support\" เพื่อให้มีถาดระบบ หรือเปิด \"อนุญาตให้ทำงานเบื้องหลัง\" ใน"
+"การตั้งค่าเพื่อทำงานโดยไม่มีหน้าต่าง"
 
 #. Warning shown when no tray icon could be created. "Allow Background" is
 #. a setting on this application's Settings screen; keep it matching that
@@ -8175,12 +8033,14 @@ msgid ""
 "No system tray is running on this desktop. Turn on \"Allow Background\" in "
 "Settings to run without a window anyway."
 msgstr ""
+"ไม่มีถาดระบบทำงานบนเดสก์ท็อปนี้ เปิด \"อนุญาตให้ทำงานเบื้องหลัง\" ในการตั้งค่าเพื่อทำงานโดยไม่มี"
+"หน้าต่าง"
 
 #. Entry on this application's system tray menu that brings the window up.
 #. An imperative verb phrase.
 #: jellyfin_mpv_shim/tray.py
 msgid "Show Library Browser"
-msgstr ""
+msgstr "แสดงตัวเรียกดูคลัง"
 
 #. Entry on this application's system tray menu, on Windows, that reveals
 #. the terminal window. An imperative verb phrase.
@@ -8210,44 +8070,41 @@ msgstr ""
 #. exists. {0} is the version number and the quoted text a shell command.
 #. Keep the line break.
 #: jellyfin_mpv_shim/update_check.py
-#, fuzzy, python-brace-format
-#| msgid ""
-#| "MPV Shim v{0} Update Available\n"
-#| "Open menu (press c) for details."
+#, python-brace-format
 msgid ""
 "MPV Shim v{0} Update Available\n"
 "Run \"flatpak update\" to install it."
 msgstr ""
-"มีการอัปเดต MPV Shim v{0} แล้ว\n"
-"เปิดเมนู (กด c) เพื่อดูรายละเอียด"
+"มีอัปเดต MPV Shim v{0}\n"
+"รัน \"flatpak update\" เพื่อติดตั้ง"
 
 #. Marker beside the local profile used when none is chosen, in the
 #. terminal's user list. Lower case and bracketed, appended after a name.
 #: jellyfin_mpv_shim/users.py
 msgid "(default)"
-msgstr ""
+msgstr "(ค่าเริ่มต้น)"
 
 #. Terminal menu entry that creates a local profile of this application.
 #: jellyfin_mpv_shim/users.py
 msgid "New User"
-msgstr ""
+msgstr "ผู้ใช้ใหม่"
 
 #. Printed in the terminal when the profile asked to be deleted is the one
 #. in use.
 #: jellyfin_mpv_shim/users.py
 msgid "Switch to another user before deleting this one."
-msgstr ""
+msgstr "สลับไปยังผู้ใช้อื่นก่อนลบผู้ใช้นี้"
 
 #. Printed in the terminal when deleting the last remaining local profile
 #. was refused.
 #: jellyfin_mpv_shim/users.py
 msgid "At least one user is required."
-msgstr ""
+msgstr "ต้องมีผู้ใช้อย่างน้อยหนึ่งคน"
 
 #. Printed in the terminal when the named local profile does not exist.
 #: jellyfin_mpv_shim/users.py
 msgid "User not found."
-msgstr ""
+msgstr "ไม่พบผู้ใช้"
 
 #. Stands in for a track's language when the file does not say.
 #. Deliberately clipped to four characters, because it sits inside a track
@@ -8316,39 +8173,38 @@ msgstr "Anime4K x2 Perceptual + Deblur (สำหรับ HD)"
 #. the bracketed words say what it does.
 #: jellyfin_mpv_shim/video_profile.py
 msgid "ArtCNN (Denoise + Sharpen)"
-msgstr ""
+msgstr "ArtCNN (ลดสัญญาณรบกวน + เพิ่มความคมชัด)"
 
 #. Name of a video shader profile. The bracketed code is the model's own
 #. name; leave it as it is.
 #: jellyfin_mpv_shim/video_profile.py
 msgid "ArtCNN High (C4F32)"
-msgstr ""
+msgstr "ArtCNN High (C4F32)"
 
 #. Name of the widest video-profile scope: the profile used when nothing
 #. narrower is set.
 #: jellyfin_mpv_shim/video_profile.py
 msgid "Default (all media)"
-msgstr ""
+msgstr "ค่าเริ่มต้น (สื่อทั้งหมด)"
 
 #. Name of a video-profile scope: the profile applies to everything in the
 #. library being viewed.
 #: jellyfin_mpv_shim/video_profile.py
 msgid "This Library"
-msgstr ""
+msgstr "คลังนี้"
 
 # seeded from jellyfin-web: Series
 #. Name of a video-profile scope: the profile applies to every episode of
 #. this series.
 #: jellyfin_mpv_shim/video_profile.py
-#, fuzzy
 msgid "This Series"
-msgstr "ซีรีย์"
+msgstr "ซีรีส์นี้"
 
 #. Shown for a video-profile scope that has no profile of its own, so it
 #. follows a wider one.
 #: jellyfin_mpv_shim/video_profile.py
 msgid "Not set"
-msgstr ""
+msgstr "ไม่ได้ตั้งค่า"
 
 #. Marks which video-profile scope is actually deciding right now. {0} is
 #. that scope's name; the arrow is drawn from plain characters and should
@@ -8356,13 +8212,11 @@ msgstr ""
 #: jellyfin_mpv_shim/video_profile.py
 #, python-brace-format
 msgid "{0}  <-- in effect"
-msgstr ""
+msgstr "{0}  <-- มีผลอยู่"
 
 #. Title of the in-player screen that chooses a video profile per scope. A
 #. video profile is a saved set of MPV shader and rendering options.
 #: jellyfin_mpv_shim/video_profile.py
-#, fuzzy
-#| msgid "Video Playback Profiles"
 msgid "Video Playback Profile"
 msgstr "โปรไฟล์การเล่นวิดีโอ"
 
