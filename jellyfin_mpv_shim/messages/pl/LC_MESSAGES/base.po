@@ -8,7 +8,7 @@ msgstr ""
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-12-21 00:05-0500\n"
 "PO-Revision-Date: 2026-12-25 06:07+0000\n"
-"Last-Translator: Kityn <kitynska@gmail.com>\n"
+"Last-Translator: Niels van Velzen <git@ndat.nl>\n"
 "Language-Team: Polish <https://translate.jellyfin.org/projects/jellyfin/"
 "jellyfin-mpv-shim/pl/>\n"
 "Language: pl\n"
@@ -171,7 +171,7 @@ msgstr "Dodać kolejny serwer?"
 #: jellyfin_mpv_shim/clients.py jellyfin_mpv_shim/mpvtk_browser/auth.py
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "Another sign-in is still in progress."
-msgstr "Trwa inne logowanie."
+msgstr ""
 
 #. Printed in the terminal when the Jellyfin server could not be reached.
 #: jellyfin_mpv_shim/clients.py
@@ -1062,7 +1062,7 @@ msgstr "Łączenie…"
 #. Error on the sign-in page: the sign-in was given up on after 30 seconds.
 #: jellyfin_mpv_shim/mpvtk_browser/auth.py
 msgid "The server took too long to answer."
-msgstr "Serwer zbyt długo nie odpowiadał."
+msgstr ""
 
 #. Heading above the list of servers already signed in to, on the sign-in
 #. page.
@@ -1205,7 +1205,7 @@ msgstr "Pracuj offline"
 #: jellyfin_mpv_shim/mpvtk_browser/auth.py
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "Try Anyway"
-msgstr "Spróbuj mimo to"
+msgstr ""
 
 #. Shown when Work Offline was pressed but nothing has been downloaded to
 #. this device.
@@ -1257,15 +1257,17 @@ msgstr "Wybierz swoje multimedia w Jellyfin i odtwarzaj je tutaj."
 #. series, season, album, book or TV programme), shown once the full description is open; collapses it back to a few
 #. lines.
 #: jellyfin_mpv_shim/mpvtk_browser/components/chrome.py
+#, fuzzy
 msgid "Show less"
-msgstr "Pokaż mniej"
+msgstr "Pokaż tytuły"
 
 #. Small text button under an item's description on its page (a film,
 #. series, season, album, book or TV programme), shown when a long description has been cut to a few lines; opens the
 #. rest of it.
 #: jellyfin_mpv_shim/mpvtk_browser/components/chrome.py
+#, fuzzy
 msgid "Show more"
-msgstr "Pokaż więcej"
+msgstr "Pokaż konsolę"
 
 # seeded from jellyfin-web: HeaderCastAndCrew
 #. Heading over the actors and film-makers on an item's page. Jellyfin Web
@@ -2121,7 +2123,7 @@ msgstr "Tylko powyżej 1080p"
 #. range; keep the abbreviation.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Only for SDR video"
-msgstr "Tylko dla wideo SDR"
+msgstr ""
 
 #. Choice in the "Hardware Decoding" dropdown (Settings > Playback >
 #. Playback); stored as "auto".
@@ -2545,32 +2547,33 @@ msgstr "OpenGL (zgodność)"
 #. A choice in the "audio_downmix" (Stereo Downmix) dropdown, Settings > Playback >
 #. Audio: let the MPV player mix surround to stereo itself. "MPV" is a name.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
+#, fuzzy
 msgid "MPV (default)"
-msgstr "MPV (domyślny)"
+msgstr "Domyślne MPV"
 
 #. A choice in the "audio_downmix" (Stereo Downmix) dropdown: a named downmix
 #. algorithm the Jellyfin server also offers. A proper name; normally untranslated.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Dave750"
-msgstr "Dave750"
+msgstr ""
 
 #. A choice in the "audio_downmix" (Stereo Downmix) dropdown: the Jellyfin
 #. server's downmix that keeps speech loud. Translate as Jellyfin does.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Nightmode Dialogue"
-msgstr "Nightmode Dialogue"
+msgstr ""
 
 #. A choice in the "audio_downmix" (Stereo Downmix) dropdown: the downmix
 #. defined by the standard RFC 7845. Normally untranslated.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "RFC 7845"
-msgstr "RFC 7845"
+msgstr ""
 
 #. A choice in the "audio_downmix" (Stereo Downmix) dropdown: the Dolby AC-4
 #. downmix coefficients. Normally untranslated.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "AC-4"
-msgstr "AC-4"
+msgstr ""
 
 #. Choice in the "Audio Output Mode" dropdown (Settings > Playback >
 #. Audio); stored as "auto".
@@ -2636,7 +2639,7 @@ msgstr "Niestandardowe (ustawione w konfiguracji)"
 #. General > This Device).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Tell Me About Updates"
-msgstr "Informuj o aktualizacjach"
+msgstr ""
 
 #. Label of the checkbox for the "input_gamepad" setting (Settings >
 #. General > Input).
@@ -2764,7 +2767,7 @@ msgstr "Usuń automatycznie pobrane pliki po obejrzeniu"
 #. before it is deleted to save space.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Keep Watched Downloads For (hours, 0 = delete right away)"
-msgstr "Przechowuj obejrzane pobrania przez (godziny, 0 = usuń od razu)"
+msgstr ""
 
 #. Label of the number field for the "auto_download_keep_days" setting
 #. (Settings > Browse > Downloads).
@@ -2794,7 +2797,7 @@ msgstr "Pobierz do (odcinków)"
 #. (Settings > Browse > Download Tuning).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Maximum Downloads per Check"
-msgstr "Maksymalna liczba pobrań na sprawdzenie"
+msgstr ""
 
 #. Label of the checkbox for the "close_to_tray" setting (Settings >
 #. General > Window).
@@ -2841,8 +2844,9 @@ msgstr "Styl kontrolek odtwarzacza"
 #. Label of the checkbox for the "thumbnail_enable" setting (Settings >
 #. Playback > Player Controls).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
+#, fuzzy
 msgid "Enable Trickplay Thumbnails"
-msgstr "Włącz miniatury Trickplay"
+msgstr "Włącz podgląd miniatur"
 
 #. Label of the checkbox for the "trickplay_fast_mode" setting (Settings >
 #. Playback > Player Controls).
@@ -2859,8 +2863,9 @@ msgstr "Pokaż na Discordzie, co oglądasz"
 #. Label of the checkbox for the "mpris" setting (Settings > General > This
 #. Device). Turns on control by the desktop's media keys and media widgets.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
+#, fuzzy
 msgid "Desktop Media Controls"
-msgstr "Kontrolki multimediów pulpitu"
+msgstr "Pytaj o pominięcie wstępów"
 
 #. Label of the dropdown for the "ui_scale" setting (Settings > Browse >
 #. Theme).
@@ -2892,7 +2897,7 @@ msgstr "Rozmiar okładki"
 #. Browse > Library Browser).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Full-Width Backdrops"
-msgstr "Tła na całą szerokość"
+msgstr ""
 
 #. Label of the checkbox for the "clock_12h" setting (Settings > Browse >
 #. Library Browser).
@@ -2905,7 +2910,7 @@ msgstr "12-godzinny zegar"
 #. description show before the rest is hidden.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Description Lines"
-msgstr "Liczba wierszy opisu"
+msgstr ""
 
 #. Label of the dropdown for the "grid_fill" setting (Settings > Browse >
 #. Library Browser).
@@ -2916,8 +2921,9 @@ msgstr "Rozstaw siatki"
 #. Label of the checkbox for the "remember_filters" setting (Settings >
 #. Browse > Library Browser).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
+#, fuzzy
 msgid "Remember Library Filters"
-msgstr "Zapamiętuj filtry biblioteki"
+msgstr "Zapamiętaj ostatnio używany profil"
 
 #. Label of the checkbox for the "logo_legibility_live_tv" setting
 #. (Settings > Browse > Library Browser).
@@ -2935,8 +2941,9 @@ msgstr "Spraw, aby logotypy z biblioteki były bardziej czytelne"
 #. Label of the number field for the "reader_font_size" setting (Settings >
 #. Browse > Reading).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
+#, fuzzy
 msgid "Type Size"
-msgstr "Rozmiar czcionki"
+msgstr "Typ"
 
 #. Label of the dropdown for the "reader_theme" setting (Settings > Browse
 #. > Reading).
@@ -2960,13 +2967,13 @@ msgstr "Tryb czytania komiksów"
 #. General tab of Settings).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Cast-target mode (no library browsing)"
-msgstr "Tryb celu przesyłania (bez przeglądania biblioteki)"
+msgstr ""
 
 #. Label of the checkbox for the "display_mirror_summon" setting (Settings
 #. > General > Window).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Casting Opens the Library Browser"
-msgstr "Przesyłanie otwiera przeglądarkę biblioteki"
+msgstr ""
 
 #. Label of the checkbox for the "browser_fullscreen" setting (Settings >
 #. General > Window).
@@ -2983,7 +2990,7 @@ msgstr "Zablokuj skróty klawiszowe odtwarzacza podczas przeglądania"
 #. Settings > General > This Device: checkbox label. Turns on scrolling lists by dragging them, for touch screens.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Drag to Scroll"
-msgstr "Przeciągnij, aby przewinąć"
+msgstr ""
 
 #. Label of the checkbox for the "hud_grab_keys" setting (Settings >
 #. Playback > Player Controls).
@@ -3027,14 +3034,15 @@ msgstr "Ukryj kontrolki odtwarzacza po (w sekundach)"
 #. to shut down when the app closes. MPV is a product name.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Time for MPV to Quit (seconds)"
-msgstr "Czas na zamknięcie MPV (sekundy)"
+msgstr ""
 
 #. Label of the number field for the "hud_wake_deadzone" setting (Settings >
 #. Playback > Player Controls): how many pixels the mouse must move before the
 #. hidden playback controls appear.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
+#, fuzzy
 msgid "Mouse Movement to Show the Player Controls (pixels)"
-msgstr "Ruch myszy do wyświetlenia kontrolek odtwarzacza (piksele)"
+msgstr "Styl Ukrywania Kontrolek Odtwarzacza"
 
 #. Label of the checkbox for the "hud_auto_scale" setting (Settings >
 #. Playback > Player Controls).
@@ -3070,7 +3078,7 @@ msgstr "Używaj urządzenia na wyłączność"
 #. Stereo": how surround sound is mixed down to two channels.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Stereo Downmix"
-msgstr "Downmix do stereo"
+msgstr ""
 
 #. Label of the checkbox for the "shader_pack_enable" setting (Settings >
 #. Playback > Video Enhancement).
@@ -3141,10 +3149,6 @@ msgid ""
 "setup: the app waits out of the way, plays fullscreen when something casts "
 "to it, and goes back to waiting when the video ends or you press Q."
 msgstr ""
-"W połączeniu z „Uruchom zminimalizowane” i „Pełny ekran” to klasyczna "
-"konfiguracja celu przesyłania: aplikacja czeka w tle, odtwarza na pełnym "
-"ekranie, gdy coś zostanie na nią przesłane, i wraca do oczekiwania, gdy "
-"wideo się skończy lub naciśniesz Q."
 
 #. Explanation shown under the "Language Filter" list of language codes
 #. (Settings > Playback > Subtitles & Languages). The "two switches below it"
@@ -3177,12 +3181,6 @@ msgid ""
 "assume the original audio is Japanese; if yours is not, choose Custom and "
 "write the rules yourself."
 msgstr ""
-"„Z napisami” zachowuje oryginalne audio i dodaje pełne napisy w Twoim "
-"języku. „Dubbing” preferuje audio w Twoim języku z napisami do napisów i "
-"piosenek, a gdy dubbingu brak, wraca do wersji z napisami. Para „tylko "
-"seriale” pozostawia filmy według wyboru serwera. Presety z napisami "
-"zakładają, że oryginalne audio jest japońskie; jeśli nie jest, wybierz „"
-"Niestandardowe” i napisz reguły samodzielnie."
 
 #. Explanation shown under the "Language" setting (Settings > General >
 #. This Device).
@@ -3204,9 +3202,6 @@ msgid ""
 "announces updates and \"flatpak update\" installs them, and leaves it on "
 "everywhere else."
 msgstr ""
-"„Automatycznie” wyłącza tę opcję w Flatpak, gdzie pulpit już ogłasza "
-"aktualizacje, a „flatpak update” je instaluje, i pozostawia ją włączoną "
-"wszędzie indziej."
 
 #. Explanation shown under the "Game Controller" setting (Settings >
 #. General > Input).
@@ -3218,12 +3213,6 @@ msgid ""
 "with SDL2 gamepad support; if yours lacks it this setting is ignored and the "
 "log says so. Any button can be reassigned in your input.conf."
 msgstr ""
-"Poruszaj się krzyżakiem lub lewym drążkiem, przewijaj prawym drążkiem, "
-"przyciskami barkowymi zmieniaj stronę, Start otwiera menu. Kontroler nie "
-"śledzi fokusu, więc dotrze do tej aplikacji nawet gdy inne okno jest na "
-"wierzchu. Wymaga mpv zbudowanego z obsługą gamepada SDL2; jeśli Twoja wersja "
-"jej nie ma, to ustawienie jest ignorowane, a w logu pojawi się stosowna "
-"informacja. Dowolny przycisk można przypisać ponownie w pliku input.conf."
 
 #. Explanation shown under the "Swap Confirm and Back Buttons" setting
 #. (Settings > General > Input).
@@ -3232,8 +3221,6 @@ msgid ""
 "Turn this on for a controller whose A button is on the right rather than at "
 "the bottom (Switch Pro, most 8BitDo pads)."
 msgstr ""
-"Włącz to dla kontrolera, którego przycisk A jest po prawej, a nie na dole "
-"(Switch Pro, większość padów 8BitDo)."
 
 #. Settings > General > This Device: the note under the "Drag to Scroll" checkbox.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
@@ -3241,8 +3228,6 @@ msgid ""
 "For touch screens: dragging a list, a popup or a dialog scrolls it instead "
 "of clicking."
 msgstr ""
-"Dla ekranów dotykowych: przeciąganie listy, wyskakującego okna lub okna "
-"dialogowego przewija je zamiast klikać."
 
 #. Explanation shown under the "Block Player Keybinds While Browsing"
 #. setting (Settings > General > Input).
@@ -3253,10 +3238,6 @@ msgid ""
 "no video for them to act on. Turn it off to use your own MPV key bindings "
 "there."
 msgstr ""
-"Blokuje działanie własnych skrótów MPV — korekty obrazu, zrzutów ekranu, "
-"przełączania napisów i audio — gdy jesteś w bibliotece, gdzie nie ma wideo, "
-"na którym mogłyby działać. Wyłącz, aby używać tam własnych skrótów "
-"klawiszowych MPV."
 
 #. Explanation shown under the "Select Key" setting (under Advanced on the
 #. General tab of Settings).
@@ -3266,10 +3247,6 @@ msgid ""
 "controls. An mpv key name; changing it hands Enter back to MPV. The game "
 "controller's Confirm button and a phone's Select follow it."
 msgstr ""
-"Aktywuje podświetlony element w bibliotece i na elementach sterujących "
-"odtwarzacza. To nazwa klawisza mpv; zmiana oddaje Enter z powrotem do MPV. "
-"Przycisk Potwierdź na kontrolerze i Wybierz na telefonie działają zgodnie z "
-"tym ustawieniem."
 
 #. Help text under the setting above. "Grace period" and "rewatch" are
 #. also the words people search the settings box for, so keep whatever the
@@ -3281,10 +3258,6 @@ msgid ""
 "instead of going on the next check. Running out of storage still removes "
 "watched downloads before the time is up."
 msgstr ""
-"Okres karencji po zakończeniu czegoś: pozostaje pobrane przez ten czas, abyś "
-"mógł obejrzeć ponownie lub ktoś inny w domu nadrobił zaległości, zamiast "
-"usunięcia przy następnym sprawdzeniu. Brak miejsca nadal usuwa obejrzane "
-"pobrania przed upływem tego czasu."
 
 #. Explanation shown under the "Top Up When Fewer Than (episodes)" setting
 #. (Settings > Browse > Download Tuning).
@@ -3294,9 +3267,6 @@ msgid ""
 "of the first two together: episodes are then fetched in one batch when a "
 "series runs low, instead of one at a time."
 msgstr ""
-"Pozostaw puste, chyba że pobieranie zbyt często wybudza dyski. Ustaw oba "
-"pierwsze razem: odcinki są wtedy pobierane w jednej partii, gdy serial się "
-"kończy, zamiast po jednym."
 
 #. Explanation shown under the "Show Episode Thumbnails on Detail Pages"
 #. setting (Settings > Browse > Library Browser).
@@ -3304,7 +3274,6 @@ msgstr ""
 msgid ""
 "An episode's thumbnail is a frame of an episode you may not have watched yet."
 msgstr ""
-"Miniatura odcinka to klatka z odcinka, którego możesz jeszcze nie obejrzeć."
 
 #. Explanation shown under the "Left Click Pauses Playback" setting
 #. (Settings > Playback > Player Controls).
@@ -3314,9 +3283,6 @@ msgid ""
 "window, and the right button does whatever your MPV config gives it. Double "
 "click is full screen either way."
 msgstr ""
-"Wyłączone daje własne zachowanie myszy MPV: przeciągnij wideo, aby przesunąć "
-"okno, a prawy przycisk robi to, co przewiduje Twoja konfiguracja MPV. "
-"Dwukrotne kliknięcie w obu przypadkach włącza pełny ekran."
 
 #. Explanation shown under the "Deinterlace Automatically" setting
 #. (Settings > Playback > Video Enhancement).
@@ -3329,12 +3295,6 @@ msgid ""
 "player's settings menu, which lasts until you return to the library. Needs "
 "MPV 0.38 or newer."
 msgstr ""
-"Deinterlacing wideo, które według pliku jest z przeplotem. Domyślnie "
-"wyłączone, jak w samym MPV: flaga nie jest wiarygodna w żadną stronę, a "
-"deinterlacing wideo progresywnego zmiękcza obraz, który był dobry. Aby "
-"wymusić go dla materiału z przeplotem, który o tym nie informuje, użyj opcji "
-"Deinterlacing w menu ustawień odtwarzacza, która działa do powrotu do "
-"biblioteki. Wymaga MPV 0.38 lub nowszego."
 
 #. Explanation shown under the "Debanding" setting (Settings > Playback >
 #. Video Enhancement).
@@ -3348,14 +3308,6 @@ msgid ""
 "if you set the deband options in mpv.conf yourself — Off writes nothing at "
 "all, so your values are left alone."
 msgstr ""
-"Wygładza schodkowe pasy pojawiające się w gradientach — niebie, ciemnych "
-"scenach, przenikaniach. Animacja i anime zyskują najwięcej, bo płaskie "
-"gradienty stanowią większość obrazu; w filmach aktorskich efekt jest w "
-"większości niewidoczny w obie strony, choć silne ustawienie może zmiękczyć "
-"naprawdę drobne detale. Zawsze kosztuje pracę GPU, niezależnie od treści, co "
-"warto wiedzieć na małej lub starszej maszynie. Pozostaw wyłączone, jeśli sam "
-"ustawiasz opcje deband w mpv.conf — wyłączone nic nie zapisuje, więc Twoje "
-"wartości pozostają nietknięte."
 
 #. Explanation shown under the "HDR Tone Mapping" setting (Settings >
 #. Playback > Video Enhancement).
@@ -3367,11 +3319,6 @@ msgid ""
 "is the reference curve, and Clip is what to try if highlights look grey "
 "rather than bright."
 msgstr ""
-"Jak wideo HDR jest dopasowywane do ekranu SDR. Nie działa, gdy HDR jest "
-"przekazywany do ekranu HDR, ponieważ nie zachodzi żadne mapowanie tonalne do "
-"zmiany. Pozostaw na „Automatycznie”, chyba że filmy HDR wyglądają źle; "
-"BT.2390 to krzywa referencyjna, a Clip to opcja do wypróbowania, jeśli "
-"światła wyglądają na szare zamiast jasnych."
 
 #. Explanation shown under the "Rendering Quality" setting (Settings >
 #. Playback > Video Enhancement).
@@ -3382,10 +3329,6 @@ msgid ""
 "files and does not use up your shader profile, so it is the thing to try "
 "before the shader pack below."
 msgstr ""
-"Wysoka jakość stosuje te same opcje co własny preset wysokiej jakości MPV: "
-"lepsze skalowanie w górę i obsługę HDR, kosztem pracy GPU. Nie wymaga plików "
-"shaderów i nie zużywa Twojego profilu shaderów, więc to od tego warto zacząć "
-"przed pakietem shaderów poniżej."
 
 #. Explanation shown under the "Extract Image Subtitles" setting (Settings >
 #. Playback > Transcoding). PGS and VobSub are subtitle format names; keep
@@ -3399,12 +3342,6 @@ msgid ""
 "and server disk space on a large file. Subtitles in their own file are not "
 "affected."
 msgstr ""
-"Gdy wideo jest transkodowane, pokazuj jego wbudowane napisy Blu-ray lub DVD "
-"(PGS, VobSub) jako osobną ścieżkę zamiast wypalać je w obrazie, dzięki czemu "
-"pozostają ostre i można je przełączać bez ponownego uruchamiania. Pokazanie "
-"jednej ścieżki powoduje, że serwer najpierw wyodrębnia wszystkie ścieżki "
-"napisów z pliku, co zajmuje czas i miejsce na dysku serwera w przypadku "
-"dużego pliku. Napisy w osobnym pliku nie są objęte tym ustawieniem."
 
 #. Explanation shown under the "Network Buffer" setting (Settings >
 #. Playback > Playback).
@@ -3415,11 +3352,6 @@ msgid ""
 "this if playback keeps stopping for buffering. Larger buffers use more "
 "memory and make the first few seconds of a file slower to start."
 msgstr ""
-"Jak daleko przed odtwarzaniem czytać. Domyślnie MPV używa jednej sekundy, co "
-"jest za mało dla serwera dostępnego przez internet lub powolne łącze — "
-"zwiększ to, jeśli odtwarzanie ciągle zatrzymuje się na buforowanie. Większe "
-"bufory zużywają więcej pamięci i spowalniają start pierwszych kilku sekund "
-"pliku."
 
 #. Explanation shown under the "Motion Interpolation" setting (Settings >
 #. Playback > Video Enhancement).
@@ -3430,10 +3362,6 @@ msgid ""
 "display. May cause dropped frames if your displays have mismatched frame "
 "rates."
 msgstr ""
-"Mieszanie klatek (miesza klatki ze sobą, to nie to samo co SVP/DLSS/framegen)"
-". Zmniejsza drgania spowodowane niedopasowaniem liczby klatek treści i "
-"ekranu. Może powodować gubienie klatek, jeśli Twoje ekrany mają "
-"niedopasowane częstotliwości odświeżania."
 
 #. Explanation shown under the "Hardware Decoding" setting (Settings >
 #. Playback > Playback).
@@ -3446,12 +3374,6 @@ msgid ""
 "another VapourSynth filter. If video stops working, start with --disable-"
 "hwdec and change this back."
 msgstr ""
-"Domyślnie wyłączone, ponieważ niektóre sterowniki graficzne radzą sobie z "
-"tym źle. „Tylko powyżej 1080p” to ostrożny sposób włączenia: większość "
-"sprzętu dekoduje 1080p programowo bez pomocy. „Kopiuj (zaawansowane)” jest "
-"wolniejsze, ale to tryb działający z filtrami wideo, więc wybierz go, jeśli "
-"używasz SVP lub innego filtra VapourSynth. Jeśli wideo przestanie działać, "
-"zacznij od --disable-hwdec i zmień to z powrotem."
 
 #. Explanation shown under the "Enable GUI" setting (under Advanced on the
 #. General tab of Settings).
@@ -3462,11 +3384,6 @@ msgid ""
 "you get MPV's own on-screen controls; use Player Controls Style under "
 "Interface for that."
 msgstr ""
-"Wyłączone oznacza tryb wiersza poleceń: brak okna, brak zasobnika "
-"systemowego i brak ekranu ustawień, więc jedynym sposobem powrotu jest "
-"ręczna edycja conf.json. To nie jest sposób na uzyskanie własnych elementów "
-"sterujących MPV na ekranie; użyj do tego opcji Styl elementów sterujących "
-"odtwarzacza w sekcji Interfejs."
 
 #. Explanation shown under the "Cast-target mode (no library browsing)"
 #. setting (under Advanced on the General tab of Settings).
@@ -3477,11 +3394,6 @@ msgid ""
 "way back is to edit conf.json. This is for a shared TV nobody should be able "
 "to browse from; for an ordinary cast target, use the Interface settings."
 msgstr ""
-"Pokazuj tylko to, co jest przesyłane na tę maszynę. Biblioteka, w tym ten "
-"ekran ustawień, jest stąd niedostępna, a bez ikony w zasobniku systemowym "
-"jedynym sposobem powrotu jest edycja conf.json. To dla współdzielonego "
-"telewizora, z którego nikt nie powinien przeglądać; dla zwykłego celu "
-"przesyłania użyj ustawień Interfejsu."
 
 #. Explanation shown under the "Window Buttons in the Top Bar" setting
 #. (Settings > General > Window).
@@ -3493,12 +3405,6 @@ msgid ""
 "it. On \"Only when the window has no title bar\", MPV is asked whether this "
 "window got one, so desktops that draw a title bar are left alone."
 msgstr ""
-"Niektóre pulpity, zwłaszcza GNOME na Waylandzie, nie rysują paska tytułu "
-"okna odtwarzacza, co uniemożliwia jego przesunięcie lub zamknięcie. To "
-"ustawienie umieszcza zamiast tego minimalizowanie, maksymalizowanie i "
-"zamykanie na górnym pasku i pozwala przeciągać okno za ten pasek. Przy „"
-"Tylko gdy okno nie ma paska tytułu” MPV jest pytany, czy to okno go dostało, "
-"więc pulpity rysujące pasek tytułu pozostają nietknięte."
 
 #. Explanation shown under the "Keep Window Buttons in Full Screen" setting
 #. (Settings > General > Window).
@@ -3508,9 +3414,6 @@ msgid ""
 "the buttons are normally hidden there. Turn this on to keep a way out of "
 "full screen that is not a keyboard shortcut."
 msgstr ""
-"Pełny ekran nigdzie nie ma paska tytułu i niczego do przesunięcia ani "
-"zmaksymalizowania, więc przyciski są tam zwykle ukryte. Włącz to, aby "
-"zachować sposób wyjścia z pełnego ekranu inny niż skrót klawiszowy."
 
 #. Explanation shown under the "Hide the Desktop Title Bar" setting
 #. (Settings > General > Window).
@@ -3522,11 +3425,6 @@ msgid ""
 "unless you want them, since a window with neither can be awkward to move on "
 "some desktops."
 msgstr ""
-"Prosi pulpit o brak paska tytułu w oknie odtwarzacza, aby górny pasek "
-"powyżej był jedynym. Współgra z ustawieniem powyżej: przy „Tylko gdy okno "
-"nie ma paska tytułu” przyciski pojawiają się, gdy tylko to jest włączone. "
-"Pozostaw oba wyłączone, chyba że ich chcesz, ponieważ okno bez żadnego z "
-"nich może być trudne do przesunięcia na niektórych pulpitach."
 
 #. Explanation shown under the "Enable Trickplay Thumbnails" setting
 #. (Settings > Playback > Player Controls).
@@ -3537,11 +3435,6 @@ msgid ""
 "images are fetched from the server per video, which costs disk space and "
 "memory -- tens of MB for an episode, a few hundred for a long film."
 msgstr ""
-"Pokazuje klatkę podglądu podczas przeciągania paska przewijania. Działa z "
-"każdym stylem elementów sterujących odtwarzacza, w tym z własnym skryptem "
-"OSC, jeśli obsługuje thumbfast. Obrazy są pobierane z serwera dla każdego "
-"wideo, co zajmuje miejsce na dysku i pamięć — dziesiątki MB dla odcinka, "
-"kilkaset dla długiego filmu."
 
 #. Explanation shown under the "Preferred Language" setting (Settings >
 #. Playback > Subtitles & Languages), which only appears when a Dubbed or
@@ -3555,9 +3448,6 @@ msgid ""
 "preference heuristics are built around English naming conventions, your "
 "mileage may vary. Use a language code such as eng."
 msgstr ""
-"Język używany dla dubbingu audio lub napisów. Pamiętaj, że heurystyki "
-"preferencji są zbudowane wokół angielskich konwencji nazewnictwa, wyniki "
-"mogą się różnić. Użyj kodu języka, np. eng."
 
 #. Explanation shown under the "Load All Seek Previews at Once" setting
 #. (Settings > Playback > Player Controls).
@@ -3570,11 +3460,6 @@ msgid ""
 "the next time you seek somewhere new; turning it off applies to the next "
 "video."
 msgstr ""
-"Podglądy przewijania są zwykle pobierane po kilka minut wokół miejsca, do "
-"którego przewijasz, więc skok w nowe miejsce chwilę czeka. Włącz to, aby "
-"wczytać je wszystkie z góry: nic nie czeka, ale długi film może kosztować "
-"kilkaset MB pamięci. Włączenie działa dla tego, co oglądasz, przy następnym "
-"skoku w nowe miejsce; wyłączenie działa od następnego wideo."
 
 #. Explanation shown under the "Player Controls Style" setting (Settings >
 #. Playback > Player Controls).
@@ -3587,12 +3472,6 @@ msgid ""
 "library a solid background, so the script's idle screen cannot show through "
 "it."
 msgstr ""
-"Domyślnie używane są skróty klawiszowe MPV. Naciśnij ENTER, aby sterować "
-"elementami sterującymi odtwarzacza z klawiatury. „Brak elementów sterujących "
-"odtwarzacza” pozostawia odtwarzanie bez nich; biblioteka, skróty klawiszowe "
-"i klawisz menu nadal działają. Wybierz „Niestandardowy OSC”, gdy "
-"zainstalowałeś własny skrypt OSC: wyłącza on własny OSC MPV i daje "
-"bibliotece jednolite tło, aby ekran bezczynności skryptu nie prześwitywał."
 
 #. Explanation shown under the "Scroll Wheel Pixels" setting (Settings >
 #. Browse > Library Browser).
@@ -3603,11 +3482,6 @@ msgid ""
 "notches spans one row, in every scroll mode, so a trackpad or trackball "
 "never leaves you a sliver of a row off."
 msgstr ""
-"Liczba pikseli przewijanych jednym kliknięciem kółka. Zwiększ, aby przewijać "
-"szybciej, zmniejsz dla dokładniejszej kontroli. W siatce wartość jest "
-"zaokrąglana tak, aby całkowita liczba kliknięć obejmowała jeden wiersz, w "
-"każdym trybie przewijania, więc touchpad lub trackball nigdy nie zostawi Ci "
-"uciętego wiersza."
 
 #. Explanation shown under the "Scroll Mode" setting (Settings > Browse >
 #. Library Browser).
@@ -3619,12 +3493,6 @@ msgid ""
 "remote display, or with an external MPV. Pick \"One row per notch\" to move "
 "a whole row, or one home-screen section, at a time."
 msgstr ""
-"„Ciągłe” przewija po pikselach i zatrzymuje się tam, gdzie kółko je ustawi, "
-"samo wyrównując wiersze, jeśli ekran nie nadąża. Wybierz „Wyrównane do "
-"wierszy”, jeśli przewijanie nadal się zacina, jak to bywa na bardzo dużym, "
-"wolnym lub zdalnym ekranie albo z zewnętrznym MPV. Wybierz „Jeden wiersz na "
-"kliknięcie”, aby przesuwać cały wiersz lub jedną sekcję ekranu głównego "
-"naraz."
 
 #. Explanation shown under the "Show What You're Watching in Discord"
 #. setting (Settings > General > This Device).
@@ -3640,10 +3508,6 @@ msgid ""
 "widgets play, pause and skip, and shows what is playing with its cover "
 "(MPRIS, Linux only)."
 msgstr ""
-"Pozwala klawiszom multimedialnym klawiatury, przyciskom zestawu "
-"słuchawkowego, ekranowi blokady i widżetom multimedialnym pulpitu odtwarzać, "
-"wstrzymywać i pomijać oraz pokazuje, co jest odtwarzane, wraz z okładką "
-"(MPRIS, tylko Linux)."
 
 #. Explanation shown under the "Audio Output Device" setting (Settings >
 #. Playback > Audio).
@@ -3654,11 +3518,6 @@ msgid ""
 "before it'll let *any* audio through in passthrough mode. In my tests I got "
 "silence otherwise, but results may vary."
 msgstr ""
-"Pozostaw na „Domyślne”, chyba że konfigurujesz przekazywanie. Pamiętaj, że "
-"niektóre serwery audio, jak Pipewire, nie lubią przekazywania i trzeba je "
-"wyłączyć dla karty, zanim przepuszczą *jakiekolwiek* audio w trybie "
-"przekazywania. W moich testach w przeciwnym razie była cisza, ale wyniki "
-"mogą się różnić."
 
 #. Explanation shown under the "Take the Device Exclusively" setting
 #. (Settings > Playback > Audio).
@@ -3667,9 +3526,6 @@ msgid ""
 "Stop anything else using the device while playing. Needed for passthrough on "
 "some systems, and it means other applications will be silent."
 msgstr ""
-"Zatrzymuje wszystko inne korzystające z urządzenia podczas odtwarzania. "
-"Potrzebne do przekazywania w niektórych systemach i oznacza, że inne "
-"aplikacje będą wyciszone."
 
 #. Explanation shown under the "Paginated" setting (Settings > Browse >
 #. Library Browser).
@@ -3679,10 +3535,6 @@ msgid ""
 "screenful with First / Previous / Next / Last controls and a page number you "
 "can type into. Easier than precise scrolling on a trackpad."
 msgstr ""
-"Stronicuj siatki biblioteki i kafelków muzyki zamiast przewijać: każda "
-"strona to jeden ekran z elementami sterującymi Pierwsza / Poprzednia / "
-"Następna / Ostatnia i numerem strony, który można wpisać. Łatwiejsze niż "
-"precyzyjne przewijanie na touchpadzie."
 
 #. Explanation shown under the "Remember Library Filters" setting (Settings >
 #. Browse > Library Browser). "Filters" are the choices in a library's Filter
@@ -3693,9 +3545,6 @@ msgid ""
 "favorites and the rest), saved to your account on the server. Off, filters "
 "only last until you leave the library."
 msgstr ""
-"Otwieraj ponownie każdą bibliotekę z filtrami z ostatniego razu (gatunek, "
-"nieobejrzane, ulubione i reszta), zapisanymi na Twoim koncie na serwerze. "
-"Wyłączone: filtry działają tylko do opuszczenia biblioteki."
 
 #. Explanation shown under the "Make Live TV logos more legible" setting
 #. (Settings > Browse > Library Browser).
@@ -3707,12 +3556,6 @@ msgid ""
 "get a drop shadow so they keep an edge against it. Off, they get the theme's "
 "card colour and no shadow, as Jellyfin Web does."
 msgstr ""
-"Logotypy kanałów to tusz na przezroczystym tle, rysowany pod jasną stronę, "
-"na której umieszczają je inne klienty, więc na ciemnej czarne znikają. "
-"Włączone: każdy logotyp otrzymuje jasną płytkę, pod którą został narysowany, "
-"a nieliczne z białym obrysem dostają cień, by zachować krawędź na jej tle. "
-"Wyłączone: otrzymują kolor karty motywu i żadnego cienia, tak jak w Jellyfin "
-"Web."
 
 #. Explanation shown under the "Make library logos more legible" setting
 #. (Settings > Browse > Library Browser).
@@ -3723,10 +3566,6 @@ msgid ""
 "background, and it is the plate that makes it need a shadow. Turn it on if "
 "yours are dark."
 msgstr ""
-"To samo traktowanie dla biblioteki ustawionej na rysowanie grafiki Logo. "
-"Domyślnie wyłączone: logo filmu lub serialu jest z założenia białe i już "
-"dobrze się czyta na ciemnym tle, a to płytka sprawia, że potrzebuje cienia. "
-"Włącz, jeśli Twoje są ciemne."
 
 #. Explanation shown under the "Theme" setting (Settings > Browse > Theme).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
@@ -3734,9 +3573,6 @@ msgid ""
 "Palette, glow, cover style and default cover size. Colours change "
 "immediately; cover and heading sizes take effect after a restart."
 msgstr ""
-"Paleta, poświata, styl okładek i domyślny rozmiar okładek. Kolory zmieniają "
-"się natychmiast; rozmiary okładek i nagłówków działają po ponownym "
-"uruchomieniu."
 
 #. Explanation shown under the "Grid Spacing" setting (Settings > Browse >
 #. Library Browser).
@@ -3746,10 +3582,6 @@ msgid ""
 "gaps keeps the page margins the same on every screen size; centring keeps "
 "the covers evenly spaced and moves both margins instead."
 msgstr ""
-"Gdzie trafia szerokość, której nie zajmuje całkowita liczba okładek. "
-"Poszerzanie odstępów utrzymuje marginesy strony takie same na każdym "
-"rozmiarze ekranu; wyśrodkowanie utrzymuje równomierne odstępy między "
-"okładkami i przesuwa oba marginesy."
 
 #. Explanation shown under the "Full-Width Backdrops" setting (Settings >
 #. Browse > Library Browser).
@@ -3759,16 +3591,12 @@ msgid ""
 "client does. It shows more of the artwork without taking any more vertical "
 "space."
 msgstr ""
-"Rozciąga tło na stronie szczegółów do krawędzi okna, tak jak w kliencie "
-"webowym. Pokazuje więcej grafiki bez zajmowania dodatkowego miejsca w pionie."
 
 #. Explanation shown under the "Cover Size" setting (Settings > Browse >
 #. Theme).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Overrides the theme's cover size. Also on the View menu of any library."
 msgstr ""
-"Nadpisuje rozmiar okładek z motywu. Dostępne także w menu Widok każdej "
-"biblioteki."
 
 #. Explanation shown under the "12-Hour Clock" setting (Settings > Browse >
 #. Library Browser).
@@ -3778,9 +3606,6 @@ msgid ""
 "and its air times, and the \"Ends at\" labels on a detail page and the "
 "player controls."
 msgstr ""
-"Pokazuj godziny jako „8:30 PM” zamiast „20:30” — w przewodniku Live TV i "
-"jego godzinach emisji oraz w etykietach „Kończy się o” na stronie szczegółów "
-"i w sterowaniu odtwarzaczem."
 
 #. Explanation shown under the "Description Lines" setting (Settings >
 #. Browse > Library Browser). "Show more" is the button under a cut
@@ -3790,8 +3615,6 @@ msgid ""
 "Long descriptions are cut to this many lines, with a Show more button to "
 "expand them. 0 always shows the whole description."
 msgstr ""
-"Długie opisy są przycinane do tej liczby wierszy, z przyciskiem Pokaż więcej "
-"do ich rozwinięcia. 0 zawsze pokazuje cały opis."
 
 #. Explanation shown under the "Shading Behind the Player Controls" setting
 #. (Settings > Playback > Player Controls).
@@ -3800,8 +3623,6 @@ msgid ""
 "The controls have to stay legible over any frame. \"None\" gives the text a "
 "drop shadow instead of shading the picture behind it."
 msgstr ""
-"Sterowanie musi pozostać czytelne na dowolnej klatce. „Brak” daje tekstowi "
-"cień zamiast przyciemniać obraz za nim."
 
 #. Explanation shown under the "When the Player Controls Hide" setting
 #. (Settings > Playback > Player Controls).
@@ -3810,8 +3631,6 @@ msgid ""
 "\"Hide unless hovered\" keeps them up only while the pointer is on them, "
 "paused or not."
 msgstr ""
-"„Ukryj, chyba że wskazane” utrzymuje je widoczne tylko, gdy wskaźnik jest na "
-"nich, niezależnie od pauzy."
 
 #. Explanation shown under the "Hide the Player Controls After (seconds)"
 #. setting (Settings > Playback > Player Controls).
@@ -3820,15 +3639,12 @@ msgid ""
 "0 hides them as soon as the pointer is not on them, and forces \"Hide unless "
 "hovered\"."
 msgstr ""
-"0 ukrywa je, gdy tylko wskaźnik z nich zejdzie, i wymusza „Ukryj, chyba że "
-"wskazane”."
 
 #. Help text under the "hud_wake_deadzone" setting (Settings > Playback >
 #. Player Controls). "Raise it" = set a larger number of pixels.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Raise it if a nudged or vibrating mouse keeps bringing the controls up."
 msgstr ""
-"Zwiększ, jeśli drgająca lub wibrująca mysz ciągle przywołuje sterowanie."
 
 #. Explanation shown under the "Shrink the Player Controls on a Narrow
 #. Window" setting (Settings > Playback > Player Controls).
@@ -3838,9 +3654,6 @@ msgid ""
 "the accessibility minimum, instead of dropping buttons sooner. Off keeps the "
 "older, larger floor."
 msgstr ""
-"Zwężanie okna zmniejsza sterowanie, aż najmniejszy przycisk osiągnie "
-"minimalny rozmiar dostępności, zamiast wcześniej ukrywać przyciski. "
-"Wyłączone zachowuje starszy, większy limit."
 
 #. Explanation shown under the "Time for MPV to Quit (seconds)" setting
 #. (Settings > General, among the advanced settings). "Scripts" are add-ons
@@ -3852,9 +3665,6 @@ msgid ""
 "finish their work in that time. An external MPV that the app started is "
 "ended by force after it."
 msgstr ""
-"Ile czasu MPV może potrzebować na zamknięcie przy zamykaniu aplikacji. Twoje "
-"własne skrypty MPV mogą w tym czasie dokończyć pracę. Zewnętrzny MPV "
-"uruchomiony przez aplikację jest potem zamykany siłą."
 
 #. Explanation shown under the "Mouse Back/Forward Buttons Skip Chapters"
 #. setting (Settings > Playback > Player Controls).
@@ -3863,9 +3673,6 @@ msgid ""
 "During playback only; in the library those buttons stay Back and Forward. "
 "Off by default because they are easy to hit by accident on some mice."
 msgstr ""
-"Tylko podczas odtwarzania; w bibliotece te przyciski pozostają Wstecz i "
-"Dalej. Domyślnie wyłączone, ponieważ na niektórych myszach łatwo je "
-"przypadkowo nacisnąć."
 
 #. Explanation shown under the "Interface Scale" setting (Settings > Browse
 #. > Theme).
@@ -3874,8 +3681,6 @@ msgstr ""
 msgid ""
 "\"Follow display\" uses the scale your desktop reports, which is 100% on X11."
 msgstr ""
-"„Zgodnie z ekranem” używa skali zgłaszanej przez pulpit, która w X11 wynosi "
-"100%."
 
 #. Explanation shown under the "Text size" setting (Settings > Browse >
 #. Theme).
@@ -3887,11 +3692,6 @@ msgid ""
 "captions are ellipsized, and what needs to be bigger is the whole interface, "
 "which is Interface Scale."
 msgstr ""
-"Skaluje tylko tekst. Skala interfejsu powyżej zmienia rozmiar wszystkiego, "
-"łącznie z grafiką, odstępami i sterowaniem, więc użyj tej opcji, gdy za małe "
-"są słowa, a nie cały interfejs. Zatrzymuje się na 150%: powyżej większość "
-"podpisów kafelków jest ucinana wielokropkiem, a to, co wymaga powiększenia, "
-"to cały interfejs, czyli Skala interfejsu."
 
 #. Explanation shown under the "Minimum Text Size" setting (Settings >
 #. Browse > Theme).
@@ -3900,9 +3700,6 @@ msgid ""
 "Nothing renders smaller than this, whatever Text Size works out to. Raises "
 "the smallest labels without enlarging headings, which a percentage cannot do."
 msgstr ""
-"Nic nie jest renderowane mniejsze niż to, niezależnie od wyniku Rozmiaru "
-"tekstu. Podnosi najmniejsze etykiety bez powiększania nagłówków, czego "
-"procent nie potrafi."
 
 #. Explanation shown under the "Audio Output Mode" setting (Settings >
 #. Playback > Audio).
@@ -3911,8 +3708,6 @@ msgid ""
 "\"Default\" changes nothing and lets MPV (and your own mpv.conf) decide. "
 "Pick a mode only if you are sending audio to a receiver."
 msgstr ""
-"„Domyślne” niczego nie zmienia i pozwala MPV (oraz Twojemu mpv.conf) "
-"decydować. Wybierz tryb tylko, jeśli wysyłasz dźwięk do amplitunera."
 
 #. Explanation shown under the "Re-encode Others to AC3" setting (Settings
 #. > Playback > Audio).
@@ -3922,10 +3717,6 @@ msgid ""
 "surround fits down an optical cable. Turn this off if the encoder causes "
 "audio delay; those tracks become stereo instead."
 msgstr ""
-"Dźwięk, którego nie można wysłać bezpośrednio do amplitunera, jest kodowany "
-"do AC3 — jedynego sposobu, by dźwięk przestrzenny zmieścił się w kablu "
-"optycznym. Wyłącz, jeśli koder powoduje opóźnienie dźwięku; takie ścieżki "
-"staną się stereofoniczne."
 
 #. Explanation shown under the "Profile Group" setting (Settings > Playback
 #. > Video Enhancement).
@@ -3933,7 +3724,6 @@ msgstr ""
 msgid ""
 "\"hq\" offers heavier profiles. Pick it if you have a fast graphics card."
 msgstr ""
-"„hq” oferuje cięższe profile. Wybierz, jeśli masz szybką kartę graficzną."
 
 #. Explanation shown under the "Graphics API for Shaders" setting (Settings
 #. > Playback > Video Enhancement).
@@ -3942,8 +3732,6 @@ msgid ""
 "Leave on Automatic unless video breaks when a profile is loaded. This only "
 "applies while a profile is active, and OpenGL can cost you HDR output."
 msgstr ""
-"Pozostaw na Automatycznie, chyba że wideo się psuje po załadowaniu profilu. "
-"Dotyczy to tylko aktywnego profilu, a OpenGL może pozbawić Cię wyjścia HDR."
 
 #. Explanation shown under the "Type Size" setting (Settings > Browse >
 #. Reading).
@@ -3952,8 +3740,6 @@ msgid ""
 "In pixels, before interface scaling. The A- and A+ buttons in the reader "
 "change this too."
 msgstr ""
-"W pikselach, przed skalowaniem interfejsu. Przyciski A- i A+ w czytniku też "
-"to zmieniają."
 
 #. Explanation shown under the "Comic Reading Mode" setting (Settings >
 #. Browse > Reading).
@@ -3962,8 +3748,6 @@ msgid ""
 "How a comic page is fitted to the window when you open it. The reader's own "
 "buttons change this too."
 msgstr ""
-"Jak strona komiksu jest dopasowywana do okna po otwarciu. Przyciski czytnika "
-"też to zmieniają."
 
 #. Help text under "Stereo Downmix" (Settings > Playback > Audio). "The others"
 #. = the dropdown's other choices besides "MPV (default)".
@@ -3972,9 +3756,6 @@ msgid ""
 "How surround is mixed to two channels. The others are the ones a Jellyfin "
 "server offers, so you can match yours. Nightmode Dialogue favours speech."
 msgstr ""
-"Jak dźwięk przestrzenny jest miksowany do dwóch kanałów. Pozostałe to tryby "
-"oferowane przez serwer Jellyfin, więc możesz dopasować swój. Nightmode "
-"Dialogue faworyzuje mowę."
 
 #. Explanation shown under the "Night Mode (Auto Volume Adj)" setting
 #. (Settings > Playback > Audio).
@@ -3984,9 +3765,6 @@ msgid ""
 "it is enabled, because the volume has to be adjusted before your receiver "
 "gets the audio."
 msgstr ""
-"Wyrównuje głośne efekty i cichy dialog. Powoduje to wyłączenie przekazywania "
-"bezpośredniego, dopóki jest włączone, ponieważ głośność musi zostać "
-"dostosowana, zanim amplituner otrzyma dźwięk."
 
 #. Settings > Downloads, a note under the download folder field. Follows the
 #. message that begins "Downloads kept in that folder would be lost" (shown
@@ -3994,7 +3772,7 @@ msgstr ""
 #. download folder instead of the saved one.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Until then, downloads go to the app's own folder."
-msgstr "Do tego czasu pobierane pliki trafiają do folderu aplikacji."
+msgstr ""
 
 # seeded from jellyfin-web: HeaderStatus
 #. Heading of the first section of the library filter panel, above the
@@ -4108,13 +3886,13 @@ msgstr "Posiada dodatki"
 #. to items with a theme song attached.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 msgid "Has Theme Song"
-msgstr "Ma czołówkę muzyczną"
+msgstr ""
 
 #. Checkbox in the filter panel's Features section. Restricts the library
 #. to items with a theme video attached.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 msgid "Has Theme Video"
-msgstr "Ma czołówkę wideo"
+msgstr ""
 
 # seeded from jellyfin-web: HeaderVideoTypes
 #. Heading of a filter-panel section, above checkboxes for resolution and
@@ -4279,8 +4057,9 @@ msgstr "OK"
 #. Error in the Download modal for a special feature (an extra belonging to a
 #. film or show). They can only be played from the server.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
+#, fuzzy
 msgid "Special features cannot be downloaded."
-msgstr "Nie można pobrać materiałów dodatkowych."
+msgstr "%s nie został pobrany."
 
 #. Error shown in the Download modal when the server could not be asked
 #. which episodes are still missing.
@@ -4354,7 +4133,7 @@ msgstr "Nie udało się rozpocząć pobierania."
 #. filter this library by.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 msgid "This library offers no filters."
-msgstr "Ta biblioteka nie oferuje żadnych filtrów."
+msgstr ""
 
 # seeded from jellyfin-web: Filters
 #. Title of the modal that filters a library grid.
@@ -4438,7 +4217,7 @@ msgstr "Dysk"
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 #: jellyfin_mpv_shim/mpvtk_browser/settings/home.py
 msgid "Artwork"
-msgstr "Grafika"
+msgstr ""
 
 #. Explanation under the Artwork dropdown in a library's View settings.
 #. "Auto" and "Poster" are two of that dropdown's choices; keep them
@@ -4448,8 +4227,6 @@ msgid ""
 "“Auto” shapes the tiles from the artwork itself, which usually comes out as "
 "posters. Choose “Poster” to insist on them."
 msgstr ""
-"„Auto” kształtuje kafelki na podstawie samej grafiki, co zwykle daje "
-"plakaty. Wybierz „Plakat”, aby je wymusić."
 
 #. Checkbox in a library's View settings. Draws each item's name under its
 #. tile.
@@ -4467,7 +4244,7 @@ msgstr "Pokaż lata"
 #. to a single-column list.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 msgid "List instead of a grid"
-msgstr "Lista zamiast siatki"
+msgstr ""
 
 #. Explanation in a library's View settings, saying those choices are saved
 #. to the Jellyfin server rather than to this device, so Jellyfin Web sees
@@ -4475,14 +4252,14 @@ msgstr "Lista zamiast siatki"
 #. as-is.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 msgid "These are stored on your server and shared with Jellyfin Web."
-msgstr "Są przechowywane na Twoim serwerze i współdzielone z Jellyfin Web."
+msgstr ""
 
 #. Checkbox in a library's View settings, switching the grid from scrolling
 #. to one screenful at a time with page buttons.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 #: jellyfin_mpv_shim/mpvtk_browser/pages/music.py
 msgid "Paginated"
-msgstr "Stronicowanie"
+msgstr ""
 
 #. Explanation under the Paginated checkbox in a library's View settings.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
@@ -4490,8 +4267,6 @@ msgid ""
 "Show one page of tiles at a time instead of scrolling. Applies to every "
 "library on this device."
 msgstr ""
-"Pokazuj jedną stronę kafelków naraz zamiast przewijania. Dotyczy każdej "
-"biblioteki na tym urządzeniu."
 
 #. Title of the modal that chooses how one library's tiles are drawn.
 #. Sentence case in English.
@@ -4508,27 +4283,24 @@ msgid ""
 "shadows the ones whose own outline is white. Off puts the theme's card "
 "colour behind them instead, with no shadows."
 msgstr ""
-"Podkłada pod przezroczyste logotypy jasną płytkę, pod którą zostały "
-"narysowane, i dodaje cień tym, których własny obrys jest biały. Wyłączone "
-"stawia za nimi kolor karty motywu, bez cieni."
 
 #. Default title of the plain message dialog, used when the caller supplied
 #. none.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 msgid "Notice"
-msgstr "Uwaga"
+msgstr ""
 
 #. Message shown when the viewer asked to copy text but this build of MPV
 #. cannot reach the system clipboard.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 msgid "Copying to the clipboard is not available."
-msgstr "Kopiowanie do schowka jest niedostępne."
+msgstr ""
 
 #. Message shown when the viewer asked to paste but this build of MPV
 #. cannot reach the system clipboard.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 msgid "Pasting from the clipboard is not available."
-msgstr "Wklejanie ze schowka jest niedostępne."
+msgstr ""
 
 #. Follows the message saying the clipboard is unavailable. %(package)s is
 #. a software package name and the parenthesis holds a shell command; leave
@@ -4539,8 +4311,6 @@ msgid ""
 "Install the \"%(package)s\" package (for example \"apt install "
 "%(package)s\"), or use MPV 0.41 or newer."
 msgstr ""
-"Zainstaluj pakiet „%(package)s” (na przykład „apt install %(package)s”) lub "
-"użyj MPV 0.41 albo nowszego."
 
 #. Follows the message saying the clipboard is unavailable. %(package)s is
 #. a software package name and the parenthesis holds a shell command; leave
@@ -4551,13 +4321,12 @@ msgid ""
 "Install the \"%(package)s\" package (for example \"apt install "
 "%(package)s\")."
 msgstr ""
-"Zainstaluj pakiet „%(package)s” (na przykład „apt install %(package)s”)."
 
 #. Follows the clipboard message above, naming the MPV version that gained
 #. clipboard support.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 msgid "Use MPV 0.41 or newer."
-msgstr "Użyj MPV 0.41 albo nowszego."
+msgstr ""
 
 #. Title of the dialog explaining that copy or paste is unavailable.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
@@ -4567,7 +4336,7 @@ msgstr "Schowek"
 #. Title of a question asked once per server: the server can also be reached at its address on the home network, but without encryption.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 msgid "Use your home address?"
-msgstr "Użyć adresu domowego?"
+msgstr ""
 
 #. The question under "Use your home address?". %(name)s is the server's name, %(address)s an http address. "Local Address" is the button of that name in Settings > Servers.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
@@ -4578,27 +4347,23 @@ msgid ""
 "a device could pose as your server and receive your sign-in. You can change "
 "this later under Local Address, in Settings."
 msgstr ""
-"%(name)s odpowiada także pod adresem %(address)s. To połączenie nie jest "
-"szyfrowane: Twoje logowanie i to, co oglądasz, mogą zostać odczytane w tej "
-"sieci. W innej sieci urządzenie mogłoby podszyć się pod Twój serwer i "
-"przechwycić Twoje logowanie. Możesz to później zmienić w Adresie lokalnym w "
-"Ustawieniach."
 
 #. Button that answers "Use your home address?" with no: keep using only the server's encrypted (https) address.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 msgid "Stay Encrypted"
-msgstr "Pozostań przy szyfrowaniu"
+msgstr ""
 
 #. Button that answers "Use your home address?" with yes: allow the unencrypted connection.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
+#, fuzzy
 msgid "Allow"
-msgstr "Zezwól"
+msgstr "Żółty"
 
 #. Extra line under a warning about an unencrypted address. Tailscale is the name of a VPN product. "If", because other networks use the same numbers.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 msgid ""
 "If this is a Tailscale address, Tailscale already encrypts the connection."
-msgstr "Jeśli to adres Tailscale, Tailscale już szyfruje połączenie."
+msgstr ""
 
 #. Default title of the yes/no dialog, used when the caller supplied none.
 #. A noun naming the dialog, not an instruction to the reader. Split from
@@ -4618,15 +4383,12 @@ msgid ""
 "shows you a number for — so there is nothing meaningful to set by hand. It "
 "is still read from the server and shown above."
 msgstr ""
-"%s zapisuje Twoje miejsce jako pozycję czytnika e-booków, dla której żadna "
-"aplikacja nie pokazuje Ci liczby — więc nie ma czego sensownie ustawić "
-"ręcznie. Jest ona nadal odczytywana z serwera i pokazywana powyżej."
 
 #. Shown in the Reading Progress dialog. %s is another application's name.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 #, python-format
 msgid "%s stores no reading position."
-msgstr "%s nie przechowuje pozycji czytania."
+msgstr ""
 
 #. Title of the dialog that reads or writes how far through a book the
 #. viewer is.
@@ -4638,55 +4400,58 @@ msgstr "Postęp czytania"
 #. fetched from the server.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 msgid "Reading the position…"
-msgstr "Odczytywanie pozycji…"
+msgstr ""
 
 #. Button in the Reading Progress dialog. Takes the position stored on the
 #. server and applies it here. An imperative verb, paired with Push.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 msgid "Pull"
-msgstr "Pobierz"
+msgstr ""
 
 #. Button in the Reading Progress dialog. Sends the position reached here
 #. up to the server. An imperative verb, paired with Pull.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 msgid "Push"
-msgstr "Wyślij"
+msgstr ""
 
 #. Error in the Reading Progress dialog when the stored reading position
 #. could not be fetched from the server.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
+#, fuzzy
 msgid "The position could not be read."
-msgstr "Nie można odczytać pozycji."
+msgstr "Zmiany nie udało się zastosować."
 
 #. Validation message in the Reading Progress dialog when what was typed in
 #. the page field is not a number.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
+#, fuzzy
 msgid "Enter a number."
-msgstr "Wprowadź liczbę."
+msgstr "Wpisz nowy kod PIN."
 
 #. Validation message in the Reading Progress dialog. %d is the last page
 #. of the book.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 #, python-format
 msgid "Enter a page between 1 and %d."
-msgstr "Wprowadź stronę od 1 do %d."
+msgstr ""
 
 #. Validation message in the Reading Progress dialog, used when the book's
 #. length is unknown.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 msgid "Enter a page of 1 or more."
-msgstr "Wprowadź stronę równą 1 lub większą."
+msgstr ""
 
 #. Status message confirming the reading position was sent to the server.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 msgid "Reading position saved."
-msgstr "Pozycja czytania zapisana."
+msgstr ""
 
 #. Error in the Reading Progress dialog when the reading position could not
 #. be sent to the server.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
+#, fuzzy
 msgid "The position could not be saved."
-msgstr "Nie można zapisać pozycji."
+msgstr "Nie udało się zapisać kodu PIN."
 
 #. One row of the SyncPlay group list. %s is a group's name, and the suffix
 #. marks the group this device is currently in.
@@ -4754,20 +4519,23 @@ msgstr "Nie udało się opuścić grupy SyncPlay."
 
 #. Error shown when returning to synchronised playback failed.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
+#, fuzzy
 msgid "Could not resume SyncPlay playback."
-msgstr "Nie można wznowić odtwarzania SyncPlay."
+msgstr "Nie można uruchomić funkcji Szybkie łączenie."
 
 #. Heading of a downloads group: episodes fetched automatically because
 #. they are next to watch in a series being followed.
 #: jellyfin_mpv_shim/mpvtk_browser/downloads.py
+#, fuzzy
 msgid "Automatic: Next Up"
-msgstr "Automatycznie: Następne"
+msgstr "Automatycznie"
 
 #. Heading of a downloads group: episodes fetched automatically because the
 #. series is being watched right now.
 #: jellyfin_mpv_shim/mpvtk_browser/downloads.py
+#, fuzzy
 msgid "Automatic: Actively Watched"
-msgstr "Automatycznie: Aktywnie oglądane"
+msgstr "Usuń serwer"
 
 #. Name of a search-results and library group holding books read aloud.
 #: jellyfin_mpv_shim/mpvtk_browser/downloads.py
@@ -4789,7 +4557,7 @@ msgstr "Książki"
 #. folder, so there is nothing to file them under.
 #: jellyfin_mpv_shim/mpvtk_browser/downloads.py
 msgid "Ungrouped"
-msgstr "Niegrupowane"
+msgstr ""
 
 # seeded from jellyfin-web: Episodes
 #. Name of a search-results and library group holding single episodes of a
@@ -4832,25 +4600,27 @@ msgstr "Pobieranie"
 #. "Queued": it was queued by another profile whose saved login no longer
 #. works, so it waits for that person to sign in. %s is the profile's name.
 #: jellyfin_mpv_shim/mpvtk_browser/downloads.py
-#, python-format
+#, fuzzy, python-format
 msgid "Waiting for %s to sign in…"
-msgstr "Oczekiwanie na zalogowanie %s…"
+msgstr "Oczekiwanie na zatwierdzenie…"
 
 #. Same status as "Waiting for %s to sign in…", when no profile on this
 #. computer holds the login that queued the download any more.
 #: jellyfin_mpv_shim/mpvtk_browser/downloads.py
+#, fuzzy
 msgid "Waiting for its profile to sign in…"
-msgstr "Oczekiwanie na zalogowanie jego profilu…"
+msgstr "Oczekiwanie na zatwierdzenie…"
 
 #. State of a download waiting for its turn.
 #: jellyfin_mpv_shim/mpvtk_browser/downloads.py
 msgid "Queued"
-msgstr "W kolejce"
+msgstr ""
 
 #. State of a download that did not finish.
 #: jellyfin_mpv_shim/mpvtk_browser/downloads.py
+#, fuzzy
 msgid "Failed"
-msgstr "Niepowodzenie"
+msgstr "Błąd"
 
 # seeded from jellyfin-web: ButtonTogglePlaylist
 #. Stands in for the name of a downloaded playlist the catalog did not
@@ -4863,7 +4633,7 @@ msgstr "Lista odtwarzania"
 #. Heading of a downloads group whose series could not be identified.
 #: jellyfin_mpv_shim/mpvtk_browser/downloads.py
 msgid "Unknown Series"
-msgstr "Nieznany serial"
+msgstr ""
 
 #. Heading of the downloads group holding films and standalone videos.
 #: jellyfin_mpv_shim/mpvtk_browser/downloads.py
@@ -4875,7 +4645,7 @@ msgstr "Filmy i wideo"
 #. always lower case.
 #: jellyfin_mpv_shim/mpvtk_browser/gateway/playback.py
 msgid "Default (mpv decides)"
-msgstr "Domyślne (MPV decyduje)"
+msgstr ""
 
 #. Shown on the Live TV Channels tab when the server offers no channels.
 #: jellyfin_mpv_shim/mpvtk_browser/guide_view.py
@@ -4957,7 +4727,7 @@ msgstr "Nagrania aktywne"
 #. first. The ellipsis means it opens another menu.
 #: jellyfin_mpv_shim/mpvtk_browser/hud.py
 msgid "Secondary…"
-msgstr "Drugorzędne…"
+msgstr ""
 
 #. Tooltip of the subtitle button on the playback controls drawn over the
 #. video.
@@ -5040,22 +4810,23 @@ msgstr "Kolor napisów"
 #. panel it opens, listing how the video is reaching this device and what
 #. MPV is doing with it.
 #: jellyfin_mpv_shim/mpvtk_browser/hud.py
+#, fuzzy
 msgid "Playback Info"
-msgstr "Informacje o odtwarzaniu"
+msgstr "Odtwarzanie"
 
 #. Playback controls, gear menu, Aspect Ratio submenu: a row that scales the
 #. video up until it fills the whole window, cutting off whatever overflows
 #. the edges (no black bars). Shown with a tick when chosen.
 #: jellyfin_mpv_shim/mpvtk_browser/hud.py
 msgid "Zoom to fill (crop)"
-msgstr "Powiększ do wypełnienia (przytnij)"
+msgstr ""
 
 #. Playback controls, gear menu, Aspect Ratio submenu: a row that stretches the
 #. video to the window's exact shape, distorting it rather than cropping it
 #. (no black bars). Shown with a tick when chosen.
 #: jellyfin_mpv_shim/mpvtk_browser/hud.py
 msgid "Stretch to fill"
-msgstr "Rozciągnij do wypełnienia"
+msgstr ""
 
 #. Means "nothing chosen, and the feature is off". The first entry of the
 #. SyncPlay list on the playback controls, and of the video-profile list.
@@ -5089,19 +4860,19 @@ msgstr "Pominięte klatki"
 #: jellyfin_mpv_shim/mpvtk_browser/hud.py
 #, python-format
 msgid "%(vo)d output, %(dec)d decoder"
-msgstr "Wyjście %(vo)d, dekoder %(dec)d"
+msgstr ""
 
 #. Row in the Playback Info panel: how far the audio and video have drifted
 #. apart, in seconds. Short for audio/video.
 #: jellyfin_mpv_shim/mpvtk_browser/hud.py
 msgid "A/V sync"
-msgstr "Synchronizacja A/V"
+msgstr ""
 
 #. Row in the Playback Info panel: how many seconds of the stream have been
 #. read ahead.
 #: jellyfin_mpv_shim/mpvtk_browser/hud.py
 msgid "Buffered"
-msgstr "W buforze"
+msgstr ""
 
 #. Value of the Buffered row in the Playback Info panel. The unit is
 #. seconds.
@@ -5252,7 +5023,7 @@ msgstr "Pełny ekran"
 #. has already ended, so there is no queue left to jump within.
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
 msgid "Playback has stopped, so this queue is gone."
-msgstr "Odtwarzanie zostało zatrzymane, więc ta kolejka zniknęła."
+msgstr ""
 
 #. Status message when adding items to the play queue failed.
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
@@ -5274,8 +5045,9 @@ msgstr "Zaplanowano nagranie."
 
 #. Status message when the server refused to set up a recording.
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
+#, fuzzy
 msgid "The recording could not be scheduled."
-msgstr "Nie można zaplanować nagrania."
+msgstr "Zmiany nie udało się zastosować."
 
 # seeded from jellyfin-web: HeaderCancelRecording
 #. Question in the dialog confirming a scheduled recording is to be called
@@ -5341,14 +5113,14 @@ msgstr "Nie udało się zapisać ustawień nagrywania."
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
 #, python-format
 msgid "The server is refreshing %s."
-msgstr "Serwer odświeża %s."
+msgstr ""
 
 #. A one-line status message: the server refused the refresh request. %s is
 #. the name of the film, show or album.
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
-#, python-format
+#, fuzzy, python-format
 msgid "%s could not be refreshed."
-msgstr "Nie można odświeżyć %s."
+msgstr "%s nie został usunięty."
 
 # seeded from jellyfin-web: ConfirmDeleteItem
 #. Warning in the dialog that deletes media from the server. This removes
@@ -5403,7 +5175,7 @@ msgstr "Usuń"
 #: jellyfin_mpv_shim/mpvtk_browser/item_actions.py
 #: jellyfin_mpv_shim/mpvtk_browser/settings/downloads.py
 msgid "The download could not be removed."
-msgstr "Nie udało się usunąć pobranego pliku."
+msgstr ""
 
 #. Status message while a file is being handed to whatever application the
 #. system opens it with. %s is the item's name.
@@ -5563,8 +5335,9 @@ msgstr "Oryginalny czas emisji"
 #. Choice in the "Air time" dropdown of the series recording dialog: record
 #. the show whenever it airs.
 #: jellyfin_mpv_shim/mpvtk_browser/livetv_dialogs.py
+#, fuzzy
 msgid "Anytime"
-msgstr "O dowolnej porze"
+msgstr "Czas trwania"
 
 # seeded from jellyfin-web: LabelKeepUpTo
 #. Label of the dropdown in the series recording dialog limiting how many
@@ -5578,13 +5351,13 @@ msgstr "Zachowuj do"
 #. many minutes before the programme starts.
 #: jellyfin_mpv_shim/mpvtk_browser/livetv_dialogs.py
 msgid "Start early (minutes)"
-msgstr "Rozpocznij wcześniej (minuty)"
+msgstr ""
 
 #. Label of the number field in the recording dialog: keep recording this
 #. many minutes after the programme ends.
 #: jellyfin_mpv_shim/mpvtk_browser/livetv_dialogs.py
 msgid "Stop late (minutes)"
-msgstr "Zakończ później (minuty)"
+msgstr ""
 
 # seeded from jellyfin-web: AsManyAsPossible
 #. Choice in the "Keep up to" dropdown of the series recording dialog:
@@ -5659,13 +5432,15 @@ msgstr "Kategorie"
 #. holding how channels are sorted and which badges are shown.
 #: jellyfin_mpv_shim/mpvtk_browser/livetv_dialogs.py
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
+#, fuzzy
 msgid "Guide Settings"
-msgstr "Ustawienia przewodnika"
+msgstr "Ustawienia SVP"
 
 #. Error shown when Guide Settings could not be written to the server.
 #: jellyfin_mpv_shim/mpvtk_browser/livetv_dialogs.py
+#, fuzzy
 msgid "Guide settings could not be saved."
-msgstr "Nie można zapisać ustawień przewodnika."
+msgstr "Nie udało się zapisać kodu PIN."
 
 # seeded from jellyfin-web: Programs
 #. Checkbox in Guide Settings: badge programmes broadcast in high
@@ -5765,7 +5540,7 @@ msgstr "Zaplanowany"
 #. Error shown when an item took too long to start playing.
 #: jellyfin_mpv_shim/mpvtk_browser/load_feedback.py
 msgid "Timed out loading this item"
-msgstr "Przekroczono czas ładowania tego elementu"
+msgstr ""
 
 #. Error shown when an item would not start playing.
 #: jellyfin_mpv_shim/mpvtk_browser/load_feedback.py
@@ -5775,8 +5550,9 @@ msgstr "Nie można odtworzyć tej pozycji"
 #. Button on the playback error screen that tries again while asking the
 #. server to re-encode the video. An imperative verb phrase.
 #: jellyfin_mpv_shim/mpvtk_browser/load_feedback.py
+#, fuzzy
 msgid "Retry with Transcode"
-msgstr "Ponów z transkodowaniem"
+msgstr "Nie transkoduj"
 
 # seeded from jellyfin-web: Repeat
 #. State of the repeat button on the now-playing bar: play the whole queue
@@ -6012,14 +5788,15 @@ msgstr "Przybliż"
 #: jellyfin_mpv_shim/mpvtk_browser/pages/detail.py
 #, python-brace-format
 msgid "More from {0}"
-msgstr "Więcej z {0}"
+msgstr ""
 
 # seeded from jellyfin-web: Series
 #. Stands in for {0} in "More from {0}" when the season has no name:
 #. the season the episode on screen belongs to.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/detail.py
+#, fuzzy
 msgid "This Season"
-msgstr "Ten sezon"
+msgstr "Seriale"
 
 # seeded from jellyfin-web: HeaderMoreLikeThis
 #. Heading of the row of items similar to the one being viewed. Jellyfin
@@ -6062,7 +5839,7 @@ msgstr "Wersja"
 #. item's page. Deliberately clipped, because it sits inside a narrow list.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/detail.py
 msgid "Sub"
-msgstr "Napisy"
+msgstr ""
 
 # seeded from jellyfin-web: EndsAtValue
 #. Caption on an item's page: the clock time it would finish at if started
@@ -6115,8 +5892,9 @@ msgstr "Ocena społeczności"
 #. Choice in a library's Sort dropdown: order items by when they were last
 #. watched.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/grid.py
+#, fuzzy
 msgid "Date Played"
-msgstr "Data odtworzenia"
+msgstr "Automatyczne odtwarzanie"
 
 # seeded from jellyfin-web: OptionPlayCount
 #. Choice in a library's Sort dropdown: order items by how many times they
@@ -6154,21 +5932,22 @@ msgstr "Data dodania odcinka"
 #. the oldest releases first. The other Release Date option is newest first.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/grid.py
 msgid "Oldest Released"
-msgstr "Najstarsze wydane"
+msgstr ""
 
 #. Shown in place of the grid when a library's filters match nothing. The
 #. filters may have been chosen on an earlier visit and remembered, so this
 #. says the library is not empty, only filtered.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/grid.py
 msgid "No items match these filters."
-msgstr "Żadne elementy nie pasują do tych filtrów."
+msgstr ""
 
 # seeded from jellyfin-web: Filters
 #. Button under "No items match these filters." on an empty library grid.
 #. Removes every filter set on the library. An imperative verb phrase.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/grid.py
+#, fuzzy
 msgid "Clear Filters"
-msgstr "Wyczyść filtry"
+msgstr "Filtry"
 
 #. Button above a library grid that opens the View settings modal. A noun:
 #. how this library is displayed.
@@ -6188,7 +5967,7 @@ msgstr "Sieci"
 #: jellyfin_mpv_shim/mpvtk_browser/pages/grid.py
 #: jellyfin_mpv_shim/mpvtk_browser/pages/upcoming.py
 msgid "Upcoming"
-msgstr "Nadchodzące"
+msgstr ""
 
 #. Button above a library grid, and the title of the page it opens, listing
 #. groups of related items. Also a row heading on the Favorites page.
@@ -6202,7 +5981,7 @@ msgstr "Kolekcje"
 #: jellyfin_mpv_shim/mpvtk_browser/pages/grid.py
 #, python-format
 msgid "Filter (%d)"
-msgstr "Filtr (%d)"
+msgstr ""
 
 # seeded from jellyfin-web: Filter
 #. Button above a library grid that opens the filter panel, when no filters
@@ -6236,15 +6015,17 @@ msgstr "Wylosuj"
 #. server refused to remember which sort order the user picked. The sort
 #. itself has already been applied; only remembering it failed.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/grid.py
+#, fuzzy
 msgid "That sort could not be saved."
-msgstr "Nie można zapisać tego sortowania."
+msgstr "Nie udało się zapisać kodu PIN."
 
 #. A one-line status message at the bottom of the library screen, after the
 #. server refused to remember which filters the user picked. The filters
 #. themselves have already been applied; only remembering them failed.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/grid.py
+#, fuzzy
 msgid "Those filters could not be saved."
-msgstr "Nie można zapisać tych filtrów."
+msgstr "Nie udało się zapisać kodu PIN."
 
 # seeded from jellyfin-web: Sort
 #. Label beside the dropdown that orders a library grid. A verb.
@@ -6255,15 +6036,17 @@ msgstr "Sortuj"
 #. Status message when a change made in the View settings modal did not
 #. reach the server.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/grid.py
+#, fuzzy
 msgid "That view setting could not be saved."
-msgstr "Nie można zapisać tego ustawienia widoku."
+msgstr "Nie udało się zapisać kodu PIN."
 
 #. Status message when Play was chosen on something the app found no
 #. playable item inside.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/grid.py
 #: jellyfin_mpv_shim/mpvtk_browser/tiles.py
+#, fuzzy
 msgid "There is nothing here to play."
-msgstr "Nie ma tu nic do odtworzenia."
+msgstr "Nie pobrano niczego do przeglądania."
 
 # seeded from jellyfin-web: HeaderLibraries
 #. Heading of the home-screen row holding the viewer's libraries.
@@ -6274,7 +6057,7 @@ msgstr "Biblioteki"
 #. Shown on the home screen when the server returned nothing to list.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/home.py
 msgid "Nothing to show yet."
-msgstr "Jeszcze nic do pokazania."
+msgstr ""
 
 # seeded from jellyfin-web: Programs
 #. Name of a tab on the Live TV page, listing what is on now and coming up.
@@ -6325,7 +6108,7 @@ msgstr "Seriale"
 #. Shown on the Live TV Programs tab when the server returned no listings.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
 msgid "No programs are listed right now."
-msgstr "Brak obecnie wymienionych programów."
+msgstr ""
 
 #. Tooltip of the button that moves the Live TV guide back one day.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
@@ -6342,6 +6125,7 @@ msgstr "Wcześniej"
 #. different sense from the update banner's "Later", which postpones a
 #. notice.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
+#, fuzzy
 msgctxt "guide navigation"
 msgid "Later"
 msgstr "Później"
@@ -6413,12 +6197,12 @@ msgstr "Brak zaplanowanych nagrań."
 #. episode.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
 msgid "No series are set to record."
-msgstr "Żadne seriale nie są ustawione do nagrywania."
+msgstr ""
 
 #. State of a Live TV programme: it will be recorded when it airs.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
 msgid "Scheduled to record"
-msgstr "Zaplanowano nagrywanie"
+msgstr ""
 
 #. State of a Live TV programme: it is being recorded at this moment.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
@@ -6429,14 +6213,13 @@ msgstr "Nagrywanie"
 #. show.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
 msgid "Recording this series"
-msgstr "Nagrywanie tego serialu"
+msgstr ""
 
 #. State of a Live TV programme: a rule records the show, but this
 #. particular airing falls outside it, for instance because it is a repeat.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
 msgid "This series is set to record, but this showing is not scheduled"
 msgstr ""
-"Ten serial jest ustawiony do nagrywania, ale ten odcinek nie jest zaplanowany"
 
 #. Button that starts playing a Live TV channel that is on air now. An
 #. imperative verb, and it must not read the same as "Watched": in one
@@ -6481,20 +6264,21 @@ msgstr "Nagraj"
 #. verb.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
 #: jellyfin_mpv_shim/mpvtk_browser/tiles.py
+#, fuzzy
 msgid "Record series"
-msgstr "Nagrywaj serial"
+msgstr "Usuń serwer"
 
 #. Shown on a channel's page when the server has no listings for it.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
 msgid "No guide data is available for this channel."
-msgstr "Brak danych przewodnika dla tego kanału."
+msgstr ""
 
 #. Caption on a channel's page, saying how many upcoming programmes are
 #. listed. American spelling of "programmes".
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
 #, python-format
 msgid "Showing the next %d programs."
-msgstr "Wyświetlanie następnych %d programów."
+msgstr ""
 
 #. Stands in for the name of a Live TV channel the server did not name.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/livetv.py
@@ -6520,8 +6304,9 @@ msgstr "Podobni artyści"
 #. Button that starts a queue of tracks like the one chosen. Jellyfin Web
 #. uses the same phrase; follow its wording in this language.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/music.py
+#, fuzzy
 msgid "Instant mix"
-msgstr "Natychmiastowa mieszanka"
+msgstr "Szybki miks"
 
 #. Caption under an album or playlist, counting its songs.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/music.py
@@ -6556,8 +6341,9 @@ msgstr "Utwory"
 
 #. Status message when music would not start playing.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/music.py
+#, fuzzy
 msgid "Could not start playback."
-msgstr "Nie można rozpocząć odtwarzania."
+msgstr "Nie można uruchomić funkcji Szybkie łączenie."
 
 # seeded from jellyfin-web: Edit
 #. Appended to a playlist's name in the page title, marking that the
@@ -6576,7 +6362,7 @@ msgstr "Ta playlista jest pusta."
 #. application cannot play.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/playlist.py
 msgid "This playlist has no supported media types."
-msgstr "Ta playlista nie zawiera obsługiwanych typów multimediów."
+msgstr ""
 
 #. Title of the page listing what is queued to play, and the name given to
 #. that queue when it is saved as a playlist.
@@ -6588,9 +6374,10 @@ msgstr "Odtwórz kolejkę"
 #. the start of the list. The beginning of an ordering, not a place on
 #. screen. Split from the subtitle position of the same English word.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/queue_edit.py
+#, fuzzy
 msgctxt "list position"
 msgid "Top"
-msgstr "Góra"
+msgstr "Na górze"
 
 # seeded from jellyfin-web: Up
 #. Button on the queue and playlist editors that moves the selected rows
@@ -6619,7 +6406,7 @@ msgstr "Na dole"
 #: jellyfin_mpv_shim/mpvtk_browser/pages/queue_edit.py
 #, python-format
 msgid "%d selected"
-msgstr "Wybrano %d"
+msgstr ""
 
 # seeded from jellyfin-web: SelectAll
 #. Button on the queue and playlist editors that ticks every row. An
@@ -6637,8 +6424,9 @@ msgstr "Wyczyść"
 #. Button on the queue editor that saves the queue as a playlist on the
 #. server.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/queue_edit.py
+#, fuzzy
 msgid "To Playlist"
-msgstr "Do playlisty"
+msgstr "Usuń serwer"
 
 #. Button that takes something out of a list without deleting the thing
 #. itself: rows out of the queue or a playlist, an item out of a
@@ -6659,12 +6447,12 @@ msgstr "Kolejka jest pusta."
 #. Status message when taking rows out of the queue or a playlist failed.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/queue_edit.py
 msgid "Those items could not be removed."
-msgstr "Nie można było usunąć tych elementów."
+msgstr ""
 
 #. Status message when moving rows in the queue failed.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/queue_edit.py
 msgid "The queue could not be reordered."
-msgstr "Nie można było zmienić kolejności kolejki."
+msgstr ""
 
 #. Button that changes a name: a local profile in Settings, or a playlist
 #. on its edit page. An imperative verb.
@@ -6677,13 +6465,14 @@ msgstr "Zmień nazwę"
 #. see this playlist.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/queue_edit.py
 msgid "Public"
-msgstr "Publiczna"
+msgstr ""
 
 #. Button on the playlist editor, and the title of the dialog it opens,
 #. removing the playlist from the server.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/queue_edit.py
+#, fuzzy
 msgid "Delete Playlist"
-msgstr "Usuń playlistę"
+msgstr "Usuń serwer"
 
 #. Question in the dialog that removes a playlist from the server. %s is
 #. the playlist's name.
@@ -6710,7 +6499,7 @@ msgstr "Godzina"
 #. Status message when moving rows in a playlist failed.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/queue_edit.py
 msgid "The playlist could not be reordered."
-msgstr "Nie można było zmienić kolejności playlisty."
+msgstr ""
 
 #. Status message when removing a playlist from the server failed.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/queue_edit.py
@@ -6724,45 +6513,46 @@ msgid ""
 "Still reading this playlist's visibility from the server. Try again in a "
 "moment."
 msgstr ""
-"Nadal odczytywanie widoczności tej playlisty z serwera. Spróbuj ponownie za "
-"chwilę."
 
 #. Error shown when a book file would not open.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/reader.py
+#, fuzzy
 msgid "This book could not be opened."
-msgstr "Nie można otworzyć tej książki."
+msgstr "Nie udało się usunąć kodu PIN."
 
 #. Entry on the book reader's context menu that puts the paragraph under
 #. the pointer on the clipboard. An imperative verb phrase.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/reader.py
 msgid "Copy Paragraph"
-msgstr "Kopiuj akapit"
+msgstr ""
 
 #. Entry on the book reader's context menu that puts the whole page on the
 #. clipboard. An imperative verb phrase.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/reader.py
+#, fuzzy
 msgid "Copy Page"
-msgstr "Kopiuj stronę"
+msgstr "Strona"
 
 #. Status message confirming a paragraph reached the clipboard.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/reader.py
 msgid "Copied the paragraph."
-msgstr "Skopiowano akapit."
+msgstr ""
 
 #. Status message confirming a page reached the clipboard.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/reader.py
 msgid "Copied the page."
-msgstr "Skopiowano stronę."
+msgstr ""
 
 #. Status message when Copy was pressed with no text under the cursor.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/reader.py
+#, fuzzy
 msgid "There is nothing to copy."
-msgstr "Nie ma nic do skopiowania."
+msgstr "Nie pobrano niczego do przeglądania."
 
 #. Status message when this build of MPV cannot reach the system clipboard.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/reader.py
 msgid "Copying is not available."
-msgstr "Kopiowanie jest niedostępne."
+msgstr ""
 
 #. Status message when text could not be put on the clipboard.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/reader.py
@@ -6776,45 +6566,49 @@ msgstr "Nie udało się skopiować"
 #: jellyfin_mpv_shim/mpvtk_browser/settings/logs.py
 #, python-format
 msgid "No clipboard available — saved to %s"
-msgstr "Brak dostępnego schowka — zapisano do %s"
+msgstr ""
 
 #. Tooltip of the book reader's dropdown listing the chapters. A noun: the
 #. table of contents.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/reader.py
+#, fuzzy
 msgid "Contents"
-msgstr "Spis treści"
+msgstr "Ciągle"
 
 #. Shown while a book file is being fetched to this device.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/reader.py
+#, fuzzy
 msgid "Getting the book…"
-msgstr "Pobieranie książki…"
+msgstr "Łączenie z serwerem…"
 
 #. Error shown when a book was fetched but its pages could not be laid out.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/reader.py
+#, fuzzy
 msgid "This book could not be drawn."
-msgstr "Nie można wyświetlić tej książki."
+msgstr "Zmiany nie udało się zastosować."
 
 #. Tooltip of the book reader's button that shrinks the type.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/reader.py
 msgid "Smaller text"
-msgstr "Mniejszy tekst"
+msgstr ""
 
 #. Tooltip of the book reader's button that enlarges the type.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/reader.py
+#, fuzzy
 msgid "Larger text"
-msgstr "Większy tekst"
+msgstr "Duży"
 
 #. Tooltip of the book reader's button that switches between the dark,
 #. sepia and light page backgrounds. British spelling here; the settings
 #. row of the same meaning is spelled the same way.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/reader.py
 msgid "Page colour"
-msgstr "Kolor strony"
+msgstr ""
 
 #. Shown on the search page before anything has been typed.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/search.py
 msgid "Type in the search box above."
-msgstr "Wpisz w polu wyszukiwania powyżej."
+msgstr ""
 
 #. Heading of the search page. %s is what was typed.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/search.py
@@ -6835,7 +6629,7 @@ msgstr "Seriale"
 #: jellyfin_mpv_shim/mpvtk_browser/pages/search.py
 #: jellyfin_mpv_shim/mpvtk_browser/repository.py
 msgid "Videos"
-msgstr "Wideo"
+msgstr ""
 
 # seeded from jellyfin-web: People
 #. Heading of the search-results row holding actors and film-makers.
@@ -6848,7 +6642,7 @@ msgstr "Osoby"
 #. because it labels a row of narrow tiles.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/search.py
 msgid "On TV"
-msgstr "W telewizji"
+msgstr ""
 
 # seeded from jellyfin-web: Other
 #. Heading of the search-results row holding matches that fit none of the
@@ -6867,7 +6661,7 @@ msgstr "Brak wyników wyszukiwania."
 #. to.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/season.py
 msgid "To Series"
-msgstr "Do serialu"
+msgstr ""
 
 # seeded from jellyfin-web: HeaderSeasons
 #. Heading over a series' seasons on its page. Do not confuse with
@@ -6880,8 +6674,9 @@ msgstr "Sezony"
 #. Shown on a TV library's Upcoming screen when the server lists no episodes
 #. that have yet to air.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/upcoming.py
+#, fuzzy
 msgid "No upcoming episodes."
-msgstr "Brak nadchodzących odcinków."
+msgstr "Pobierz do (odcinków)"
 
 #. Status message when fetching the next batch of a long list failed.
 #: jellyfin_mpv_shim/mpvtk_browser/pagination.py
@@ -6911,27 +6706,27 @@ msgstr "Ostatnio dodane w {0}"
 #. Heading of a Live TV row listing episodes airing soon.
 #: jellyfin_mpv_shim/mpvtk_browser/repository.py
 msgid "Upcoming Episodes"
-msgstr "Nadchodzące odcinki"
+msgstr ""
 
 #. Heading of a Live TV row listing films airing soon.
 #: jellyfin_mpv_shim/mpvtk_browser/repository.py
 msgid "Upcoming Movies"
-msgstr "Nadchodzące filmy"
+msgstr ""
 
 #. Heading of a Live TV row listing sports airing soon.
 #: jellyfin_mpv_shim/mpvtk_browser/repository.py
 msgid "Upcoming Sports"
-msgstr "Nadchodzące sporty"
+msgstr ""
 
 #. Heading of a Live TV row listing children's programmes airing soon.
 #: jellyfin_mpv_shim/mpvtk_browser/repository.py
 msgid "Upcoming Kids"
-msgstr "Nadchodzące dla dzieci"
+msgstr ""
 
 #. Heading of a Live TV row listing news programmes airing soon.
 #: jellyfin_mpv_shim/mpvtk_browser/repository.py
 msgid "Upcoming News"
-msgstr "Nadchodzące wiadomości"
+msgstr ""
 
 #. Name of a search-results group holding film trailers.
 #: jellyfin_mpv_shim/mpvtk_browser/repository.py
@@ -6958,7 +6753,7 @@ msgstr "Seriale"
 #. the sense of "has no parent server", not "damaged".
 #: jellyfin_mpv_shim/mpvtk_browser/repository.py
 msgid "Orphaned Items"
-msgstr "Osierocone elementy"
+msgstr ""
 
 # seeded from jellyfin-web: Playlists
 #. Name of the offline library holding downloaded playlists.
@@ -6976,7 +6771,7 @@ msgstr "Listy odtwarzania"
 #: jellyfin_mpv_shim/mpvtk_browser/repository.py
 #, python-format
 msgid "%(name)s (%(server)s)"
-msgstr "%(name)s (%(server)s)"
+msgstr ""
 
 #. Heading of the offline home-screen row listing films on this device.
 #: jellyfin_mpv_shim/mpvtk_browser/repository.py
@@ -6993,7 +6788,7 @@ msgstr "Pobrane wideo"
 #. device.
 #: jellyfin_mpv_shim/mpvtk_browser/repository.py
 msgid "Downloaded Shows"
-msgstr "Pobrane seriale"
+msgstr ""
 
 #. Heading of the offline home-screen row listing books on this device.
 #: jellyfin_mpv_shim/mpvtk_browser/repository.py
@@ -7005,46 +6800,48 @@ msgstr "Pobrane książki"
 #: jellyfin_mpv_shim/mpvtk_browser/repository.py
 #, python-format
 msgid "Season %d"
-msgstr "Sezon %d"
+msgstr ""
 
 #. Status message confirming a setting was written. %s is that setting's
 #. name.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/base.py
 #, python-format
 msgid "Saved: %s"
-msgstr "Zapisano: %s"
+msgstr ""
 
 #. Status message when what was typed into a settings field was not
 #. accepted. %s is that setting's name.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/base.py
 #, python-format
 msgid "Invalid value: %s"
-msgstr "Nieprawidłowa wartość: %s"
+msgstr ""
 
 #. Status message when saving one setting forced another off. Both
 #. placeholders are settings' names.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/base.py
 #, python-format
 msgid "Saved: %(key)s (also turned off \"%(other)s\")"
-msgstr "Zapisano: %(key)s (wyłączono także „%(other)s”)"
+msgstr ""
 
 #. Shown on the Downloads page when nothing is on this device.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/downloads.py
 msgid "Nothing downloaded yet."
-msgstr "Nic jeszcze nie pobrano."
+msgstr ""
 
 #. Button beside a downloads group that deletes the items in it already
 #. watched. An imperative verb phrase.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/downloads.py
+#, fuzzy
 msgid "Remove Watched"
-msgstr "Usuń oznaczenie obejrzane"
+msgstr "Zakończ i zaznacz jako nieobejrzane"
 
 #. Marker beside a download that has been watched, in a row of small
 #. captions. Lower case, because it sits among other fragments rather than
 #. starting a sentence.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/downloads.py
+#, fuzzy
 msgid "watched"
-msgstr "obejrzane"
+msgstr "Zakończ i zaznacz jako nieobejrzane"
 
 #. Question in the dialog that removes watched downloads. %s is the group
 #. they are in, such as a series name.
@@ -7058,7 +6855,7 @@ msgstr "Usunąć obserwowane pliki do pobrania w %s?"
 #. that language and is not translated.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/general.py
 msgid "Use the system language"
-msgstr "Użyj języka systemowego"
+msgstr ""
 
 # seeded from jellyfin-web: ShowAdvancedSettings
 #. Checkbox at the top of Settings that reveals the rows not sorted into a
@@ -7086,22 +6883,19 @@ msgid ""
 "Hardware Decoding is the exception: set hwdec there and this app leaves it "
 "alone."
 msgstr ""
-"Zaawansowane opcje MPV znajdują się w pliku mpv.conf w tym folderze. MPV "
-"odczytuje go przy uruchomieniu, a te ustawienia są stosowane później, więc "
-"większość z nich go nadpisuje. Wyjątkiem jest dekodowanie sprzętowe: ustaw "
-"tam hwdec, a ta aplikacja pozostawi je bez zmian."
 
 #. Caption under a settings row whose change does nothing until the
 #. application is started again.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/general.py
+#, fuzzy
 msgid "Requires restart"
-msgstr "Wymaga ponownego uruchomienia"
+msgstr "Wymagaj tego kodu PIN przy uruchomieniu"
 
 #. Shown when a settings search found nothing. %s is what was typed.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/general.py
 #, python-format
 msgid "No settings match \"%s\"."
-msgstr "Żadne ustawienia nie pasują do „%s”."
+msgstr ""
 
 #. Explanation shown when a settings search found nothing. General, Browse
 #. and Playback are tab names on this screen; keep them matching those
@@ -7111,9 +6905,6 @@ msgid ""
 "Only the General, Browse and Playback tabs are searched. Some settings are "
 "hidden until the setting they depend on is turned on."
 msgstr ""
-"Przeszukiwane są tylko karty Ogólne, Przeglądanie i Odtwarzanie. Niektóre "
-"ustawienia są ukryte, dopóki ustawienie, od którego zależą, nie zostanie "
-"włączone."
 
 #. Caption under settings search results. %d is how many were found.
 #. Phrased with a count after a colon on purpose, because this application
@@ -7121,13 +6912,13 @@ msgstr ""
 #: jellyfin_mpv_shim/mpvtk_browser/settings/general.py
 #, python-format
 msgid "Matches: %d. Pick a tab above to stop searching."
-msgstr "Dopasowania: %d. Wybierz kartę powyżej, aby zatrzymać wyszukiwanie."
+msgstr ""
 
 #. Button beside the download folder in Settings that relocates what is
 #. already downloaded to a new folder. An imperative verb.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/general.py
 msgid "Move"
-msgstr "Przenieś"
+msgstr ""
 
 #. Explanation shown under "Keep Running in Background" once it is on. The
 #. backticked text is a shell command; leave it as it is.
@@ -7136,8 +6927,6 @@ msgid ""
 "To stop the application, re-launch and uncheck this option or run `jellyfin-"
 "mpv-shim stop`."
 msgstr ""
-"Aby zatrzymać aplikację, uruchom ją ponownie i odznacz tę opcję lub uruchom "
-"`jellyfin-mpv-shim stop`."
 
 #. Explanation under a settings row that is switched on but cannot work.
 #. "pypresence" is a software package name; "Logs" is a tab on this
@@ -7147,8 +6936,6 @@ msgid ""
 "Not active: the \"pypresence\" package is missing or failed to load. Install "
 "it and restart. (Details in the Logs tab.)"
 msgstr ""
-"Nieaktywne: brakuje pakietu „pypresence” lub nie udało się go załadować. "
-"Zainstaluj go i uruchom ponownie. (Szczegóły w karcie Logi.)"
 
 #. Explanation under the Hardware Decoding setting when the user's own MPV
 #. configuration decides it instead. "mpv.conf" is a filename and "hwdec"
@@ -7157,65 +6944,61 @@ msgstr ""
 #, python-format
 msgid "Pinned by config: your mpv.conf sets hwdec=%s, which overrides this."
 msgstr ""
-"Przypięte przez konfigurację: twój mpv.conf ustawia hwdec=%s, co to "
-"nadpisuje."
 
 #. Explanation under a per-server setting. %s is the server it applies to;
 #. "servers tab" is the Servers & Users tab of this Settings screen.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/general.py
 #, python-format
 msgid "Applies to %s, enable other servers in servers tab."
-msgstr "Dotyczy %s, włącz inne serwery w karcie Serwery."
+msgstr ""
 
 #. Question in the dialog that returns downloads to the folder this
 #. application chooses itself.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/general.py
 msgid "Move the downloads back to the default folder?"
-msgstr "Przenieść pobrane pliki z powrotem do domyślnego folderu?"
+msgstr ""
 
 #. Confirming button of the dialog that returns downloads to the folder
 #. this application chooses itself.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/general.py
 msgid "Use the default folder"
-msgstr "Użyj domyślnego folderu"
+msgstr ""
 
 #. Status message while downloaded files are being relocated. %d is the
 #. percentage done; the doubled percent sign prints one.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/general.py
 #, python-format
 msgid "Moving downloads… %d%%"
-msgstr "Przenoszenie pobranych plików… %d%%"
+msgstr ""
 
 #. Status message when relocating the download folder did not finish.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/general.py
 msgid "Moving the downloads failed."
-msgstr "Przenoszenie pobranych plików nie powiodło się."
+msgstr ""
 
 #. Status message after the download folder was relocated, saying the
 #. application must be started again.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/general.py
 msgid "Download folder moved. Restart to finish switching."
 msgstr ""
-"Folder pobierania został przeniesiony. Uruchom ponownie, aby zakończyć "
-"przełączanie."
 
 #. Status message while downloaded files are being relocated, before any
 #. progress figure is known.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/general.py
 msgid "Moving downloads…"
-msgstr "Przenoszenie pobranych plików…"
+msgstr ""
 
 #. Status message when a second download-folder move was asked for while
 #. one is running.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/general.py
 msgid "A move is already in progress."
-msgstr "Przenoszenie jest już w toku."
+msgstr ""
 
 #. Status message when offline browsing was chosen but nothing is on this
 #. device.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/general.py
 msgid "Nothing downloaded to browse offline."
-msgstr "Nic nie pobrano do przeglądania offline."
+msgstr ""
 
 #. Status message when no Jellyfin server answered.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/general.py
@@ -7227,38 +7010,38 @@ msgstr "Nie udało się połączyć z serwerem."
 #: jellyfin_mpv_shim/mpvtk_browser/settings/home.py
 #: jellyfin_mpv_shim/mpvtk_browser/settings/__init__.py
 msgid "Home Screen"
-msgstr "Ekran główny"
+msgstr ""
 
 #. Shown in the Home Screen settings while offline, because these are
 #. stored on the server.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/home.py
 msgid "Connect to a server to change the home screen sections."
-msgstr "Połącz się z serwerem, aby zmienić sekcje ekranu głównego."
+msgstr ""
 
 #. Shown in the Home Screen settings when the server would not return them.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/home.py
+#, fuzzy
 msgid "These settings could not be loaded from your server."
-msgstr "Nie można wczytać tych ustawień z serwera."
+msgstr "Zmiany nie udało się zastosować."
 
 #. Button that retries fetching the home screen settings from the server.
 #. An imperative verb phrase.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/home.py
 msgid "Try Again"
-msgstr "Spróbuj ponownie"
+msgstr ""
 
 #. Explanation in the Home Screen settings. "Jellyfin Web" is the browser
 #. client's product name; leave it as-is.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/home.py
 msgid "These settings are stored on your server and shared with Jellyfin Web."
 msgstr ""
-"Te ustawienia są przechowywane na twoim serwerze i współdzielone z Jellyfin "
-"Web."
 
 #. Heading in the Home Screen settings, above the list of rows the home
 #. screen shows.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/home.py
+#, fuzzy
 msgid "Sections"
-msgstr "Sekcje"
+msgstr "Usuń serwer"
 
 #. Explanation under the Sections heading in the Home Screen settings.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/home.py
@@ -7266,23 +7049,20 @@ msgid ""
 "The rows the home screen shows, in order. Sections this app cannot draw are "
 "left as your web client set them."
 msgstr ""
-"Wiersze wyświetlane na ekranie głównym, w kolejności. Sekcje, których ta "
-"aplikacja nie może wyświetlić, pozostają takie, jak ustawił je twój klient "
-"webowy."
 
 #. Shown for a home-screen row set to something this application cannot
 #. draw. %s is that section's name as Jellyfin Web calls it.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/home.py
 #, python-format
 msgid "Set to “%s” in Jellyfin Web, which this app does not display."
-msgstr "Ustawiono na „%s” w Jellyfin Web, czego ta aplikacja nie wyświetla."
+msgstr ""
 
 #. Label of one home-screen row in the settings list. %d is its position,
 #. counting from one.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/home.py
 #, python-format
 msgid "Section %d"
-msgstr "Sekcja %d"
+msgstr ""
 
 # seeded from jellyfin-web: UseEpisodeImagesInNextUp
 #. Checkbox in the Home Screen settings. The quoted names are home-screen
@@ -7299,8 +7079,6 @@ msgid ""
 "Off by default: the show's artwork is used instead, because an episode image "
 "can spoil the episode you have not watched yet."
 msgstr ""
-"Domyślnie wyłączone: zamiast tego używana jest grafika serialu, ponieważ "
-"obraz odcinka może zdradzić odcinek, którego jeszcze nie obejrzałeś."
 
 #. Status message when the home screen settings would not come back from
 #. the server.
@@ -7310,8 +7088,9 @@ msgstr "Nie udało się wczytać ustawień ekranu głównego."
 
 #. Status message confirming the home screen settings reached the server.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/home.py
+#, fuzzy
 msgid "Home screen settings saved."
-msgstr "Zapisano ustawienia ekranu głównego."
+msgstr "Zmiany nie udało się zastosować."
 
 #. Status message when the home screen settings could not be written to the
 #. server.
@@ -7323,7 +7102,7 @@ msgstr "Nie udało się zapisać ustawień ekranu głównego."
 #. server.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/home.py
 msgid "Home screen layout saved."
-msgstr "Zapisano układ ekranu głównego."
+msgstr ""
 
 #. Status message when the order of the home screen rows could not be
 #. written to the server.
@@ -7373,48 +7152,49 @@ msgstr "Skopiuj"
 #. Shown on the Logs tab when nothing has been logged.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/logs.py
 msgid "No log output captured yet."
-msgstr "Nie przechwycono jeszcze żadnych danych dziennika."
+msgstr ""
 
 #. Status message when Copy was pressed on an empty log.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/logs.py
 msgid "There is nothing to copy yet."
-msgstr "Nie ma jeszcze nic do skopiowania."
+msgstr ""
 
 #. Status message confirming the log reached the clipboard. %d is how many
 #. lines.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/logs.py
 #, python-format
 msgid "Copied %d log lines."
-msgstr "Skopiowano %d wierszy dziennika."
+msgstr ""
 
 #. Settings, a short status line after the "Open Config Folder" button did
 #. not manage to open the folder in the system file manager.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/logs.py
+#, fuzzy
 msgid "Could not open the config folder."
-msgstr "Nie można otworzyć folderu konfiguracji."
+msgstr "Nie udało się otworzyć linku."
 
 #. State beside a server in Settings: the application can reach it.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "Connected"
-msgstr "Połączono"
+msgstr ""
 
 #. One-word status in the Servers list: this server answered, but it no
 #. longer accepts the saved login, so the user has to sign in again. The
 #. other states are "Connected", "Offline" and "Different server".
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "Signed out"
-msgstr "Wylogowano"
+msgstr ""
 
 #. One-word status in the Servers list, like "Connected" and "Offline":
 #. something answers at this server's address, but it is not this server.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "Different server"
-msgstr "Inny serwer"
+msgstr ""
 
 #. State beside a server in Settings: the application cannot reach it.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "Offline"
-msgstr "Offline"
+msgstr ""
 
 #. Shown on the connecting screen, and in the dialog "Couldn't connect to
 #. <server>" (on the Servers page, or after Retry in the offline banner),
@@ -7426,20 +7206,17 @@ msgid ""
 "sent to another server unless you choose to. If you reinstalled the server, "
 "you can try anyway."
 msgstr ""
-"Adres %s odpowiada teraz jako inny serwer. Twoje zapisane dane logowania nie "
-"zostaną wysłane do innego serwera, chyba że tak zdecydujesz. Jeśli ponownie "
-"zainstalowałeś serwer, możesz spróbować mimo to."
 
 #. In the same two places, after "Try Anyway" did not work. %s is the saved
 #. server's name.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
-#, python-format
+#, fuzzy, python-format
 msgid ""
 "The server that now answers at the address of %s does not accept the saved "
 "login. To sign in to it, add it as a new server."
 msgstr ""
-"Serwer, który obecnie odpowiada pod adresem %s, nie akceptuje zapisanego "
-"logowania. Aby się na nim zalogować, dodaj go jako nowy serwer."
+"Ten adres należy do innego serwera. Aby się do niego zalogować, dodaj go "
+"jako nowy serwer."
 
 #. Placeholder in the empty field where the name of a new local profile is
 #. typed, in the Users settings. These are this application's own profiles,
@@ -7451,8 +7228,9 @@ msgstr "Nowa nazwa użytkownika…"
 #. Button in the Users settings that creates a new local profile. An
 #. imperative verb phrase.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
+#, fuzzy
 msgid "Add User"
-msgstr "Dodaj użytkownika"
+msgstr "Dodaj serwer"
 
 #. Shown in the Servers settings when this profile has signed in to
 #. nothing.
@@ -7474,8 +7252,6 @@ msgid ""
 "Each user has its own servers and device identity; a locked user needs a PIN "
 "to switch to."
 msgstr ""
-"Każdy użytkownik ma własne serwery i tożsamość urządzenia; zablokowany "
-"użytkownik potrzebuje kodu PIN, aby przełączyć się na niego."
 
 #. Heading of the Servers section of Settings. %s is the name of the local
 #. profile whose servers are listed.
@@ -7493,8 +7269,9 @@ msgstr "Serwery"
 #. Button beside a local profile in Settings that alters its numeric
 #. passcode. An imperative verb phrase.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
+#, fuzzy
 msgid "Change PIN"
-msgstr "Zmień PIN"
+msgstr "Zmiana dźwięku"
 
 #. Button beside a local profile in Settings that gives it a numeric
 #. passcode. An imperative verb phrase.
@@ -7507,7 +7284,7 @@ msgstr "Ustaw kod PIN"
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 #, python-format
 msgid "Delete user %s and its saved logins?"
-msgstr "Usunąć użytkownika %s i jego zapisane dane logowania?"
+msgstr ""
 
 # seeded from jellyfin-web: DeleteUser
 #. Title of the dialog that removes a local profile.
@@ -7519,12 +7296,12 @@ msgstr "Usuń użytkownika"
 #. Lower case, a small caption rather than a sentence.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "active"
-msgstr "aktywny"
+msgstr ""
 
 #. Settings > Servers: a button on each server row, and the title of the dialog it opens. The server's address on the home network, tried before its usual one.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "Local Address"
-msgstr "Adres lokalny"
+msgstr ""
 
 #. Question in the dialog that forgets a server. %s is the server's name.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
@@ -7541,32 +7318,32 @@ msgstr "Usuń serwer"
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 #, python-format
 msgid "Local: %s"
-msgstr "Lokalny: %s"
+msgstr ""
 
 #. Checkbox beside a server in Settings, letting that server's new episodes
 #. be fetched automatically.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "Auto-download"
-msgstr "Automatyczne pobieranie"
+msgstr ""
 
 #. Status message when a reconnect to a server is already under way: the user
 #. pressed Retry a second time, or something else (the periodic health check)
 #. was already connecting to it.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "Already reconnecting."
-msgstr "Już ponownie łączę."
+msgstr ""
 
 #. Status message after a manual retry succeeded. %s is the server's name.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
-#, python-format
+#, fuzzy, python-format
 msgid "Connected to %s."
-msgstr "Połączono z %s."
+msgstr "Połącz się z Jellyfin"
 
 #. Status message while a manual retry is running. %s is the server's name.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
-#, python-format
+#, fuzzy, python-format
 msgid "Connecting to %s…"
-msgstr "Łączenie z %s…"
+msgstr "Łączenie…"
 
 #. Body of the dialog shown when a server could not be reached. %s is the
 #. server's name. This is the version for a server that IS reachable and
@@ -7577,8 +7354,6 @@ msgid ""
 "%s answered, but it no longer accepts the saved login. Signing in again "
 "keeps its downloads and settings."
 msgstr ""
-"%s odpowiedział, ale nie akceptuje już zapisanych danych logowania. Ponowne "
-"zalogowanie zachowa jego pobrane pliki i ustawienia."
 
 #. Body of the same dialog, for a server that did not respond at all. %s is
 #. the server's name.
@@ -7588,14 +7363,12 @@ msgid ""
 "%s did not answer. It may be switched off, or this machine may not be able "
 "to reach it right now."
 msgstr ""
-"%s nie odpowiedział. Może być wyłączony lub ta maszyna może nie mieć teraz "
-"do niego dostępu."
 
 #. Title of that dialog. %s is the server's name.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
-#, python-format
+#, fuzzy, python-format
 msgid "Couldn't connect to %s"
-msgstr "Nie można połączyć z %s"
+msgstr "Nie można połączyć się z serwerem."
 
 #. Local Address dialog: explanation. %s is the server's usual (often internet) address.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
@@ -7605,14 +7378,11 @@ msgid ""
 "not go out to the internet and back. Leave it empty to always use the "
 "address above."
 msgstr ""
-"Wypróbowywany przed %s, gdy odpowiada jako ten serwer, dzięki czemu "
-"odtwarzanie w domu nie wychodzi do internetu i z powrotem. Pozostaw puste, "
-"aby zawsze używać powyższego adresu."
 
 #. Local Address dialog: checkbox label. Consent to use a plain http address on the home network when the server's usual address is https.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "Allow an unencrypted connection on my local network"
-msgstr "Zezwól na niezaszyfrowane połączenie w mojej sieci lokalnej"
+msgstr ""
 
 #. Local Address dialog: the note under the unencrypted-connection checkbox.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
@@ -7622,45 +7392,42 @@ msgid ""
 "network. On another network, a device could pose as your server and receive "
 "your sign-in."
 msgstr ""
-"Tylko dla adresu http i tylko jeśli jest numeryczny. To połączenie nie jest "
-"szyfrowane: Twoje logowanie i to, co oglądasz, mogą być odczytane w tej "
-"sieci. W innej sieci urządzenie mogłoby podszyć się pod Twój serwer i "
-"przechwycić Twoje logowanie."
 
 #. Local Address dialog: error when the address typed belongs to another Jellyfin server.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "That address answered as a different server."
-msgstr "Ten adres odpowiedział jako inny serwer."
+msgstr ""
 
 #. Local Address dialog: generic error after Save.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
+#, fuzzy
 msgid "The local address could not be saved."
-msgstr "Nie można zapisać adresu lokalnego."
+msgstr "Nie udało się zapisać kodu PIN."
 
 #. Status line after saving a local address that did not respond (e.g. typed while away from home).
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "Saved. It is not answering right now, and will be used when it does."
-msgstr "Zapisano. Teraz nie odpowiada, ale zostanie użyty, gdy zacznie."
+msgstr ""
 
 #. Status message when forgetting a server failed.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "The server could not be removed."
-msgstr "Nie udało się usunąć serwera."
+msgstr ""
 
 #. Status message when creating a local profile failed.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "That user could not be added."
-msgstr "Nie udało się dodać tego użytkownika."
+msgstr ""
 
 #. Title of the dialog that changes a local profile's name.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "Rename User"
-msgstr "Zmień nazwę użytkownika"
+msgstr ""
 
 #. Status message when changing a local profile's name failed.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "That user could not be renamed."
-msgstr "Nie udało się zmienić nazwy tego użytkownika."
+msgstr ""
 
 # seeded from jellyfin-web: LabelYear
 #. Column heading in a library shown as a list: the item's release year.
@@ -7671,7 +7438,7 @@ msgstr "Rok"
 #. Column heading in a library shown as a list: how long the item runs.
 #: jellyfin_mpv_shim/mpvtk_browser/tile_renderer.py
 msgid "Length"
-msgstr "Długość"
+msgstr ""
 
 # seeded from jellyfin-web: Artist
 #. Column heading in a music track table: who performs the track.
@@ -7696,39 +7463,45 @@ msgstr "Odtwarzaj od początku"
 #. Action on an item's menu that puts it directly after what is playing
 #. now. An imperative verb phrase.
 #: jellyfin_mpv_shim/mpvtk_browser/tiles.py
+#, fuzzy
 msgid "Play next"
-msgstr "Odtwórz następne"
+msgstr "Liczba odtworzeń"
 
 # seeded from jellyfin-web: Unplayed
 #. Action on an item's menu that tells the server it has not been watched.
 #. An imperative verb phrase.
 #: jellyfin_mpv_shim/mpvtk_browser/tiles.py
+#, fuzzy
 msgid "Mark unplayed"
-msgstr "Oznacz jako nieobejrzane"
+msgstr "Nieodtwarzane"
 
 #. Action on an item's menu that tells the server it has been watched. An
 #. imperative verb phrase.
 #: jellyfin_mpv_shim/mpvtk_browser/tiles.py
+#, fuzzy
 msgid "Mark played"
-msgstr "Oznacz jako obejrzane"
+msgstr "Zakończ i zaznacz jako nieobejrzane"
 
 #. Action on an item's menu that opens the playlist chooser. An imperative
 #. verb phrase.
 #: jellyfin_mpv_shim/mpvtk_browser/tiles.py
+#, fuzzy
 msgid "Add to playlist"
-msgstr "Dodaj do playlisty"
+msgstr "Usuń serwer"
 
 #. Action on an item's menu, and the title of the dialog it opens, taking
 #. the item out of the playlist being viewed. An imperative verb phrase.
 #: jellyfin_mpv_shim/mpvtk_browser/tiles.py
+#, fuzzy
 msgid "Remove from playlist"
-msgstr "Usuń z playlisty"
+msgstr "Usuń serwer"
 
 #. Action on an item's menu, and the title of the dialog it opens, taking
 #. the item out of the collection being viewed. An imperative verb phrase.
 #: jellyfin_mpv_shim/mpvtk_browser/tiles.py
+#, fuzzy
 msgid "Remove from collection"
-msgstr "Usuń z kolekcji"
+msgstr "Usuń serwer"
 
 #. Question in the confirmation dialog. %s is the item's name.
 #: jellyfin_mpv_shim/mpvtk_browser/tiles.py
@@ -7746,7 +7519,7 @@ msgstr "Usunąć %s z tej kolekcji?"
 #. found no playable item inside.
 #: jellyfin_mpv_shim/mpvtk_browser/tiles.py
 msgid "There is nothing here to queue."
-msgstr "Nie ma tu nic do dodania do kolejki."
+msgstr ""
 
 #. How a clock time is assembled on a twelve-hour clock. {time} is like
 #. "8:30" and {period} is the translation of AM or PM. Reorder them, or
@@ -7755,14 +7528,14 @@ msgstr "Nie ma tu nic do dodania do kolejki."
 #, python-brace-format
 msgctxt "12-hour clock"
 msgid "{time} {period}"
-msgstr "{time} {period}"
+msgstr ""
 
 #. The morning half of a twelve-hour clock, as in "8:30 AM". Many languages
 #. have their own marker; some drop it and use a 24-hour clock instead.
 #: jellyfin_mpv_shim/mpvtk_browser/timefmt.py
 msgctxt "12-hour clock"
 msgid "AM"
-msgstr "AM"
+msgstr ""
 
 #. The afternoon half of a twelve-hour clock, as in "8:30 PM". Many
 #. languages have their own marker; some drop it and use a 24-hour clock
@@ -7770,7 +7543,7 @@ msgstr "AM"
 #: jellyfin_mpv_shim/mpvtk_browser/timefmt.py
 msgctxt "12-hour clock"
 msgid "PM"
-msgstr "PM"
+msgstr ""
 
 # seeded from jellyfin-web: Search
 #. Tooltip of the navigation bar's search button. A verb.
@@ -7784,12 +7557,12 @@ msgstr "Szukaj"
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
 #, python-format
 msgid "%s (needs reconnect)"
-msgstr "%s (wymaga ponownego połączenia)"
+msgstr ""
 
 #. Tooltip of the window button that hides the window to the taskbar.
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
 msgid "Minimize"
-msgstr "Minimalizuj"
+msgstr ""
 
 # seeded from jellyfin-web: LabelRestore
 #. Tooltip of the window button that returns a maximized window to its
@@ -7800,14 +7573,15 @@ msgstr "Przywróć"
 
 #. Tooltip of the window button that fills the screen with the window.
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
+#, fuzzy
 msgid "Maximize"
-msgstr "Maksymalizuj"
+msgstr "Maksimum"
 
 #. Tooltip of the grip in the window's bottom corner that drags the window
 #. larger or smaller. A verb.
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
 msgid "Resize"
-msgstr "Zmień rozmiar"
+msgstr ""
 
 # seeded from jellyfin-web: Home
 #. Name of the home screen, on the navigation bar's Home button and as the
@@ -7839,7 +7613,7 @@ msgstr "Użytkownik"
 #. Placeholder in the empty search field on the navigation bar.
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
 msgid "Search…"
-msgstr "Szukaj…"
+msgstr ""
 
 #. Banner shown when settings were changed that only take effect after the
 #. application is started again. %s is a comma-separated list of those
@@ -7847,14 +7621,15 @@ msgstr "Szukaj…"
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
 #, python-format
 msgid "Restart to apply: %s"
-msgstr "Uruchom ponownie, aby zastosować: %s"
+msgstr ""
 
 # seeded from jellyfin-web: Restart
 #. Button on the restart banner that closes and reopens the application
 #. immediately. An imperative verb.
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
+#, fuzzy
 msgid "Restart Now"
-msgstr "Uruchom ponownie teraz"
+msgstr "Ponowne uruchomienie"
 
 #. Button on the banner asking for a restart, putting it off for now. It
 #. carries a context because the update banner has a button of the same
@@ -7862,7 +7637,7 @@ msgstr "Uruchom ponownie teraz"
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
 msgctxt "Restart banner"
 msgid "Later"
-msgstr "Później"
+msgstr ""
 
 #. Banner announcing a newer release, shown inside a Flatpak where the
 #. desktop's own updater installs it. %s is the version number; the quoted
@@ -7870,25 +7645,26 @@ msgstr "Później"
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
 #, python-format
 msgid "Update available: %s — run “flatpak update”"
-msgstr "Dostępna aktualizacja: %s — uruchom „flatpak update”"
+msgstr ""
 
 #. Banner announcing a newer release of this application. %s is the version
 #. number.
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
 #, python-format
 msgid "Update available: %s"
-msgstr "Dostępna aktualizacja: %s"
+msgstr ""
 
 #. Button on the update banner that opens the release notes. The ellipsis
 #. means it opens something else.
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
 msgid "Details…"
-msgstr "Szczegóły…"
+msgstr ""
 
 #. Button on the update banner that puts the notice off for now, so it
 #. returns next time. "Not now", not a direction in time. Two other buttons
 #. use the same English word in other senses and carry their own contexts.
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
+#, fuzzy
 msgctxt "update banner"
 msgid "Later"
 msgstr "Później"
@@ -7897,31 +7673,32 @@ msgstr "Później"
 #. imperative verb.
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
 msgid "Ignore"
-msgstr "Ignoruj"
+msgstr ""
 
 #. Tooltip of the update banner's Ignore button.
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
 msgid "Do not mention this version again"
-msgstr "Nie wspominaj ponownie o tej wersji"
+msgstr ""
 
 #. Banner across the top of the library after something the user asked
 #. for failed because the server could not be reached. Followed by the
 #. "Retry" and "Go Offline" buttons.
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
 msgid "The server isn't answering."
-msgstr "Serwer nie odpowiada."
+msgstr ""
 
 #. Button on the "server isn't answering" banner: browse only what is
 #. downloaded to this computer instead.
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
+#, fuzzy
 msgid "Go Offline"
-msgstr "Przejdź do trybu offline"
+msgstr "Pracuj offline"
 
 #. Banner shown when no server could be reached and only downloaded items
 #. are listed.
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
 msgid "Offline — showing what's available."
-msgstr "Offline — wyświetlanie tego, co dostępne."
+msgstr ""
 
 #. Button on the offline banner that opens the server settings. An
 #. imperative verb phrase.
@@ -7934,33 +7711,33 @@ msgstr "Konfiguruj serwery"
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
 #, python-format
 msgid "Downloading %(name)s — %(n)d remaining"
-msgstr "Pobieranie %(name)s — pozostało %(n)d"
+msgstr ""
 
 #. Bar along the bottom while items are being fetched and the current one
 #. has no name. %(n)d is how many are still queued.
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
 #, python-format
 msgid "Downloading — %(n)d remaining"
-msgstr "Pobieranie — pozostało %(n)d"
+msgstr ""
 
 #. Button on the downloading bar that opens the downloads page. An
 #. imperative verb phrase.
 #: jellyfin_mpv_shim/mpvtk_browser/window_chrome.py
 msgid "View Downloads"
-msgstr "Pokaż pobierania"
+msgstr ""
 
 #. Stands in for a value the player could not report, on the playback
 #. controls. Lower case, because it appears inside a line rather than
 #. starting one.
 #: jellyfin_mpv_shim/osc_bridge.py
 msgid "unknown"
-msgstr "nieznane"
+msgstr ""
 
 #. Entry on the settings menu of the classic on-screen controls, opening
 #. MPV's own statistics overlay.
 #: jellyfin_mpv_shim/osc_bridge.py
 msgid "Playback Data"
-msgstr "Dane odtwarzania"
+msgstr ""
 
 #. Marker beside a quality option on the playback controls, meaning the
 #. server would re-encode the video to reach it. A noun here.
@@ -7971,8 +7748,9 @@ msgstr "Transkoduj"
 #. First entry of a video profile list for a narrower scope, meaning "stop
 #. overriding and follow the wider setting".
 #: jellyfin_mpv_shim/osc_bridge.py jellyfin_mpv_shim/video_profile.py
+#, fuzzy
 msgid "Use the default"
-msgstr "Użyj domyślnego"
+msgstr "Motyw domyślny"
 
 #. Value shown beside the SyncPlay row on the playback controls when this
 #. device is watching in sync with a group.
@@ -8001,7 +7779,7 @@ msgstr ""
 #. "Could not play this item: <title> — "; "it" is that item.
 #: jellyfin_mpv_shim/player.py
 msgid "The server stopped sending it partway through."
-msgstr "Serwer przestał je wysyłać w trakcie."
+msgstr ""
 
 #. Shown over the video when playback reaches the end of a downloaded
 #. episode and the one after it is not on this device.
@@ -8064,10 +7842,6 @@ msgid ""
 "sandbox discards it. Keep them in the app's own folder, or grant the app "
 "access to the folder with Flatseal or `flatpak override --filesystem`."
 msgstr ""
-"Pobrania przechowywane w tym folderze zostaną utracone po zamknięciu "
-"aplikacji: piaskownica Flatpak go odrzuca. Przechowuj je we własnym folderze "
-"aplikacji lub przyznaj aplikacji dostęp do folderu za pomocą Flatseal albo "
-"`flatpak override --filesystem`."
 
 #. Shown in the Downloads settings when the user presses the button that
 #. moves the download folder, and the move is refused. The saved logins
@@ -8077,8 +7851,6 @@ msgstr ""
 #: jellyfin_mpv_shim/sync/manager.py
 msgid "Downloads are unavailable: the saved logins could not be read."
 msgstr ""
-"Pobieranie jest niedostępne: nie udało się odczytać zapisanych danych "
-"logowania."
 
 #. Error when the folder chosen for downloads is the one already in use.
 #: jellyfin_mpv_shim/sync/manager.py
@@ -8101,19 +7873,17 @@ msgstr ""
 msgid ""
 "That folder is inside the current download folder. Choose one outside it."
 msgstr ""
-"Ten folder znajduje się wewnątrz bieżącego folderu pobierania. Wybierz "
-"folder poza nim."
 
 #. Error when the folder chosen for downloads could not be opened.
 #: jellyfin_mpv_shim/sync/manager.py
 msgid "Can't read that folder. Check the path and its permissions."
-msgstr "Nie można odczytać tego folderu. Sprawdź ścieżkę i jej uprawnienia."
+msgstr ""
 
 #. Error when the folder chosen for downloads already holds this
 #. application's files.
 #: jellyfin_mpv_shim/sync/manager.py
 msgid "That folder already contains downloads. Choose an empty folder."
-msgstr "Ten folder już zawiera pobrania. Wybierz pusty folder."
+msgstr ""
 
 #. Error when the folder chosen for downloads holds other files, which this
 #. application would take charge of.
@@ -8122,14 +7892,11 @@ msgid ""
 "That folder isn't empty. Choose an empty folder — the download folder is "
 "managed by this app and anything else in it can be moved or removed."
 msgstr ""
-"Ten folder nie jest pusty. Wybierz pusty folder — folder pobierania jest "
-"zarządzany przez tę aplikację, a wszystko inne w nim może zostać "
-"przeniesione lub usunięte."
 
 #. Error when the folder chosen for downloads could not be made.
 #: jellyfin_mpv_shim/sync/manager.py
 msgid "Can't create that folder. Check the path and its permissions."
-msgstr "Nie można utworzyć tego folderu. Sprawdź ścieżkę i jej uprawnienia."
+msgstr ""
 
 #. Shown after choosing a new download folder the app cannot write into --
 #. another account's folder, or a read-only disk. Nothing has been moved.
@@ -8138,15 +7905,12 @@ msgid ""
 "This app isn't allowed to write to that folder. Pick one you own, or change "
 "its permissions, and try again."
 msgstr ""
-"Ta aplikacja nie ma uprawnień do zapisu w tym folderze. Wybierz folder, "
-"którego jesteś właścicielem, lub zmień jego uprawnienia i spróbuj ponownie."
 
 #. Error when the download folder was changed while a transfer is still
 #. ending.
 #: jellyfin_mpv_shim/sync/manager.py
 msgid "A download is still finishing. Wait for it to stop, then try again."
 msgstr ""
-"Pobieranie wciąż się kończy. Poczekaj, aż się zakończy, i spróbuj ponownie."
 
 #. Error when the disk holding the chosen folder is too small for what is
 #. already downloaded.
@@ -8155,8 +7919,6 @@ msgid ""
 "There isn't enough space on that drive to move the downloads. Free some "
 "space and try again — nothing was moved."
 msgstr ""
-"Na tym dysku brakuje miejsca na przeniesienie pobrań. Zwolnij trochę miejsca "
-"i spróbuj ponownie — nic nie zostało przeniesione."
 
 #. The same problem, discovered part way through the move rather than
 #. before it started. Past tense for that reason. Nothing was lost.
@@ -8165,8 +7927,6 @@ msgid ""
 "This app wasn't allowed to write to that folder. The downloads were left in "
 "place; check the folder's permissions and try again."
 msgstr ""
-"Ta aplikacja nie miała uprawnień do zapisu w tym folderze. Pobrania "
-"pozostały na miejscu; sprawdź uprawnienia folderu i spróbuj ponownie."
 
 #. Error when relocating the downloads did not finish, saying nothing was
 #. lost.
@@ -8175,8 +7935,6 @@ msgid ""
 "Moving the downloads failed. They were left in place; the download folder "
 "was not changed."
 msgstr ""
-"Przenoszenie pobrań nie powiodło się. Pozostały na miejscu; folder "
-"pobierania nie został zmieniony."
 
 #. Error when the watch-together group asked for is gone.
 #: jellyfin_mpv_shim/syncplay.py
@@ -8203,9 +7961,9 @@ msgstr "Odmówiono dostępu do biblioteki SyncPlay."
 #. started it; the possessive ending is English and should be rendered
 #. however the language marks possession.
 #: jellyfin_mpv_shim/syncplay.py
-#, python-brace-format
+#, fuzzy, python-brace-format
 msgid "{0}'s group"
-msgstr "Grupa użytkownika {0}"
+msgstr "Grupa {0}"
 
 #. Shown over the video while SyncPlay speeds playback slightly to catch up
 #. with the group. {0} is the speed multiplier. The name is SyncPlay's own
@@ -8269,9 +8027,6 @@ msgid ""
 "KStatusNotifierItem Support\" extension to get one, or turn on \"Allow "
 "Background\" in Settings to run without a window anyway."
 msgstr ""
-"GNOME nie rysuje samodzielnie zasobnika systemowego. Zainstaluj rozszerzenie "
-"„AppIndicator and KStatusNotifierItem Support”, aby go uzyskać, lub włącz „"
-"Zezwalaj na działanie w tle” w Ustawieniach, aby działać bez okna."
 
 #. Warning shown when no tray icon could be created. "Allow Background" is
 #. a setting on this application's Settings screen; keep it matching that
@@ -8281,14 +8036,12 @@ msgid ""
 "No system tray is running on this desktop. Turn on \"Allow Background\" in "
 "Settings to run without a window anyway."
 msgstr ""
-"Na tym pulpicie nie działa żaden zasobnik systemowy. Włącz „Zezwalaj na "
-"działanie w tle” w Ustawieniach, aby działać bez okna."
 
 #. Entry on this application's system tray menu that brings the window up.
 #. An imperative verb phrase.
 #: jellyfin_mpv_shim/tray.py
 msgid "Show Library Browser"
-msgstr "Pokaż przeglądarkę biblioteki"
+msgstr ""
 
 #. Entry on this application's system tray menu, on Windows, that reveals
 #. the terminal window. An imperative verb phrase.
@@ -8318,41 +8071,41 @@ msgstr ""
 #. exists. {0} is the version number and the quoted text a shell command.
 #. Keep the line break.
 #: jellyfin_mpv_shim/update_check.py
-#, python-brace-format
+#, fuzzy, python-brace-format
 msgid ""
 "MPV Shim v{0} Update Available\n"
 "Run \"flatpak update\" to install it."
 msgstr ""
-"Dostępna aktualizacja MPV Shim v{0}\n"
-"Uruchom „flatpak update”, aby ją zainstalować."
+"MPV Shim v{0} Aktualizacja Dostępna\n"
+"Otwórz menu (naciśnij c), aby uzyskać szczegółowe informacje."
 
 #. Marker beside the local profile used when none is chosen, in the
 #. terminal's user list. Lower case and bracketed, appended after a name.
 #: jellyfin_mpv_shim/users.py
 msgid "(default)"
-msgstr "(domyślne)"
+msgstr ""
 
 #. Terminal menu entry that creates a local profile of this application.
 #: jellyfin_mpv_shim/users.py
 msgid "New User"
-msgstr "Nowy użytkownik"
+msgstr ""
 
 #. Printed in the terminal when the profile asked to be deleted is the one
 #. in use.
 #: jellyfin_mpv_shim/users.py
 msgid "Switch to another user before deleting this one."
-msgstr "Przełącz na innego użytkownika przed usunięciem tego."
+msgstr ""
 
 #. Printed in the terminal when deleting the last remaining local profile
 #. was refused.
 #: jellyfin_mpv_shim/users.py
 msgid "At least one user is required."
-msgstr "Wymagany jest co najmniej jeden użytkownik."
+msgstr ""
 
 #. Printed in the terminal when the named local profile does not exist.
 #: jellyfin_mpv_shim/users.py
 msgid "User not found."
-msgstr "Nie znaleziono użytkownika."
+msgstr ""
 
 #. Stands in for a track's language when the file does not say.
 #. Deliberately clipped to four characters, because it sits inside a track
@@ -8421,38 +8174,40 @@ msgstr "Anime4K x2 percepcyjne + deblur (dla HD)"
 #. the bracketed words say what it does.
 #: jellyfin_mpv_shim/video_profile.py
 msgid "ArtCNN (Denoise + Sharpen)"
-msgstr "ArtCNN (odszumianie + wyostrzanie)"
+msgstr ""
 
 #. Name of a video shader profile. The bracketed code is the model's own
 #. name; leave it as it is.
 #: jellyfin_mpv_shim/video_profile.py
 msgid "ArtCNN High (C4F32)"
-msgstr "ArtCNN High (C4F32)"
+msgstr ""
 
 #. Name of the widest video-profile scope: the profile used when nothing
 #. narrower is set.
 #: jellyfin_mpv_shim/video_profile.py
+#, fuzzy
 msgid "Default (all media)"
-msgstr "Domyślny (wszystkie multimedia)"
+msgstr "Domyślnie (automatycznie)"
 
 #. Name of a video-profile scope: the profile applies to everything in the
 #. library being viewed.
 #: jellyfin_mpv_shim/video_profile.py
 msgid "This Library"
-msgstr "Ta biblioteka"
+msgstr ""
 
 # seeded from jellyfin-web: Series
 #. Name of a video-profile scope: the profile applies to every episode of
 #. this series.
 #: jellyfin_mpv_shim/video_profile.py
+#, fuzzy
 msgid "This Series"
-msgstr "Ten serial"
+msgstr "Seriale"
 
 #. Shown for a video-profile scope that has no profile of its own, so it
 #. follows a wider one.
 #: jellyfin_mpv_shim/video_profile.py
 msgid "Not set"
-msgstr "Nie ustawiono"
+msgstr ""
 
 #. Marks which video-profile scope is actually deciding right now. {0} is
 #. that scope's name; the arrow is drawn from plain characters and should
@@ -8460,13 +8215,14 @@ msgstr "Nie ustawiono"
 #: jellyfin_mpv_shim/video_profile.py
 #, python-brace-format
 msgid "{0}  <-- in effect"
-msgstr "{0}  <-- obowiązuje"
+msgstr ""
 
 #. Title of the in-player screen that chooses a video profile per scope. A
 #. video profile is a saved set of MPV shader and rendering options.
 #: jellyfin_mpv_shim/video_profile.py
+#, fuzzy
 msgid "Video Playback Profile"
-msgstr "Profil odtwarzania wideo"
+msgstr "Profile odtwarzania wideo"
 
 #. Title of the in-player submenu listing the shader profiles that can be
 #. applied.
