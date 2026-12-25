@@ -370,9 +370,18 @@ class CastMixin:
                 rating = data.get("rating") or ""
                 url = data.get("backdrop_url")
 
-            backdrop = self._get_backdrop(url)
-            if backdrop is not None:
-                canvas = apply_dark_gradient(scale_to_cover(backdrop, w, h))
+            from ..conf import settings
+            
+            if getattr(settings, "cast_backdrop_enabled", True):
+                if settings.cast_backdrop_image is None:
+                    backdrop = self._get_backdrop(url)
+                else:
+                    from ..utils import get_resource
+                    backdrop = Image.open(get_resource(settings.cast_backdrop_image))
+                if backdrop is not None:
+                    canvas = apply_dark_gradient(scale_to_cover(backdrop, w, h))
+                else:
+                    canvas = Image.new("RGBA", (w, h), (18, 18, 20, 255))
             else:
                 canvas = Image.new("RGBA", (w, h), (18, 18, 20, 255))
 

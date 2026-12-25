@@ -119,6 +119,11 @@ TRICKPLAY_DEPENDENT = ("trickplay_fast_mode",)
 #: nothing under Unset or Custom -- and Custom is the default.
 LANGUAGE_PRESET_DEPENDENT = ("preferred_language",)
 
+# Only useful when running in headless mode
+HEADLESS_DEPENDENT = ("cast_backdrop_enabled",)
+# Only useful when cast background image enabled
+HEADLESS_BACKGROUND_DEPENDENT = ("cast_backdrop_image",)
+
 
 def language_preset_builds_rules():
     """Whether the chosen `language_preference` writes rules, and so reads
@@ -367,6 +372,8 @@ RESTART_REQUIRED = frozenset({
     # One-way doors: both change what the app is at startup rather than what
     # it is doing.
     "enable_gui", "headless",
+    # only relevant to a feature that requires an app restart to use.
+    "cast_backdrop_enabled", "cast_backdrop_image"
     # player.py picks its backend at import time.
     "mpv_ext", "mpv_ext_path", "mpv_ext_ipc", "mpv_ext_start",
     "mpv_ext_no_ovr", "mpv_ext_start_retries", "mpv_ext_start_retry_delay_ms",
@@ -727,6 +734,8 @@ LABEL_OVERRIDES = {
     "reader_justify": _("Justify Text"),
     "comic_fit": _("Comic Reading Mode"),
     "headless": _("Cast-target mode (no library browsing)"),
+    "cast_backdrop_enabled": _("Cast-target backdrop"),
+    "cast_backdrop_image": _("Path to cast-target backdrop"),
     "display_mirror_summon": _("Casting Opens the Library Browser"),
     "browser_fullscreen": _("Fullscreen Library Browser"),
     "browse_block_keys": _("Block Player Keybinds While Browsing"),
@@ -985,6 +994,11 @@ NOTES = {
         "tray icon the only way back is to edit conf.json. This is for a "
         "shared TV nobody should be able to browse from; for an ordinary cast "
         "target, use the Interface settings."),
+    "cast_backdrop_image": _(
+        "What image to show when the client is idling."
+        "If blank, a random image from the"
+        "server's backdrops will be selected. Otherwise, enter a path "
+        "to an image file"),
     # Says what it is for, not what it is called. "Client-side decorations"
     # is the right term and means nothing to the person whose window has no
     # close button; the note has to be recognisable from the symptom.
@@ -1249,7 +1263,8 @@ def sections(tab=None):
                | set(TRAY_DEPENDENT) | set(BACKGROUND_DEPENDENT)
                | set(HUD_ONLY) | set(TRICKPLAY_DEPENDENT)
                | set(LANGUAGE_PRESET_DEPENDENT)
-               | {"audio_exclusive"})
+               | {"audio_exclusive"} | set(HEADLESS_DEPENDENT)
+               | set(HEADLESS_BACKGROUND_DEPENDENT))
     out = []
     try:
         shown = set(visible_passthrough_keys())
@@ -1265,6 +1280,10 @@ def sections(tab=None):
         shown.update(TRICKPLAY_DEPENDENT)
     if language_preset_builds_rules():
         shown.update(LANGUAGE_PRESET_DEPENDENT)
+    if settings.headless:
+        shown.update(HEADLESS_DEPENDENT)
+    if settings.cast_backdrop_enabled:
+        shown.update(HEADLESS_BACKGROUND_DEPENDENT)
     keep_running = "close_to_tray" if tray_available() else "allow_background"
     shown.add(keep_running)
     if getattr(settings, keep_running, False):
@@ -1338,6 +1357,8 @@ SEARCH_ALIASES = {
     # words somebody who has never read the server's docs types. "scrubbing"
     # rather than "scrub", since matching is directional.
     "thumbnail_enable": "scrubbing seeking bif chapter",
+    "headless": "cast",
+    "cast_backdrop_enabled": "background idle",
 }
 
 

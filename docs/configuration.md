@@ -506,6 +506,12 @@ settings**.
     Without a tray icon the way back is editing `conf.json`.
   - For an ordinary "wait in the background for casts" setup you don't need this: use
     `close_to_tray` (or `allow_background`), `start_minimized` and `fullscreen`.
+- `cast_backdrop_enabled` - Whether to now to show an image on the "Ready to cast" screen. Default: `true`.
+  - Only relevant when running with `headless` set to `true`.
+- `cast_backdrop_image` - Path to pull the "Ready to cast" background image from.
+  - When empty `""` or `null` a random image of type `backdrop` will be pulled from the Jellyfin server.
+  - When filled out, this path will be loaded as an image.
+  - Only relevant when running with `headless` and `cast_backdrop_enabled` set to `true`
 - `connect_retry_mins` - At launch, keep retrying the server this many minutes before showing
   the login screen. Default: `0`
 - `health_check_interval` - Seconds between server connection checks; `null` disables them.
