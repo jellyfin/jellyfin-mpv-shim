@@ -7,8 +7,8 @@ msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-12-21 00:05-0500\n"
-"PO-Revision-Date: 2026-12-25 06:00+0000\n"
-"Last-Translator: Niels van Velzen <git@ndat.nl>\n"
+"PO-Revision-Date: 2026-12-27 11:29+0000\n"
+"Last-Translator: Translation expert <eleceng4ever@hotmail.com>\n"
 "Language-Team: Arabic <https://translate.jellyfin.org/projects/jellyfin/"
 "jellyfin-mpv-shim/ar/>\n"
 "Language: ar\n"
@@ -168,9 +168,8 @@ msgstr "إضافة خادم آخر؟"
 #. Shown on the sign-in page and in the Local Address dialog: they cannot be used until the sign-in that is already running has finished.
 #: jellyfin_mpv_shim/clients.py jellyfin_mpv_shim/mpvtk_browser/auth.py
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
-#, fuzzy
 msgid "Another sign-in is still in progress."
-msgstr "تحرّك ما قيد التشغيل فعليا."
+msgstr "هناك تسجيل دخول آخر قيد التنفيذ."
 
 #. Printed in the terminal when the Jellyfin server could not be reached.
 #: jellyfin_mpv_shim/clients.py
@@ -1059,9 +1058,8 @@ msgstr "توصيل…"
 
 #. Error on the sign-in page: the sign-in was given up on after 30 seconds.
 #: jellyfin_mpv_shim/mpvtk_browser/auth.py
-#, fuzzy
 msgid "The server took too long to answer."
-msgstr "الخادم لا يستجيب."
+msgstr "استغرق الخادم وقتًا طويلاً للاستجابة."
 
 #. Heading above the list of servers already signed in to, on the sign-in
 #. page.
@@ -1201,9 +1199,8 @@ msgstr "العمل دون اتصال"
 #. "Retry", and in the "Couldn't connect to" dialog, in its place.
 #: jellyfin_mpv_shim/mpvtk_browser/auth.py
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
-#, fuzzy
 msgid "Try Anyway"
-msgstr "جرب ثانية"
+msgstr "جرب على أي حال"
 
 #. Shown when Work Offline was pressed but nothing has been downloaded to
 #. this device.
@@ -1255,17 +1252,15 @@ msgstr "اختر الوسائط الخاصة بك في Jellyfin وقم بتشغ�
 #. series, season, album, book or TV programme), shown once the full description is open; collapses it back to a few
 #. lines.
 #: jellyfin_mpv_shim/mpvtk_browser/components/chrome.py
-#, fuzzy
 msgid "Show less"
-msgstr "عناوين العرض"
+msgstr "عرض أقل"
 
 #. Small text button under an item's description on its page (a film,
 #. series, season, album, book or TV programme), shown when a long description has been cut to a few lines; opens the
 #. rest of it.
 #: jellyfin_mpv_shim/mpvtk_browser/components/chrome.py
-#, fuzzy
 msgid "Show more"
-msgstr "إظهار وحدة التحكم"
+msgstr "عرض المزيد"
 
 # seeded from jellyfin-web: HeaderCastAndCrew
 #. Heading over the actors and film-makers on an item's page. Jellyfin Web
@@ -2125,7 +2120,7 @@ msgstr "فقط أعلى من 1080p"
 #. range; keep the abbreviation.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Only for SDR video"
-msgstr ""
+msgstr "فيديو فقط لـ SDR"
 
 #. Choice in the "Hardware Decoding" dropdown (Settings > Playback >
 #. Playback); stored as "auto".
@@ -2550,33 +2545,32 @@ msgstr "OpenGL (متوافق)"
 #. A choice in the "audio_downmix" (Stereo Downmix) dropdown, Settings > Playback >
 #. Audio: let the MPV player mix surround to stereo itself. "MPV" is a name.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
-#, fuzzy
 msgid "MPV (default)"
-msgstr "MPV افتراضي"
+msgstr "MPV (افتراضي)"
 
 #. A choice in the "audio_downmix" (Stereo Downmix) dropdown: a named downmix
 #. algorithm the Jellyfin server also offers. A proper name; normally untranslated.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Dave750"
-msgstr ""
+msgstr "Dave750"
 
 #. A choice in the "audio_downmix" (Stereo Downmix) dropdown: the Jellyfin
 #. server's downmix that keeps speech loud. Translate as Jellyfin does.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Nightmode Dialogue"
-msgstr ""
+msgstr "حوار الوضع الليلي"
 
 #. A choice in the "audio_downmix" (Stereo Downmix) dropdown: the downmix
 #. defined by the standard RFC 7845. Normally untranslated.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "RFC 7845"
-msgstr ""
+msgstr "RFC 7845"
 
 #. A choice in the "audio_downmix" (Stereo Downmix) dropdown: the Dolby AC-4
 #. downmix coefficients. Normally untranslated.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "AC-4"
-msgstr ""
+msgstr "AC-4"
 
 #. Choice in the "Audio Output Mode" dropdown (Settings > Playback >
 #. Audio); stored as "auto".
@@ -2910,7 +2904,7 @@ msgstr "نظام توقيت ال 12 ساعة"
 #. description show before the rest is hidden.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Description Lines"
-msgstr ""
+msgstr "سطور الوصف"
 
 #. Label of the dropdown for the "grid_fill" setting (Settings > Browse >
 #. Library Browser).
@@ -2988,7 +2982,7 @@ msgstr "حظر اختصارات المشغل اثناء الاستعراض"
 #. Settings > General > This Device: checkbox label. Turns on scrolling lists by dragging them, for touch screens.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Drag to Scroll"
-msgstr ""
+msgstr "سحب للتمرير"
 
 #. Label of the checkbox for the "hud_grab_keys" setting (Settings >
 #. Playback > Player Controls).
@@ -3032,15 +3026,14 @@ msgstr "إخفاء متحكمات المشغل بعد (ثواني)"
 #. to shut down when the app closes. MPV is a product name.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Time for MPV to Quit (seconds)"
-msgstr ""
+msgstr "مهلة خروج MPV (ثواني)"
 
 #. Label of the number field for the "hud_wake_deadzone" setting (Settings >
 #. Playback > Player Controls): how many pixels the mouse must move before the
 #. hidden playback controls appear.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
-#, fuzzy
 msgid "Mouse Movement to Show the Player Controls (pixels)"
-msgstr "عندما تختفي متحكمات المشغل"
+msgstr "حركة الفأرة لإظهار عناصر تحكم المشغّل (بكسل)"
 
 #. Label of the checkbox for the "hud_auto_scale" setting (Settings >
 #. Playback > Player Controls).
@@ -3076,7 +3069,7 @@ msgstr "خذ الجهاز حصريا"
 #. Stereo": how surround sound is mixed down to two channels.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Stereo Downmix"
-msgstr ""
+msgstr "ستيريو Downmix"
 
 #. Label of the checkbox for the "shader_pack_enable" setting (Settings >
 #. Playback > Video Enhancement).
@@ -3181,6 +3174,11 @@ msgid ""
 "assume the original audio is Japanese; if yours is not, choose Custom and "
 "write the rules yourself."
 msgstr ""
+"\"مترجم\" يحتفظ بالصوت الأصلي ويضيف ترجمة كاملة بلغتك. \"مدبلج\" يفضّل الصوت "
+"بلغتك مع ترجمة الإشارات والأغاني، ويعود إلى وضعية المترجم حيث لا توجد دبلجة. "
+"اقتران \"المسلسلات فقط\" يترك الأفلام لما يختاره الخادم. تفترض إعدادات المترجم "
+"أن الصوت الأصلي هو الياباني؛ إن لم يكن كذلك، اختر وضع المخصص واكتب القواعد "
+"بنفسك."
 
 #. Explanation shown under the "Language" setting (Settings > General >
 #. This Device).
@@ -3201,6 +3199,8 @@ msgid ""
 "announces updates and \"flatpak update\" installs them, and leaves it on "
 "everywhere else."
 msgstr ""
+"\"تلقائي\" يعطّل هذا داخل Flatpak، حيث يعلن سطح المكتب عن التحديثات مسبقًا "
+"ويثبّت \"flatpak update\"، ويبقيه مفعّلًا في كل مكان آخر."
 
 #. Explanation shown under the "Game Controller" setting (Settings >
 #. General > Input).
@@ -3234,6 +3234,7 @@ msgid ""
 "For touch screens: dragging a list, a popup or a dialog scrolls it instead "
 "of clicking."
 msgstr ""
+"لشاشات اللمس: سحب قائمة أو نافذة منبثقة أو مربع حوار يمرّرها بدلًا من النقر."
 
 #. Explanation shown under the "Block Player Keybinds While Browsing"
 #. setting (Settings > General > Input).
@@ -3244,6 +3245,9 @@ msgid ""
 "no video for them to act on. Turn it off to use your own MPV key bindings "
 "there."
 msgstr ""
+"يمنع اختصارات MPV الخاصة — تعديل الصورة، لقطات الشاشة، تبديل الترجمة والصوت "
+"— من التأثير أثناء وجودك في المكتبة، حيث لا يوجد فيديو للتأثير عليه. عطّله "
+"لاستخدام اختصارات لوحة مفاتيح MPV الخاصة بك هناك."
 
 #. Explanation shown under the "Select Key" setting (under Advanced on the
 #. General tab of Settings).
@@ -3253,6 +3257,9 @@ msgid ""
 "controls. An mpv key name; changing it hands Enter back to MPV. The game "
 "controller's Confirm button and a phone's Select follow it."
 msgstr ""
+"ينشّط أي شيء محدد، في المكتبة و ضمن عناصر تحكم المشغّل. اسم مفتاح في mpv؛ "
+"تغييره يعيد Enter إلى MPV. يتبعه زر التأكيد في يد التحكم وزر Select في "
+"الهاتف."
 
 #. Help text under the setting above. "Grace period" and "rewatch" are
 #. also the words people search the settings box for, so keep whatever the
@@ -3264,6 +3271,9 @@ msgid ""
 "instead of going on the next check. Running out of storage still removes "
 "watched downloads before the time is up."
 msgstr ""
+"فترة سماح بعد أن تنهي شيئا ما: يبقى منزّلًا لهذه المدة، لتتمكن من مشاهدته مجددًا "
+"أو يتابعه شخص آخر في المنزل، بدلًا من المتابعة لفحص تالي. نفاد مساحة التخزين لا "
+"يزال يحذف التنزيلات المشاهدة قبل انتهاء المدة."
 
 #. Explanation shown under the "Top Up When Fewer Than (episodes)" setting
 #. (Settings > Browse > Download Tuning).
@@ -3273,13 +3283,16 @@ msgid ""
 "of the first two together: episodes are then fetched in one batch when a "
 "series runs low, instead of one at a time."
 msgstr ""
+"اترك هذه الحقول فارغة ما لم تكن التنزيلات توقظ أقراصك بشكل متكرر. اضبط أول "
+"حقلين معًا: عندها تُجلب الحلقات دفعة واحدة عندما تنخفض حلقات مسلسل، بدلًا من "
+"حلقة تلو الأخرى."
 
 #. Explanation shown under the "Show Episode Thumbnails on Detail Pages"
 #. setting (Settings > Browse > Library Browser).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid ""
 "An episode's thumbnail is a frame of an episode you may not have watched yet."
-msgstr ""
+msgstr "صورة الحلقة المصغّرة هي لقطة من حلقة قد لا تكون شاهدتها بعد."
 
 #. Explanation shown under the "Left Click Pauses Playback" setting
 #. (Settings > Playback > Player Controls).
@@ -3289,6 +3302,9 @@ msgid ""
 "window, and the right button does whatever your MPV config gives it. Double "
 "click is full screen either way."
 msgstr ""
+"عند التعطيل، يغطي سلوك خاص لفأرة MPV: اسحب الفيديو لتحريك النافذة، والزر "
+"الأيمن يفعل ما يحدده إعداد MPV لديك. النقر المزدوج يفعّل ملء الشاشة في "
+"الحالتين."
 
 #. Explanation shown under the "Deinterlace Automatically" setting
 #. (Settings > Playback > Video Enhancement).
@@ -3301,6 +3317,11 @@ msgid ""
 "player's settings menu, which lasts until you return to the library. Needs "
 "MPV 0.38 or newer."
 msgstr ""
+"إزالة التشابك من الفيديو الذي يذكر الملف أنه متشابك. معطّل افتراضيًا، كما في "
+"MPV نفسه: العلامة غير موثوقة في أي اتجاه، وإزالة التشابك من فيديو متدرج تُنعّم "
+"صورة كانت جيدة. لفرضه على محتوى متشابك دون أن يذكر ذلك، استخدم \"إزالة "
+"التشابك\" في قائمة إعدادات المشغّل، حيث تبقى حتى تعود إلى المكتبة. يتطلب MPV "
+"0.38 أو أحدث."
 
 #. Explanation shown under the "Debanding" setting (Settings > Playback >
 #. Video Enhancement).
@@ -3314,6 +3335,12 @@ msgid ""
 "if you set the deband options in mpv.conf yourself — Off writes nothing at "
 "all, so your values are left alone."
 msgstr ""
+"تنعيم الدرجات المتقطعة التي تظهر في التدرجات — السماء والمشاهد المظلمة "
+"والتلاشي. الرسوم المتحركة والأنمي تستفيد أكثر، لأن التدرجات المسطحة تشكّل معظم "
+"الصورة؛ الأفلام الحية لا تتأثر كثيرًا على كل حال، رغم أن الإعداد القوي يستطيع "
+"تنعيم التفاصيل الدقيقة فعلا. يستهلك عمل GPU مهما كان المحتوى، وهذا مهم على "
+"جهاز صغير أو قديم. اتركه مغلقا إذا كنت تضبط خيارات deband في mpv.conf بنفسك "
+"— الاغلاق لا يكتب شيئًا إطلاقًا، فتبقى قيمك كما هي."
 
 #. Explanation shown under the "HDR Tone Mapping" setting (Settings >
 #. Playback > Video Enhancement).
@@ -3482,6 +3509,11 @@ msgid ""
 "library a solid background, so the script's idle screen cannot show through "
 "it."
 msgstr ""
+"تُستخدم اختصارات لوحة مفاتيح MPV افتراضيًا. اضغط ENTER لقيادة عناصر تحكم "
+"المشغّل عن طريق لوحة المفاتيح. \"بلا عناصر تحكم المشغّل\" يترك التشغيل مجردا؛ "
+"المكتبة واختصارات لوحة المفاتيح ومفتاح القائمة لا تزال تعمل. اختر \"OSC "
+"مخصص\" عندما تكون قد قمت بتثبيت سكربت OSC الخاص بك: يعطّل OSC الخاص بـ MPV "
+"ويمنح المكتبة خلفية صلبة، فلا تظهر شاشة خمول السكربت من خلالها."
 
 #. Explanation shown under the "Scroll Wheel Pixels" setting (Settings >
 #. Browse > Library Browser).
@@ -3492,6 +3524,10 @@ msgid ""
 "notches spans one row, in every scroll mode, so a trackpad or trackball "
 "never leaves you a sliver of a row off."
 msgstr ""
+"البكسلات التي تمر بنقرة واحدة من عجلة التمرير. ارفعه لتمرير أسرع، أو اخفضه "
+"لتحكم أدق. في الشبكة يتم تقريب القيمة بحيث تعطي عددًا صحيحًا من النقرات في صف "
+"واحد، في كل أنماط التمرير، فلا تتركك لوحة اللمس أو الكرة الدوارة بجزء صغير من "
+"صف."
 
 #. Explanation shown under the "Scroll Mode" setting (Settings > Browse >
 #. Library Browser).
@@ -3503,6 +3539,10 @@ msgid ""
 "remote display, or with an external MPV. Pick \"One row per notch\" to move "
 "a whole row, or one home-screen section, at a time."
 msgstr ""
+"\"مستمر\" يمرّر بالبكسلات ويستقر حيث تضعه العجلة، ويرص الصفوف تلقائيًا إذا لم "
+"تستطع الشاشة اللحاق. اختر \"محاذاة للصفوف\" إذا ظل التمرير متقطعًا، كما قد "
+"يحدث على شاشة كبيرة جدًا أو بطيئة أو بعيدة، أو مع MPV خارجي. اختر \"صف واحد "
+"لكل نقرة\" لتحريك صف كامل، أو قسم واحد من الشاشة الرئيسية، في المرة."
 
 #. Explanation shown under the "Show What You're Watching in Discord"
 #. setting (Settings > General > This Device).
@@ -3518,6 +3558,9 @@ msgid ""
 "widgets play, pause and skip, and shows what is playing with its cover "
 "(MPRIS, Linux only)."
 msgstr ""
+"يتيح لمفاتيح الوسائط في لوحة المفاتيح وأزرار السماعة وشاشة القفل عناصر واجهة "
+"الوسائط على سطح المكتب التشغيل والإيقاف المؤقت والتخطي، ويعرض ما يُشغَّل مع غلافه "
+"(MPRIS، على Linux فقط)."
 
 #. Explanation shown under the "Audio Output Device" setting (Settings >
 #. Playback > Audio).
@@ -3528,6 +3571,10 @@ msgid ""
 "before it'll let *any* audio through in passthrough mode. In my tests I got "
 "silence otherwise, but results may vary."
 msgstr ""
+"يترك على وضع افتراضي عدا عند ضبط التمرير المباشر. لاحظ أن بعض خوادم الصوت مثل "
+"Pipewire لا تحب التمرير المباشر ويلزم تعطيلها لبطاقة قبل أن تسمح بمرور *أي* "
+"صوت في وضع التمرير المباشر. في اختباراتي حصلت على الصمت بخلاف ذلك، لكن "
+"النتائج قد تختلف."
 
 #. Explanation shown under the "Take the Device Exclusively" setting
 #. (Settings > Playback > Audio).
@@ -3536,6 +3583,8 @@ msgid ""
 "Stop anything else using the device while playing. Needed for passthrough on "
 "some systems, and it means other applications will be silent."
 msgstr ""
+"إيقاف أي شيء آخر يستخدم الجهاز أثناء التشغيل. يتطلب التمرير المباشر على بعض "
+"الأنظمة، ويعني أن التطبيقات الأخرى ستكون صامتة."
 
 #. Explanation shown under the "Paginated" setting (Settings > Browse >
 #. Library Browser).
@@ -3545,6 +3594,9 @@ msgid ""
 "screenful with First / Previous / Next / Last controls and a page number you "
 "can type into. Easier than precise scrolling on a trackpad."
 msgstr ""
+"بوّب شبكات المكتبة والموسيقى إلى صفحات بدلًا من التمرير: كل صفحة شاشة كاملة مع "
+"عناصر تحكم الأولى / السابقة / التالية / الأخيرة وخانة رقم الصفحة يمكنك الكتابة "
+"فيه. أسهل من التمرير الدقيق على لوحة اللمس."
 
 #. Explanation shown under the "Remember Library Filters" setting (Settings >
 #. Browse > Library Browser). "Filters" are the choices in a library's Filter
@@ -3555,6 +3607,9 @@ msgid ""
 "favorites and the rest), saved to your account on the server. Off, filters "
 "only last until you leave the library."
 msgstr ""
+"إعادة فتح كل مكتبة مع مرشحاتها المطبقة في آخر مرة (النوع، غير المشاهد، "
+"المفضلة وغيرها)، محفوظة في حسابك على الخادم. عند التعطيل، تدوم المرشحات فقط "
+"إلى لأن تغادر المكتبة."
 
 #. Explanation shown under the "Make Live TV logos more legible" setting
 #. (Settings > Browse > Library Browser).
@@ -3566,6 +3621,11 @@ msgid ""
 "get a drop shadow so they keep an edge against it. Off, they get the theme's "
 "card colour and no shadow, as Jellyfin Web does."
 msgstr ""
+"شعارات القنوات حبر على خلفية شفافة، مرسومة للصفحة البيضاء التي يضعها العملاء "
+"الأخرين، لذا تختفي السوداء منها في العتمة. عند التفعيل، يحصل كل شعار على "
+"اللوحة الفاتحة التي صُمم لها، والقليل منها ذو الحدود البيضاء يحصل على ظل "
+"لإبقاء الحواف عليها. عند التعطيل، يحصل على لون بطاقة السمة وبلا ظل، كما يفعل "
+"Jellyfin Web."
 
 #. Explanation shown under the "Make library logos more legible" setting
 #. (Settings > Browse > Library Browser).
@@ -3576,6 +3636,9 @@ msgid ""
 "background, and it is the plate that makes it need a shadow. Turn it on if "
 "yours are dark."
 msgstr ""
+"نفس المعالجة للمكتبة يتم ضبطها لرسم فنيات الشعار. معطّل افتراضيًا: شعار الفيلم "
+"أو المسلسل أبيض بالعرف ويُقرأ أصلًا على خلفية داكنة، واللوحة هي ما يجعله يحتاج "
+"إلى ظل. شغّله إذا كانت شعاراتك داكنة."
 
 #. Explanation shown under the "Theme" setting (Settings > Browse > Theme).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
@@ -3583,6 +3646,8 @@ msgid ""
 "Palette, glow, cover style and default cover size. Colours change "
 "immediately; cover and heading sizes take effect after a restart."
 msgstr ""
+"اللوحة والتوهج ونمط الغلاف وحجم الغلاف الافتراضي. تتغير الألوان فورًا؛ أحجام "
+"الأغلفة والعناوين تطبق بعد إعادة التشغيل."
 
 #. Explanation shown under the "Grid Spacing" setting (Settings > Browse >
 #. Library Browser).
@@ -4376,7 +4441,7 @@ msgstr ""
 #. Button that answers "Use your home address?" with no: keep using only the server's encrypted (https) address.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 msgid "Stay Encrypted"
-msgstr ""
+msgstr "البقاء مشفرا"
 
 #. Button that answers "Use your home address?" with yes: allow the unencrypted connection.
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
@@ -4388,7 +4453,7 @@ msgstr "أصفر"
 #: jellyfin_mpv_shim/mpvtk_browser/dialogs.py
 msgid ""
 "If this is a Tailscale address, Tailscale already encrypts the connection."
-msgstr ""
+msgstr "إذا كان هذا عنوان Tailscale، فإن Tailscale يشفّر الاتصال بالفعل."
 
 #. Default title of the yes/no dialog, used when the caller supplied none.
 #. A noun naming the dialog, not an instruction to the reader. Split from
@@ -4836,14 +4901,14 @@ msgstr "معلومة التشغيل"
 #. the edges (no black bars). Shown with a tick when chosen.
 #: jellyfin_mpv_shim/mpvtk_browser/hud.py
 msgid "Zoom to fill (crop)"
-msgstr ""
+msgstr "تكبير لملء الشاشة (قص)"
 
 #. Playback controls, gear menu, Aspect Ratio submenu: a row that stretches the
 #. video to the window's exact shape, distorting it rather than cropping it
 #. (no black bars). Shown with a tick when chosen.
 #: jellyfin_mpv_shim/mpvtk_browser/hud.py
 msgid "Stretch to fill"
-msgstr ""
+msgstr "تمديد لملء الشاشة"
 
 #. Means "nothing chosen, and the feature is off". The first entry of the
 #. SyncPlay list on the playback controls, and of the video-profile list.
@@ -5796,7 +5861,7 @@ msgstr "تقريب"
 #: jellyfin_mpv_shim/mpvtk_browser/pages/detail.py
 #, python-brace-format
 msgid "More from {0}"
-msgstr ""
+msgstr "المزيد من {0}"
 
 # seeded from jellyfin-web: Series
 #. Stands in for {0} in "More from {0}" when the season has no name:
@@ -5939,7 +6004,7 @@ msgstr "تاريخ إضافة الحلقة"
 #. the oldest releases first. The other Release Date option is newest first.
 #: jellyfin_mpv_shim/mpvtk_browser/pages/grid.py
 msgid "Oldest Released"
-msgstr ""
+msgstr "الأقدم إصدارًا"
 
 #. Shown in place of the grid when a library's filters match nothing. The
 #. filters may have been chosen on an earlier visit and remembered, so this
@@ -7187,7 +7252,7 @@ msgstr "تم تسجيل خروج"
 #. something answers at this server's address, but it is not this server.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "Different server"
-msgstr ""
+msgstr "خادم مختلف"
 
 #. State beside a server in Settings: the application cannot reach it.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
@@ -7204,6 +7269,8 @@ msgid ""
 "sent to another server unless you choose to. If you reinstalled the server, "
 "you can try anyway."
 msgstr ""
+"عنوان %s يستجيب الآن كخادم مختلف. لا يتم ارسال تسجيل دخولك المحفوظ إلى خادم "
+"آخر إلا إذا اخترت ذلك. إذا أعدت تثبيت الخادم، يمكنك المحاولة على أي حال."
 
 #. In the same two places, after "Try Anyway" did not work. %s is the saved
 #. server's name.
@@ -7297,7 +7364,7 @@ msgstr "نشط"
 #. Settings > Servers: a button on each server row, and the title of the dialog it opens. The server's address on the home network, tried before its usual one.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "Local Address"
-msgstr ""
+msgstr "عنوان محلي"
 
 #. Question in the dialog that forgets a server. %s is the server's name.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
@@ -7314,7 +7381,7 @@ msgstr "إزالة خادم"
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 #, python-format
 msgid "Local: %s"
-msgstr ""
+msgstr "محلي: %s"
 
 #. Checkbox beside a server in Settings, letting that server's new episodes
 #. be fetched automatically.
@@ -7378,11 +7445,13 @@ msgid ""
 "not go out to the internet and back. Leave it empty to always use the "
 "address above."
 msgstr ""
+"يُجرَّب قبل %s كلما استجاب كخادمك، حتى لا يخرج التشغيل من الصفحة الرئيسية إلى "
+"الإنترنت ثم يعود. يترك فارغًا لاستخدام العنوان أعلاه دائمًا."
 
 #. Local Address dialog: checkbox label. Consent to use a plain http address on the home network when the server's usual address is https.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "Allow an unencrypted connection on my local network"
-msgstr ""
+msgstr "السماح باتصال غير مشفّر على شبكتي المحلية"
 
 #. Local Address dialog: the note under the unencrypted-connection checkbox.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
@@ -7392,11 +7461,14 @@ msgid ""
 "network. On another network, a device could pose as your server and receive "
 "your sign-in."
 msgstr ""
+"فقط لعنوان http، وفقط إذا كان عدديا. هذا الاتصال غير مشفّر: يمكن قراءة تسجيل "
+"دخولك وما تشاهده على تلك الشبكة. على شبكة أخرى، قد يتظاهر جهاز ما في هيئة "
+"خادمك ويتلقى تسجيل دخولك."
 
 #. Local Address dialog: error when the address typed belongs to another Jellyfin server.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "That address answered as a different server."
-msgstr ""
+msgstr "يستجاب لذلك العنوان كخادم مختلف."
 
 #. Local Address dialog: generic error after Save.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
@@ -7407,7 +7479,7 @@ msgstr "هذه المرشحات تعذر حفظها."
 #. Status line after saving a local address that did not respond (e.g. typed while away from home).
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "Saved. It is not answering right now, and will be used when it does."
-msgstr ""
+msgstr "تم الحفظ. لا تستجيب حاليًا، وستستخدم عندما ستجيب."
 
 #. Status message when forgetting a server failed.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
@@ -7830,6 +7902,9 @@ msgid ""
 "sandbox discards it. Keep them in the app's own folder, or grant the app "
 "access to the folder with Flatseal or `flatpak override --filesystem`."
 msgstr ""
+"ستُفقد التنزيلات المحفوظة في ذلك المجلد عند إغلاق التطبيق: يتجاهلها صندوق عزل "
+"Flatpak. احفظهم في المجلد الخاص بالتطبيق، أو امنح التطبيق صلاحية الوصول إلى "
+"المجلد عبر Flatseal أو `flatpak override --filesystem`."
 
 #. Shown in the Downloads settings when the user presses the button that
 #. moves the download folder, and the move is refused. The saved logins
