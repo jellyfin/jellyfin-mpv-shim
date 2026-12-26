@@ -7,8 +7,8 @@ msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-12-21 00:05-0500\n"
-"PO-Revision-Date: 2026-12-25 06:14+0000\n"
-"Last-Translator: Niels van Velzen <git@ndat.nl>\n"
+"PO-Revision-Date: 2026-12-27 11:29+0000\n"
+"Last-Translator: Vitalijus <vitalijus.n@gmail.com>\n"
 "Language-Team: Lithuanian <https://translate.jellyfin.org/projects/jellyfin/"
 "jellyfin-mpv-shim/lt/>\n"
 "Language: lt\n"
@@ -172,7 +172,7 @@ msgstr "Pridėti kitą serverį?"
 #: jellyfin_mpv_shim/clients.py jellyfin_mpv_shim/mpvtk_browser/auth.py
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "Another sign-in is still in progress."
-msgstr ""
+msgstr "Kitas prisijungimas vis dar vyksta."
 
 #. Printed in the terminal when the Jellyfin server could not be reached.
 #: jellyfin_mpv_shim/clients.py
@@ -1061,7 +1061,7 @@ msgstr "Jungiamasi…"
 #. Error on the sign-in page: the sign-in was given up on after 30 seconds.
 #: jellyfin_mpv_shim/mpvtk_browser/auth.py
 msgid "The server took too long to answer."
-msgstr ""
+msgstr "Serveris per ilgai atsako."
 
 #. Heading above the list of servers already signed in to, on the sign-in
 #. page.
@@ -2051,7 +2051,7 @@ msgstr "Tik virš 1080p"
 #. range; keep the abbreviation.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Only for SDR video"
-msgstr ""
+msgstr "Tik SDR vaizdo įrašams"
 
 #. Choice in the "Hardware Decoding" dropdown (Settings > Playback >
 #. Playback); stored as "auto".
@@ -2479,25 +2479,25 @@ msgstr "MPV (numatytasis)"
 #. algorithm the Jellyfin server also offers. A proper name; normally untranslated.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Dave750"
-msgstr ""
+msgstr "Dave750"
 
 #. A choice in the "audio_downmix" (Stereo Downmix) dropdown: the Jellyfin
 #. server's downmix that keeps speech loud. Translate as Jellyfin does.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Nightmode Dialogue"
-msgstr ""
+msgstr "Naktinio režimo dialogas"
 
 #. A choice in the "audio_downmix" (Stereo Downmix) dropdown: the downmix
 #. defined by the standard RFC 7845. Normally untranslated.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "RFC 7845"
-msgstr ""
+msgstr "RFC 7845"
 
 #. A choice in the "audio_downmix" (Stereo Downmix) dropdown: the Dolby AC-4
 #. downmix coefficients. Normally untranslated.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "AC-4"
-msgstr ""
+msgstr "AC-4"
 
 #. Choice in the "Audio Output Mode" dropdown (Settings > Playback >
 #. Audio); stored as "auto".
@@ -2659,7 +2659,7 @@ msgstr "Automatiškai atsisiųsti būsimus epizodus"
 #. > Browse > Downloads).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Include Next Up"
-msgstr "Įtraukti žiūrėti toliau"
+msgstr "Įtraukti kitus"
 
 #. Label of the number field for the "auto_download_next_up_limit" setting
 #. (Settings > Browse > Downloads).
@@ -2830,7 +2830,7 @@ msgstr "12 valandų laikrodžio sistema"
 #. description show before the rest is hidden.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Description Lines"
-msgstr ""
+msgstr "Aprašymo eilutės"
 
 #. Label of the dropdown for the "grid_fill" setting (Settings > Browse >
 #. Library Browser).
@@ -2907,7 +2907,7 @@ msgstr "Naršant išjungti leistuvo sparčiuosius klavišus"
 #. Settings > General > This Device: checkbox label. Turns on scrolling lists by dragging them, for touch screens.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Drag to Scroll"
-msgstr ""
+msgstr "Vilkite, kad slinktumėte"
 
 #. Label of the checkbox for the "hud_grab_keys" setting (Settings >
 #. Playback > Player Controls).
@@ -2943,14 +2943,14 @@ msgstr "Kada paslėpti leistuvo valdiklius"
 #. Playback > Player Controls).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Hide the Player Controls After (seconds)"
-msgstr ""
+msgstr "Paslėpti leistuvo valdiklius po (sekundžių)"
 
 #. Label of the number field for the "mpv_quit_wait_secs" setting (Settings >
 #. General, among the advanced settings): how long the video player, MPV, gets
 #. to shut down when the app closes. MPV is a product name.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Time for MPV to Quit (seconds)"
-msgstr ""
+msgstr "Laikas, per kurį MPV turi užsidaryti (sekundžių)"
 
 #. Label of the number field for the "hud_wake_deadzone" setting (Settings >
 #. Playback > Player Controls): how many pixels the mouse must move before the
@@ -4417,7 +4417,7 @@ msgstr "Nepavyko tęsti SyncPlay atkūrimo."
 #. they are next to watch in a series being followed.
 #: jellyfin_mpv_shim/mpvtk_browser/downloads.py
 msgid "Automatic: Next Up"
-msgstr "Automatiškai: Toliau"
+msgstr "Automatiškai: Kitas"
 
 #. Heading of a downloads group: episodes fetched automatically because the
 #. series is being watched right now.
@@ -4580,7 +4580,7 @@ msgstr "Skaityti toliau"
 #: jellyfin_mpv_shim/mpvtk_browser/pages/series.py
 #: jellyfin_mpv_shim/mpvtk_browser/repository.py
 msgid "Next Up"
-msgstr "Toliau"
+msgstr "Kitas"
 
 #. Newly added items. The name of a home-screen row and the choice for one
 #. in the Home Screen settings. Jellyfin Web uses the same phrase.
@@ -6801,7 +6801,7 @@ msgstr "Skyrius %d"
 #. rows; keep them matching those translations.
 #: jellyfin_mpv_shim/mpvtk_browser/settings/home.py
 msgid "Use episode images in 'Next Up' and 'Continue Watching' sections"
-msgstr "Naudoti epizodų paveikslėlius skyriuose Toliau ir Žiūrėti toliau"
+msgstr "Naudoti epizodų paveikslėlius skyriuose Kitas ir Žiūrėti toliau"
 
 #. Explanation under the episode-images checkbox in the Home Screen
 #. settings.
