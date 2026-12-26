@@ -7,8 +7,8 @@ msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-12-21 00:05-0500\n"
-"PO-Revision-Date: 2026-12-25 06:07+0000\n"
-"Last-Translator: Niels van Velzen <git@ndat.nl>\n"
+"PO-Revision-Date: 2026-12-27 11:29+0000\n"
+"Last-Translator: Uwedwa <enesaltindis@outlook.com>\n"
 "Language-Team: Turkish <https://translate.jellyfin.org/projects/jellyfin/"
 "jellyfin-mpv-shim/tr/>\n"
 "Language: tr\n"
@@ -170,7 +170,7 @@ msgstr "Başka bir sunucu eklemek ister misiniz?"
 #: jellyfin_mpv_shim/clients.py jellyfin_mpv_shim/mpvtk_browser/auth.py
 #: jellyfin_mpv_shim/mpvtk_browser/settings/servers.py
 msgid "Another sign-in is still in progress."
-msgstr ""
+msgstr "Başka bir oturum açma işlemi hala devam ediyor."
 
 #. Printed in the terminal when the Jellyfin server could not be reached.
 #: jellyfin_mpv_shim/clients.py
@@ -191,9 +191,8 @@ msgstr "Hızlı bağlantı başlatılamadı."
 #. Label of the dropdown for the "segment_outro" setting (Settings >
 #. Playback > Skip Intro / Credits).
 #: jellyfin_mpv_shim/media.py
-#, fuzzy
 msgid "Skip Credits"
-msgstr "Jenerik Atlandı"
+msgstr "Jeneriği Atla"
 
 #. Confirmation drawn over the video after the closing credits were jumped
 #. past. Past tense.
