@@ -1,0 +1,10 @@
+# The three libraries the shim uses.
+python-mpv==1.0.8
+requests==2.34.2
+websocket-client==1.9.2
+
+# What requests needs.
+certifi==2026.11.20
+charset-normalizer==3.5.3
+idna==3.22
+urllib3==2.8.1
