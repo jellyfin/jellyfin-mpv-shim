@@ -8,7 +8,7 @@ msgstr ""
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-12-21 00:05-0500\n"
 "PO-Revision-Date: 2026-12-30 00:29+0000\n"
-"Last-Translator: Joan Nualart <joanjnf@gmail.com>\n"
+"Last-Translator: Gargotaire <gargots@gmail.com>\n"
 "Language-Team: Catalan <https://translate.jellyfin.org/projects/jellyfin/"
 "jellyfin-mpv-shim/ca/>\n"
 "Language: ca\n"
@@ -2835,9 +2835,8 @@ msgstr "Estil dels controls del reproductor"
 #. Label of the checkbox for the "thumbnail_enable" setting (Settings >
 #. Playback > Player Controls).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
-#, fuzzy
 msgid "Enable Trickplay Thumbnails"
-msgstr "Activa les Miniatures de Navegació"
+msgstr "Activa les imatges de previsualització"
 
 #. Label of the checkbox for the "trickplay_fast_mode" setting (Settings >
 #. Playback > Player Controls).
@@ -2854,9 +2853,8 @@ msgstr "Mostra el que esteu mirant a Discord"
 #. Label of the checkbox for the "mpris" setting (Settings > General > This
 #. Device). Turns on control by the desktop's media keys and media widgets.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
-#, fuzzy
 msgid "Desktop Media Controls"
-msgstr "Controls Multimedia de l'Escriptori"
+msgstr "Controls multimèdia de l'escriptori"
 
 #. Label of the dropdown for the "ui_scale" setting (Settings > Browse >
 #. Theme).
@@ -2911,9 +2909,8 @@ msgstr "Espaiat de la quadrícula"
 #. Label of the checkbox for the "remember_filters" setting (Settings >
 #. Browse > Library Browser).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
-#, fuzzy
 msgid "Remember Library Filters"
-msgstr "Recorda els Filtres de la Biblioteca"
+msgstr "Recorda els filtres de la biblioteca"
 
 #. Label of the checkbox for the "logo_legibility_live_tv" setting
 #. (Settings > Browse > Library Browser).
@@ -2997,9 +2994,8 @@ msgstr "Tecla d'activació dels controladors de reproducció"
 #. Label of the text field for the "ui_select_key" setting (under Advanced
 #. on the General tab of Settings).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
-#, fuzzy
 msgid "Select Key"
-msgstr "Selecciona la Tecla"
+msgstr "Seleccioneu la tecla"
 
 #. Label of the dropdown for the "hud_scrim" setting (Settings > Playback >
 #. Player Controls).
