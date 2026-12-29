@@ -32,8 +32,8 @@ from typing import TYPE_CHECKING, Callable, Optional
 from . import conffile
 import threading
 
-from .utils import (same_origin, synchronous, Timer, get_resource,
-                    item_is_audio)
+from .utils import (same_origin, server_tls, synchronous, Timer,
+                    get_resource, item_is_audio)
 from .media import segment_labels
 from . import mpv_guard
 from .log_utils import level_mapping
@@ -2758,7 +2758,7 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         self._last_ui_seek_time = time.time()
         # No seek here: the position went in with the load (`_load_url`).
 
-    def _load_url(self, url, start):
+    def _load_url(self, url, start, video=None):
         """Hand mpv the file, starting `start` seconds in when resuming.
 
         The resume rides on the load as mpv's per-file `start` option, not a
@@ -2768,11 +2768,21 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
         both backends: the seek was refused and the film played from 0, the
         position the first timeline tick then reported (#882). Per-file, so
         it does not outlive this item (docs/mpv-backends.md section 6).
+
+        `ignore_ssl_cert` rides along the same way, for the server of
+        ``video`` only: mpv 0.42 and newer check certificates by default.
         """
-        if not start or start <= 0:
+        options = []
+        if server_tls()[0] is False:
+            config = getattr(getattr(video, "client", None), "config", None)
+            if config and same_origin(url, config.data.get("auth.server")):
+                options.append("tls-verify=no")
+        if start and start > 0:
+            options.append("start=%.3f" % start)
+        if not options:
             self._player.play(url)
             return
-        option = "start=%.3f" % start
+        option = ",".join(options)
         forms = [(url, "replace", -1, option), (url, "replace", option)]
         if not self._loadfile_takes_index:
             forms.reverse()
@@ -2787,8 +2797,8 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
                 raise
             except Exception:
                 log.debug("loadfile refused %r", args[2:], exc_info=True)
-        log.warning("mpv refused the resume position; playing from the "
-                    "start.")
+        log.warning("mpv refused the options for this file; playing "
+                    "without them, from the start.")
         self._player.play(url)
 
     def timeline_handle(self):
@@ -3762,7 +3772,7 @@ class PlayerManager(AudioMixin, ReportingMixin, WindowMixin):
                     except _mpv_errors:
                         log.debug("could not hold the load paused",
                                   exc_info=True)
-                self._load_url(self.url, offset)
+                self._load_url(self.url, offset, video)
                 loaded = wait_property(
                     self._player,
                     "duration",
