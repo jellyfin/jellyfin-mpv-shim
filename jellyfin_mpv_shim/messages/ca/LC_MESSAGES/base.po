@@ -7,8 +7,8 @@ msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-12-21 00:05-0500\n"
-"PO-Revision-Date: 2026-12-25 06:12+0000\n"
-"Last-Translator: Niels van Velzen <git@ndat.nl>\n"
+"PO-Revision-Date: 2026-12-30 00:29+0000\n"
+"Last-Translator: Joan Nualart <joanjnf@gmail.com>\n"
 "Language-Team: Catalan <https://translate.jellyfin.org/projects/jellyfin/"
 "jellyfin-mpv-shim/ca/>\n"
 "Language: ca\n"
@@ -2757,6 +2757,8 @@ msgstr "Elimina les descàrregues automàtiques un cop vistes"
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Keep Watched Downloads For (hours, 0 = delete right away)"
 msgstr ""
+"Mantenir les descàrregues a la vista durant (hores, 0 = eliminar "
+"immediatament)"
 
 #. Label of the number field for the "auto_download_keep_days" setting
 #. (Settings > Browse > Downloads).
@@ -2815,9 +2817,8 @@ msgstr "Botons de la finestra a la barra superior"
 #. Label of the checkbox for the "window_controls_fullscreen" setting
 #. (Settings > General > Window).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
-#, fuzzy
 msgid "Keep Window Buttons in Full Screen"
-msgstr "Botons de la finestra a la barra superior"
+msgstr "Mantenir els Botons de Finestra, a Pantalla Completa"
 
 #. Label of the checkbox for the "hide_title_bar" setting (Settings >
 #. General > Window).
@@ -2836,7 +2837,7 @@ msgstr "Estil dels controls del reproductor"
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 #, fuzzy
 msgid "Enable Trickplay Thumbnails"
-msgstr "Activa la vista prèvia de les miniatures"
+msgstr "Activa les Miniatures de Navegació"
 
 #. Label of the checkbox for the "trickplay_fast_mode" setting (Settings >
 #. Playback > Player Controls).
@@ -2855,7 +2856,7 @@ msgstr "Mostra el que esteu mirant a Discord"
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 #, fuzzy
 msgid "Desktop Media Controls"
-msgstr "Demana saltar les introduccions"
+msgstr "Controls Multimedia de l'Escriptori"
 
 #. Label of the dropdown for the "ui_scale" setting (Settings > Browse >
 #. Theme).
@@ -2899,7 +2900,7 @@ msgstr "Format de 13 hores"
 #. description show before the rest is hidden.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 msgid "Description Lines"
-msgstr ""
+msgstr "Línies de Descripció"
 
 #. Label of the dropdown for the "grid_fill" setting (Settings > Browse >
 #. Library Browser).
@@ -2912,7 +2913,7 @@ msgstr "Espaiat de la quadrícula"
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 #, fuzzy
 msgid "Remember Library Filters"
-msgstr "Recorda el darrer perfil fet servir"
+msgstr "Recorda els Filtres de la Biblioteca"
 
 #. Label of the checkbox for the "logo_legibility_live_tv" setting
 #. (Settings > Browse > Library Browser).
@@ -2998,7 +2999,7 @@ msgstr "Tecla d'activació dels controladors de reproducció"
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 #, fuzzy
 msgid "Select Key"
-msgstr "Selecciona-ho tot"
+msgstr "Selecciona la Tecla"
 
 #. Label of the dropdown for the "hud_scrim" setting (Settings > Playback >
 #. Player Controls).
@@ -3022,8 +3023,9 @@ msgstr "Amaga els controls de reproducció després de (segons)"
 #. General, among the advanced settings): how long the video player, MPV, gets
 #. to shut down when the app closes. MPV is a product name.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
+#, fuzzy
 msgid "Time for MPV to Quit (seconds)"
-msgstr ""
+msgstr "Temps Abans que l'MPV es Tanqui (segons)"
 
 #. Label of the number field for the "hud_wake_deadzone" setting (Settings >
 #. Playback > Player Controls): how many pixels the mouse must move before the
@@ -3031,14 +3033,15 @@ msgstr ""
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 #, fuzzy
 msgid "Mouse Movement to Show the Player Controls (pixels)"
-msgstr "Quan s'amaguen els controladors de reproducció"
+msgstr ""
+"Moviment del Ratolí que cal per Mostrar els Controls del Reproductor (píxels)"
 
 #. Label of the checkbox for the "hud_auto_scale" setting (Settings >
 #. Playback > Player Controls).
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
 #, fuzzy
 msgid "Shrink the Player Controls on a Narrow Window"
-msgstr "Quan s'amaguen els controladors de reproducció"
+msgstr "Redueix la Mida dels Controls del Reproductor en Finestres Estretes"
 
 #. Label of the checkbox for the "mouse_chapter_nav" setting (Settings >
 #. Playback > Player Controls).
@@ -3067,8 +3070,9 @@ msgstr "Fes servir el dispositiu en exclusiva"
 #. Label of a dropdown in Settings > Playback > Audio, shown only with "Force
 #. Stereo": how surround sound is mixed down to two channels.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
+#, fuzzy
 msgid "Stereo Downmix"
-msgstr ""
+msgstr "Passa la Mescla a Estèreo"
 
 #. Label of the checkbox for the "shader_pack_enable" setting (Settings >
 #. Playback > Video Enhancement).
@@ -3149,12 +3153,20 @@ msgstr ""
 #. are the next two checkboxes on that screen. "und" is the ISO 639 code for
 #. an undetermined language and is not translated.
 #: jellyfin_mpv_shim/mpvtk_browser/config.py
+#, fuzzy
 msgid ""
 "This list does nothing on its own -- turn on one of the two switches below "
 "it. It changes which tracks the audio and subtitle menus offer you, not "
 "which one is picked automatically; the preset above is what does that. "
 "\"und\" means untagged, so removing it hides untagged tracks as well."
 msgstr ""
+"Aquesta llista no fa res per si sola: activa un dels dos interruptors que hi "
+"ha a sota. Això modifica quines pistes d'àudio i subtítols apareixen als "
+"menús de selecció, però no determina quina pista se selecciona "
+"automàticament. Per a això serveix la configuració preestablerta que hi ha "
+"més amunt. «und» significa «sense etiqueta» (pistes que no tenen cap idioma "
+"assignat). Per tant, si elimines aquesta opció, també s'amagaran les pistes "
+"que no tinguin cap idioma identificat."
 
 #. Explanation shown under the track-preset dropdown (Settings > Playback >
 #. Subtitles & Languages). "Subbed", "Dubbed", "shows only" and "Custom" are
