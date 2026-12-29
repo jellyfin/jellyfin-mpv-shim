@@ -371,13 +371,23 @@ class CastMixin:
                 url = data.get("backdrop_url")
 
             from ..conf import settings
+
+            backdrop = None
             
             if getattr(settings, "cast_backdrop_enabled", True):
                 if settings.cast_backdrop_image is None:
                     backdrop = self._get_backdrop(url)
                 else:
                     from ..utils import get_resource
-                    backdrop = Image.open(get_resource(settings.cast_backdrop_image))
+                    from pathlib import Path
+                    backdrop_path = get_resource(settings.cast_backdrop_image)
+                    try:
+                        backdrop = Image.open(backdrop_path).convert("RGBA")
+                    except FileNotFoundError:
+                        log.warning(f"Image file at {backdrop_path} not found")
+                    except:
+                        log.warning(f"Image file at {backdrop_path} could not be loaded")
+
                 if backdrop is not None:
                     canvas = apply_dark_gradient(scale_to_cover(backdrop, w, h))
                 else:
