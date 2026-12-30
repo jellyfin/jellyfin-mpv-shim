@@ -521,7 +521,8 @@ settings**.
 
 ### Server connection
 
-- `ignore_ssl_cert` - Don't verify the server's TLS certificate. Default: `false`
+- `ignore_ssl_cert` - Don't verify the server's TLS certificate, also when mpv plays from it.
+  Default: `false`
   - Consider a free Let's Encrypt certificate instead.
 - `tls_client_cert` - Client certificate for a server behind mutual TLS. Default: `null`.
   Requires restart.
