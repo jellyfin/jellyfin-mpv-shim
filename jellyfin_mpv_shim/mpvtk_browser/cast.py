@@ -370,11 +370,34 @@ class CastMixin:
                 rating = data.get("rating") or ""
                 url = data.get("backdrop_url")
 
-            backdrop = self._get_backdrop(url)
-            if backdrop is not None:
-                canvas = apply_dark_gradient(scale_to_cover(backdrop, w, h))
-            else:
-                canvas = Image.new("RGBA", (w, h), (18, 18, 20, 255))
+            from ..conf import settings
+
+            canvas = Image.new("RGBA", (w, h), (18, 18, 20, 255))
+            
+            if getattr(settings, "cast_backdrop_enabled", True):
+                backdrop = None
+                if settings.cast_backdrop_image is None:
+                    backdrop = self._get_backdrop(url)
+                else:
+                    from jellyfin_mpv_shim.conffile import confdir
+                    from jellyfin_mpv_shim.constants import APP_NAME
+                    from pathlib import Path
+                    from PIL import UnidentifiedImageError
+
+                    backdrop_path = (Path(confdir(APP_NAME)) / Path(settings.cast_backdrop_image).expanduser()).resolve()
+                    log.debug(f"Loading image from {backdrop_path}")
+
+                    try:
+                        backdrop = Image.open(backdrop_path).convert("RGBA")
+                    except FileNotFoundError:
+                        log.warning(f"Image file at {backdrop_path} not found")
+                    except UnidentifiedImageError:
+                        log.warning(f"Image file at {backdrop_path} is of an unknown format")
+                    except OSError:
+                        log.warning(f"Image file at {backdrop_path} could not be loaded, check permissions")
+
+                if backdrop is not None:
+                    canvas = apply_dark_gradient(scale_to_cover(backdrop, w, h))
 
             self._draw_text(canvas, title, misc, rating, overview, w, h)
             # Content-keyed, not a monotonic counter: a counter is a

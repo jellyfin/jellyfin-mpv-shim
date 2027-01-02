@@ -474,6 +474,8 @@ class Settings(SettingsBase):
     # still reaches Settings. It stops a plugged-in mouse from playing the
     # library, which is what it is for.
     headless: bool = False
+    cast_backdrop_enabled: bool = True
+    cast_backdrop_image: Optional[str] = None
     # Browsing on a phone mirrors onto this client: a DisplayContent event
     # navigates the library browser to whatever the remote is looking at.
     # That stays on. What is off by default is letting it *summon* the
